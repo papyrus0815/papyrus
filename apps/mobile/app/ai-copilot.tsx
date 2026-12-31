@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -16,14 +16,8 @@ import { formatErrorMessage } from '@/src/shared/api/http'
 import type { RagCitationItem, RagQueryResponse } from '@/src/shared/api/types'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
-import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
+import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
-import { ScreenHeader, SectionCard } from '@/src/shared/ui/primitives'
-import { RichContent } from '@/src/shared/ui/rich-content'
-import {
-  getPreferredAiModel,
-  setPreferredAiModel,
-} from '@/src/widgets/ai-assist/ai-form-assist'
 import {
   EVENT_DOMAINS,
   EVENT_DOMAIN_ORDER,
@@ -32,17 +26,25 @@ import {
   Space,
   Typography,
 } from '@/src/shared/theme/tokens'
+import { BottomSheet } from '@/src/shared/ui/bottom-sheet'
+import { ChoiceChip, GrowingInput, SheetButton } from '@/src/shared/ui/form-fields'
+import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
+import { ScreenHeader } from '@/src/shared/ui/primitives'
+import { RichContent } from '@/src/shared/ui/rich-content'
+import {
+  getPreferredAiModel,
+  setPreferredAiModel,
+} from '@/src/widgets/ai-assist/ai-form-assist'
 
 const SAMPLE_QUESTIONS = [
-  '아카이브에 기록된 주요 전쟁과 강화 조약의 인과관계를 요약해줘',
-  '19세기 동아시아 개혁 사건들의 공통점과 한계를 비교해줘',
-  '외교 협상에서 주도국 역할을 맡은 국가들의 주요 사건을 정리해줘',
+  '큰 전쟁들은 어떤 조약으로 끝났어?',
+  '19세기 동아시아 개혁들은 왜 엇갈렸을까?',
+  '협상을 앞장서 이끈 나라는 어디야?',
 ]
 
-interface CopilotTurnItem {
+interface AnsweredTurn {
   id: string
   question: string
-  domainFilter: EventDomainKey | null
   response: RagQueryResponse
 }
 
@@ -67,54 +69,80 @@ function resolveCitationNav(citation: RagCitationItem): (() => void) | null {
   return null
 }
 
+/** 근거가 어떤 기록인지 — 모르는 종류는 '기록'으로만 적는다 */
+function citationKindLabel(docKind: string): string {
+  const kindUpper = docKind.toUpperCase()
+  if (kindUpper.includes('EVENT')) return '사건'
+  if (kindUpper.includes('PERSON')) return '인물'
+  if (kindUpper.includes('TREATY')) return '조약'
+  if (kindUpper.includes('LAW')) return '법'
+  if (kindUpper.includes('COUNTRY') || kindUpper.includes('POLITY')) return '나라'
+  if (kindUpper.includes('DYNASTY')) return '가문'
+  return '기록'
+}
+
 export default function AiCopilotScreen() {
   const { colors } = useTheme()
+  const scrollRef = useRef<ScrollView>(null)
+  // 답을 펼치거나 접을 때마다 화면이 튀지 않게 새 답마다 한 번만 옮긴다
+  const scrolledTurnRef = useRef<string | null>(null)
 
   const [question, setQuestion] = useState('')
   const [domainFilter, setDomainFilter] = useState<EventDomainKey | null>(null)
-  const [selectedModel, setSelectedModel] = useState('gemini-3-flash-preview')
-  const [turns, setTurns] = useState<CopilotTurnItem[]>([])
+  const [selectedModel, setSelectedModel] = useState('')
+  const [turns, setTurns] = useState<AnsweredTurn[]>([])
+  const [optionsOpen, setOptionsOpen] = useState(false)
 
   useEffect(() => {
     void getPreferredAiModel().then(setSelectedModel)
   }, [])
 
-  const ragMutation = useMutation({
-    mutationFn: async (qText: string) => {
-      const response = await aiApi.queryRag({
-        question: qText.trim(),
+  const askMutation = useMutation({
+    mutationFn: (asked: string) =>
+      aiApi.queryRag({
+        question: asked,
         domainFilter,
-        preferredModel: selectedModel,
-      })
-      return {
-        askedQuestion: qText.trim(),
-        askedDomain: domainFilter,
-        response,
-      }
-    },
-    onSuccess: ({ askedQuestion, askedDomain, response }) => {
-      setTurns((prev) => [
-        {
-          id: `${Date.now()}`,
-          question: askedQuestion,
-          domainFilter: askedDomain,
-          response,
-        },
-        ...prev,
+        preferredModel: selectedModel || undefined,
+      }),
+    onSuccess: (response, asked) => {
+      setTurns((previous) => [
+        ...previous,
+        { id: `${Date.now()}`, question: asked, response },
       ])
-      setQuestion('')
       haptics.success()
     },
-    onError: () => {
-      haptics.error()
-    },
+    onError: () => haptics.error(),
   })
 
-  const handleSubmit = () => {
-    if (!question.trim() || ragMutation.isPending) return
+  const ask = (text: string) => {
+    const asked = text.trim()
+    if (!asked || askMutation.isPending) return
     haptics.medium()
-    ragMutation.mutate(question)
+    setQuestion('')
+    askMutation.mutate(asked)
   }
+
+  const askClear = () =>
+    Alert.alert('이야기를 비울까요?', '나눈 질문과 답이 사라집니다.', [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '비우기',
+        style: 'destructive',
+        onPress: () => {
+          askMutation.reset()
+          setTurns([])
+        },
+      },
+    ])
+
+  // 답이 오기 전에도, 실패해도 물은 말은 자리에 남아 있다
+  const openQuestion =
+    askMutation.isPending || askMutation.isError
+      ? askMutation.variables
+      : undefined
+  const isEmpty = turns.length === 0 && !openQuestion
+  const canAsk = question.trim().length > 0 && !askMutation.isPending
+  const domainLabel = domainFilter ? EVENT_DOMAINS[domainFilter].label : null
 
   return (
     <SafeAreaView
@@ -122,24 +150,13 @@ export default function AiCopilotScreen() {
       style={[styles.root, { backgroundColor: colors.bg.canvas }]}
     >
       <ScreenHeader
-        title="사료 리서치 · AI 코파일럿"
-        subtitle="내 아카이브 문헌 근거(RAG) 질의응답"
+        title="AI에게 묻기"
+        subtitle="내 기록에서 찾아 답해요"
         onBack={() => nav.back()}
         right={
           turns.length > 0 ? (
-            <Pressable
-              onPress={() => {
-                haptics.selection()
-                setTurns([])
-              }}
-              hitSlop={8}
-            >
-              <Text
-                style={[
-                  Typography.caption,
-                  { color: colors.text.muted, fontWeight: '600' },
-                ]}
-              >
+            <Pressable accessibilityRole="button" onPress={askClear} hitSlop={10}>
+              <Text style={[Typography.titleSm, { color: colors.text.muted }]}>
                 비우기
               </Text>
             </Pressable>
@@ -149,403 +166,382 @@ export default function AiCopilotScreen() {
 
       <KeyboardRoom>
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          ref={scrollRef}
+          contentContainerStyle={[styles.scrollContent, isEmpty && styles.empty]}
           keyboardShouldPersistTaps="handled"
         >
-          {/* 전체 6종 모델 선택 가로 스트립 */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalRow}
-          >
-            {SHARED_AI_MODELS.map((modelSpec) => {
-              const active = selectedModel === modelSpec.id
-              return (
-                <Pressable
-                  key={modelSpec.id}
-                  onPress={() => {
-                    haptics.selection()
-                    setSelectedModel(modelSpec.id)
-                    void setPreferredAiModel(modelSpec.id)
-                  }}
-                  style={[
-                    styles.modelChip,
-                    {
-                      backgroundColor: active
-                        ? colors.brand.primarySoft
-                        : colors.bg.elevated,
-                      borderColor: active
-                        ? colors.brand.primary
-                        : colors.border.default,
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name="hardware-chip-outline"
-                    size={12}
-                    color={active ? colors.brand.primary : colors.text.muted}
-                  />
-                  <Text
-                    style={[
-                      Typography.caption,
-                      {
-                        color: active
-                          ? colors.brand.primary
-                          : colors.text.secondary,
-                      },
-                    ]}
-                  >
-                    {modelSpec.label}
-                  </Text>
-                </Pressable>
-              )
-            })}
-          </ScrollView>
-
-          {/* 질문 입력 카드 */}
-          <SectionCard title="리서치 질의">
-            <View style={styles.stack}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.horizontalRow}
+          {isEmpty ? (
+            <>
+              <View
+                style={[styles.bigMark, { backgroundColor: colors.brand.primarySoft }]}
               >
-                <Pressable
-                  onPress={() => setDomainFilter(null)}
-                  style={[
-                    styles.domainChip,
-                    {
-                      backgroundColor: !domainFilter
-                        ? colors.brand.primary
-                        : colors.bg.cardHover,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      Typography.micro,
-                      { color: !domainFilter ? '#FFFFFF' : colors.text.secondary },
-                    ]}
-                  >
-                    전체 분야
-                  </Text>
-                </Pressable>
-                {EVENT_DOMAIN_ORDER.map((domKey) => {
-                  const active = domainFilter === domKey
-                  return (
-                    <Pressable
-                      key={domKey}
-                      onPress={() => setDomainFilter(active ? null : domKey)}
-                      style={[
-                        styles.domainChip,
-                        {
-                          backgroundColor: active
-                            ? colors.brand.primarySoft
-                            : colors.bg.cardHover,
-                          borderColor: active
-                            ? colors.brand.primary
-                            : 'transparent',
-                          borderWidth: 1,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          Typography.micro,
-                          {
-                            color: active
-                              ? colors.brand.primary
-                              : colors.text.secondary,
-                          },
-                        ]}
-                      >
-                        {EVENT_DOMAINS[domKey].label}
-                      </Text>
-                    </Pressable>
-                  )
-                })}
-              </ScrollView>
-
-              <TextInput
-                value={question}
-                onChangeText={setQuestion}
-                placeholder="아카이브에 수록된 사건·인물·조약·사료를 바탕으로 질문하세요…"
-                placeholderTextColor={colors.text.muted}
-                multiline
-                textAlignVertical="top"
-                style={[
-                  styles.questionInput,
-                  {
-                    backgroundColor: colors.bg.input,
-                    borderColor: colors.border.default,
-                    color: colors.text.primary,
-                  },
-                ]}
-              />
-
-              {turns.length === 0 ? (
-                <View style={styles.sampleWrap}>
-                  {SAMPLE_QUESTIONS.map((sampleQ) => (
-                    <Pressable
-                      key={sampleQ}
-                      onPress={() => {
-                        haptics.selection()
-                        setQuestion(sampleQ)
-                      }}
-                      style={[
-                        styles.sampleBtn,
-                        {
-                          backgroundColor: colors.bg.cardHover,
-                          borderColor: colors.border.hairline,
-                        },
-                      ]}
-                    >
-                      <Ionicons
-                        name="sparkles-outline"
-                        size={12}
-                        color={colors.brand.primary}
-                      />
-                      <Text
-                        numberOfLines={1}
-                        style={[
-                          Typography.caption,
-                          { color: colors.text.secondary, flex: 1 },
-                        ]}
-                      >
-                        {sampleQ}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
-
-              <Pressable
-                disabled={ragMutation.isPending || !question.trim()}
-                onPress={handleSubmit}
-                style={({ pressed }) => [
-                  styles.askBtn,
-                  {
-                    backgroundColor: colors.brand.primary,
-                    opacity:
-                      ragMutation.isPending || !question.trim()
-                        ? 0.5
-                        : pressed
-                          ? 0.88
-                          : 1,
-                  },
-                ]}
-              >
-                {ragMutation.isPending ? (
-                  <>
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                    <Text style={styles.askBtnText}>사료 검색 및 분석 중…</Text>
-                  </>
-                ) : (
-                  <>
-                    <Ionicons name="flash" size={15} color="#FFFFFF" />
-                    <Text style={styles.askBtnText}>아카이브 근거 답변 생성</Text>
-                  </>
-                )}
-              </Pressable>
-            </View>
-          </SectionCard>
-
-          {ragMutation.isError ? (
-            <SectionCard>
-              <Text style={[Typography.bodySm, { color: colors.status.danger }]}>
-                {formatErrorMessage(ragMutation.error)}
+                <Ionicons name="sparkles" size={28} color={colors.brand.primary} />
+              </View>
+              <Text style={[Typography.titleXl, { color: colors.text.primary }]}>
+                무엇이 궁금하세요?
               </Text>
-            </SectionCard>
-          ) : null}
-
-          {turns.map((turn, turnIdx) => (
-            <View key={turn.id} style={styles.turnBlock}>
-              <SectionCard
-                title={
-                  turns.length > 1
-                    ? `질의 #${turns.length - turnIdx}`
-                    : 'AI 종합 분석'
-                }
-                rightAction={
-                  <Text style={[Typography.micro, { color: colors.text.muted }]}>
-                    {turn.response.modelName}
-                  </Text>
-                }
+              <Text
+                style={[
+                  Typography.bodyMd,
+                  styles.emptyText,
+                  { color: colors.text.muted },
+                ]}
               >
-                <View style={styles.stack}>
-                  <View
-                    style={[
-                      styles.askedBanner,
+                {keepWords('모아 둔 사건과 조약을 뒤져서, 어디에 적혀 있었는지까지 알려 드려요.')}
+              </Text>
+              <View style={styles.samples}>
+                {SAMPLE_QUESTIONS.map((sample) => (
+                  <Pressable
+                    key={sample}
+                    accessibilityRole="button"
+                    onPress={() => ask(sample)}
+                    style={({ pressed }) => [
+                      styles.sample,
                       {
-                        backgroundColor: colors.bg.subtle,
+                        backgroundColor: colors.bg.elevated,
                         borderColor: colors.border.default,
+                        opacity: pressed ? 0.7 : 1,
                       },
                     ]}
                   >
                     <Text
                       style={[
-                        Typography.titleSm,
+                        Typography.titleMd,
+                        styles.flex,
                         { color: colors.text.primary },
                       ]}
                     >
-                      Q. {turn.question}
+                      {keepWords(sample)}
                     </Text>
-                  </View>
+                    <Ionicons name="arrow-forward" size={16} color={colors.text.muted} />
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          ) : null}
 
-                  <RichContent
-                    content={turn.response.answer}
-                    maxBlocksBeforeFold={14}
-                  />
-                </View>
-              </SectionCard>
-
-              {turn.response.citations && turn.response.citations.length > 0 ? (
-                <SectionCard
-                  title="인용된 아카이브 사료"
-                  count={turn.response.citations.length}
-                >
-                  <View style={styles.stack}>
-                    {turn.response.citations.map((cit) => {
-                      const openAction = resolveCitationNav(cit)
-                      return (
-                        <Pressable
-                          key={cit.chunkId}
-                          disabled={!openAction}
-                          onPress={() => openAction?.()}
-                          style={[
-                            styles.citationCard,
-                            {
-                              backgroundColor: colors.bg.cardHover,
-                              borderColor: colors.border.default,
-                            },
-                          ]}
-                        >
-                          <View style={styles.citationTop}>
-                            <Text
-                              style={[
-                                Typography.micro,
-                                { color: colors.brand.primary },
-                              ]}
-                            >
-                              [{cit.refKey}] {cit.yearLabel ?? cit.docKind}
-                            </Text>
-                            {openAction ? (
-                              <Ionicons
-                                name="open-outline"
-                                size={13}
-                                color={colors.text.muted}
-                              />
-                            ) : null}
-                          </View>
-                          <Text
-                            style={[
-                              Typography.titleSm,
-                              { color: colors.text.primary, marginTop: 2 },
-                            ]}
-                          >
-                            {cit.title}
-                          </Text>
-                          <Text
-                            numberOfLines={3}
-                            style={[
-                              Typography.caption,
-                              { color: colors.text.secondary, marginTop: 4 },
-                            ]}
-                          >
-                            {cit.snippet}
-                          </Text>
-                        </Pressable>
-                      )
-                    })}
-                  </View>
-                </SectionCard>
-              ) : null}
+          {turns.map((turn, turnIndex) => (
+            <View
+              key={turn.id}
+              style={styles.turn}
+              onLayout={(layoutEvent) => {
+                // 새 답은 끝이 아니라 물은 말부터 읽게 한다
+                if (
+                  turnIndex === turns.length - 1 &&
+                  scrolledTurnRef.current !== turn.id
+                ) {
+                  scrolledTurnRef.current = turn.id
+                  scrollRef.current?.scrollTo({
+                    y: layoutEvent.nativeEvent.layout.y - 12,
+                    animated: true,
+                  })
+                }
+              }}
+            >
+              <AskedBubble text={turn.question} />
+              <Answer response={turn.response} />
             </View>
           ))}
+
+          {openQuestion ? (
+            <View
+              style={styles.turn}
+              onLayout={() => scrollRef.current?.scrollToEnd({ animated: true })}
+            >
+              <AskedBubble text={openQuestion} />
+              {askMutation.isPending ? (
+                <View style={styles.waiting}>
+                  <ActivityIndicator size="small" color={colors.brand.primary} />
+                  <Text style={[Typography.bodyMd, { color: colors.text.muted }]}>
+                    서고를 뒤지고 있어요
+                  </Text>
+                </View>
+              ) : (
+                <View style={styles.failed}>
+                  <Text style={[Typography.bodyMd, { color: colors.text.secondary }]}>
+                    {keepWords(`답을 가져오지 못했어요. ${formatErrorMessage(askMutation.error)}`)}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    hitSlop={8}
+                    onPress={() => ask(openQuestion)}
+                  >
+                    <Text style={[Typography.titleSm, { color: colors.brand.primary }]}>
+                      다시 묻기
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+            </View>
+          ) : null}
         </ScrollView>
+
+        <View
+          style={[
+            styles.composer,
+            {
+              backgroundColor: colors.bg.elevated,
+              borderTopColor: colors.border.default,
+            },
+          ]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`찾을 분야와 AI 고르기${domainLabel ? `, 지금은 ${domainLabel}만` : ''}`}
+            hitSlop={6}
+            onPress={() => setOptionsOpen(true)}
+            style={[
+              styles.optionButton,
+              {
+                backgroundColor: domainLabel
+                  ? colors.brand.primarySoft
+                  : colors.bg.subtle,
+              },
+            ]}
+          >
+            {domainLabel ? (
+              <Text style={[Typography.titleSm, { color: colors.brand.primary }]}>
+                {domainLabel}
+              </Text>
+            ) : (
+              <Ionicons name="options-outline" size={19} color={colors.text.secondary} />
+            )}
+          </Pressable>
+          <View style={[styles.inputBox, { backgroundColor: colors.bg.subtle }]}>
+            <GrowingInput
+              accessibilityLabel="질문"
+              value={question}
+              onChangeText={setQuestion}
+              placeholder="기록에게 물어보세요"
+              style={styles.input}
+            />
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="묻기"
+            disabled={!canAsk}
+            onPress={() => ask(question)}
+            style={[
+              styles.sendButton,
+              { backgroundColor: colors.brand.primary, opacity: canAsk ? 1 : 0.35 },
+            ]}
+          >
+            <Ionicons name="arrow-up" size={20} color={colors.brand.onPrimary} />
+          </Pressable>
+        </View>
       </KeyboardRoom>
+
+      <BottomSheet
+        visible={optionsOpen}
+        title="어디에서 찾을까요?"
+        onClose={() => setOptionsOpen(false)}
+        footer={<SheetButton label="확인" onPress={() => setOptionsOpen(false)} />}
+      >
+        <View style={styles.chips}>
+          <ChoiceChip
+            label="모든 분야"
+            selected={!domainFilter}
+            onPress={() => setDomainFilter(null)}
+          />
+          {EVENT_DOMAIN_ORDER.map((domainKey) => (
+            <ChoiceChip
+              key={domainKey}
+              label={EVENT_DOMAINS[domainKey].label}
+              selected={domainFilter === domainKey}
+              onPress={() => setDomainFilter(domainKey)}
+            />
+          ))}
+        </View>
+        <Text style={[Typography.titleMd, { color: colors.text.primary }]}>
+          답할 AI
+        </Text>
+        <View style={styles.chips}>
+          {SHARED_AI_MODELS.map((model) => (
+            <ChoiceChip
+              key={model.id}
+              label={model.label}
+              selected={model.id === selectedModel}
+              onPress={() => {
+                setSelectedModel(model.id)
+                void setPreferredAiModel(model.id)
+              }}
+            />
+          ))}
+        </View>
+      </BottomSheet>
     </SafeAreaView>
+  )
+}
+
+function AskedBubble({ text }: { text: string }) {
+  const { colors } = useTheme()
+  return (
+    <View style={[styles.bubble, { backgroundColor: colors.brand.primary }]}>
+      <Text style={[Typography.bodyMd, { color: colors.brand.onPrimary }]}>
+        {keepWords(text)}
+      </Text>
+    </View>
+  )
+}
+
+function Answer({ response }: { response: RagQueryResponse }) {
+  const { colors } = useTheme()
+  const citations = response.citations ?? []
+  return (
+    <View
+      style={[
+        styles.answer,
+        {
+          backgroundColor: colors.bg.elevated,
+          borderColor: colors.border.default,
+        },
+      ]}
+    >
+      <RichContent content={response.answer} maxBlocksBeforeFold={14} />
+      {response.fallbackNotice ? (
+        <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
+          {keepWords(response.fallbackNotice)}
+        </Text>
+      ) : null}
+      {citations.length > 0 ? (
+        <View>
+          <Text style={[Typography.titleSm, { color: colors.text.muted }]}>
+            여기에 적혀 있었어요
+          </Text>
+          {citations.map((citation) => (
+            <CitationRow key={citation.chunkId} citation={citation} />
+          ))}
+        </View>
+      ) : null}
+      <Text style={[Typography.caption, { color: colors.text.muted }]}>
+        {response.modelName}
+      </Text>
+    </View>
+  )
+}
+
+function CitationRow({ citation }: { citation: RagCitationItem }) {
+  const { colors } = useTheme()
+  const open = resolveCitationNav(citation)
+  return (
+    <Pressable
+      accessibilityRole={open ? 'button' : 'text'}
+      disabled={!open}
+      onPress={() => open?.()}
+      style={({ pressed }) => [
+        styles.citation,
+        { borderBottomColor: colors.border.hairline, opacity: pressed ? 0.6 : 1 },
+      ]}
+    >
+      <View style={styles.citationText}>
+        <Text style={[Typography.caption, { color: colors.text.muted }]}>
+          {[
+            `[${citation.refKey}]`,
+            citationKindLabel(citation.docKind ?? ''),
+            citation.yearLabel,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
+        <Text style={[Typography.titleMd, { color: colors.text.primary }]}>
+          {keepWords(citation.title)}
+        </Text>
+        <Text
+          numberOfLines={2}
+          style={[Typography.bodySm, { color: colors.text.secondary }]}
+        >
+          {keepWords(citation.snippet)}
+        </Text>
+      </View>
+      {open ? (
+        <Ionicons name="chevron-forward" size={16} color={colors.border.strong} />
+      ) : null}
+    </Pressable>
   )
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
-  scrollContent: {
-    padding: Space.lg,
-    paddingBottom: 40,
-    gap: Space.md,
-  },
-  horizontalRow: {
-    gap: 6,
-  },
-  modelChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: Radii.pill,
-    borderWidth: 1,
-  },
-  stack: {
-    gap: Space.md,
-  },
-  turnBlock: {
-    gap: Space.sm,
-  },
-  askedBanner: {
-    padding: 10,
-    borderRadius: Radii.sm,
-    borderWidth: 1,
-  },
-  domainChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: Radii.pill,
-  },
-  questionInput: {
-    minHeight: 88,
-    borderRadius: Radii.sm,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  sampleWrap: {
-    gap: 6,
-  },
-  sampleBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: Radii.sm,
-    borderWidth: 1,
-  },
-  askBtn: {
-    flexDirection: 'row',
+  scrollContent: { padding: Space.lg, gap: 24 },
+  empty: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  bigMark: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    height: 44,
-    borderRadius: Radii.sm,
+    marginBottom: 8,
   },
-  askBtnText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  citationCard: {
-    padding: 12,
-    borderRadius: Radii.md,
-    borderWidth: 1,
-  },
-  citationTop: {
+  emptyText: { textAlign: 'center', maxWidth: 290 },
+  samples: { alignSelf: 'stretch', gap: 8, marginTop: 22 },
+  sample: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: Radii.lg,
+    borderWidth: 1,
   },
+  turn: { gap: 12 },
+  bubble: {
+    alignSelf: 'flex-end',
+    maxWidth: '86%',
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    borderRadius: 18,
+    borderBottomRightRadius: 6,
+  },
+  waiting: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  failed: { gap: 8 },
+  answer: {
+    borderRadius: Radii.lg,
+    borderWidth: 1,
+    padding: Space.lg,
+    gap: 16,
+  },
+  citation: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+  },
+  citationText: { flex: 1, gap: 2 },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8,
+    paddingHorizontal: Space.md,
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  optionButton: {
+    minWidth: 42,
+    height: 42,
+    paddingHorizontal: 11,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inputBox: {
+    flex: 1,
+    minHeight: 42,
+    maxHeight: 132,
+    justifyContent: 'center',
+    borderRadius: 21,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    overflow: 'hidden',
+  },
+  input: { fontSize: 16, lineHeight: 24 },
+  sendButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 })

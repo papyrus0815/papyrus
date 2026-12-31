@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useAuthStore } from '@/src/entities/session/auth-store'
+import { gradeLabel } from '@/src/shared/lib/grade'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { useTheme } from '@/src/shared/theme/theme-provider'
@@ -126,7 +127,7 @@ export function WebRailDrawer({
                 },
                 {
                   key: 'profile',
-                  label: '내 서재 · 설정',
+                  label: '내 서재',
                   icon: 'bookmark-outline' as const,
                   onPress: () => goTab('/(tabs)/profile'),
                 },
@@ -210,7 +211,7 @@ export function WebRailDrawer({
                   { color: colors.text.secondary, flex: 1 },
                 ]}
               >
-                AI 사료 리서치
+                AI에게 묻기
               </Text>
             </Pressable>
 
@@ -358,7 +359,7 @@ export function WebRailDrawer({
                 style={[Typography.micro, { color: colors.text.muted }]}
               >
                 {user
-                  ? `${user.gradeCode} · ${user.totalPoints.toLocaleString()}P`
+                  ? `${gradeLabel(user.gradeCode)} · ${user.totalPoints.toLocaleString()}점`
                   : '온라인'}
               </Text>
             </View>

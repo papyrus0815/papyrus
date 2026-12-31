@@ -681,7 +681,7 @@ export default function EventDetailScreen() {
             <HeaderIconButton
               icon={isSaved ? 'bookmark' : 'bookmark-outline'}
               active={isSaved}
-              label="북마크"
+              label="책갈피"
               onPress={() => {
                 toggleBookmark({
                   kind: 'event',

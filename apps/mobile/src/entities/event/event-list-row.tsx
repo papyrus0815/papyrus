@@ -41,7 +41,7 @@ export function EventListRow({ event }: { event: EventItem }) {
   return (
     <View style={{ backgroundColor: colors.bg.elevated }}>
       <Pressable
-        accessibilityHint="길게 누르면 북마크·수정·공유"
+        accessibilityHint="길게 누르면 책갈피·수정·공유"
         onPress={() => {
           haptics.light()
           nav.toEventDetail(event.id)

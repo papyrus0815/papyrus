@@ -31,6 +31,7 @@ import {
 } from '@/src/shared/api/endpoints'
 import type { EventItem, NotificationItem } from '@/src/shared/api/types'
 import { parseEventIsoDate, toSignedYear } from '@/src/shared/lib/date'
+import { gradeLabel } from '@/src/shared/lib/grade'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { useTheme } from '@/src/shared/theme/theme-provider'
@@ -505,7 +506,7 @@ export default function HomeScreen() {
       icon: 'bookmark-outline' as const,
       iconColor: colors.brand.gold,
       bubbleBg: colors.brand.goldSoft,
-      label: '북마크',
+      label: '모아 둔 기록',
       onPress: () => nav.toBookmarks(),
     },
   ]
@@ -549,7 +550,7 @@ export default function HomeScreen() {
         <View style={styles.hero}>
           <Text style={[Typography.caption, { color: colors.text.muted }]}>
             {today.month}월 {today.day}일 {today.weekday}요일
-            {user?.gradeCode ? ` · ${user.gradeCode}` : ''}
+            {user?.gradeCode ? ` · ${gradeLabel(user.gradeCode)}` : ''}
           </Text>
           <Text style={[styles.heroGreeting, { color: colors.text.primary }]}>
             {displayName}님, 안녕하세요
@@ -621,7 +622,7 @@ export default function HomeScreen() {
             [
               { key: 'feed', label: '오늘 · 최근' },
               { key: 'infographic', label: '시대 · 분야 통계' },
-              { key: 'volume', label: '아카이브 현황' },
+              { key: 'volume', label: '모은 기록' },
             ] as const
           ).map((tab) => {
             const active = deckTab === tab.key
@@ -873,11 +874,11 @@ export default function HomeScreen() {
                 onPress: () => goTab('/(tabs)/atlas'),
               },
               {
-                title: '저장한 기록',
+                title: '모아 둔 기록',
                 icon: 'bookmark-outline' as const,
                 value: bookmarkCount,
                 unit: '건',
-                desc: '기기에 보관한 북마크',
+                desc: '책갈피를 꽂아 둔 기록',
                 onPress: () => nav.toBookmarks(),
               },
             ].map((volItem) => (

@@ -78,7 +78,7 @@ export function DetailScreen<Key extends string>({
             <HeaderIconButton
               icon={saved ? 'bookmark' : 'bookmark-outline'}
               active={saved}
-              label="북마크"
+              label="책갈피"
               onPress={onToggleSaved}
             />
             <HeaderIconButton

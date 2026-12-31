@@ -248,18 +248,46 @@ function parseInlineSegments(tokenizedLine: string): {
   }
 }
 
+/** 태그 없는 글 — AI가 쓴 `* 항목`·`## 제목` 줄은 목록과 제목으로 나눈다 */
+function splitPlainBlocks(
+  raw: string,
+): { type: RichTextBlock['type']; body: string }[] {
+  const blocks: { type: RichTextBlock['type']; body: string }[] = []
+  for (const chunk of raw.replace(/\r\n/g, '\n').split(/\n{2,}/)) {
+    let openParagraph: { type: RichTextBlock['type']; body: string } | null =
+      null
+    for (const line of chunk.split('\n').map((part) => part.trim())) {
+      if (!line) continue
+      const listItem = /^[*•-]\s+(.+)$/.exec(line)
+      const heading = /^#{1,6}\s+(.+)$/.exec(line)
+      if (listItem || heading) {
+        blocks.push(
+          listItem
+            ? { type: 'bullet', body: listItem[1] }
+            : { type: 'heading', body: heading?.[1] ?? '' },
+        )
+        openParagraph = null
+      } else if (openParagraph) {
+        openParagraph.body += `\n${line}`
+      } else {
+        openParagraph = { type: 'paragraph', body: line }
+        blocks.push(openParagraph)
+      }
+    }
+  }
+  return blocks
+}
+
 export function parseRichTextBlocks(raw?: string | null): RichTextBlock[] {
   if (!raw || !raw.trim()) return []
 
   if (!/<[a-z][\s\S]*>/i.test(raw)) {
-    return raw
-      .split(/\n{2,}|\r\n{2,}/)
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => {
-        const { plainText, segments } = parseInlineSegments(line)
-        return { type: 'paragraph' as const, text: plainText, segments }
+    return splitPlainBlocks(raw)
+      .map(({ type, body }) => {
+        const { plainText, segments } = parseInlineSegments(body)
+        return { type, text: plainText, segments }
       })
+      .filter((block) => block.text.length > 0)
   }
 
   const withEntityTokens = extractEntityLinkTokens(raw)

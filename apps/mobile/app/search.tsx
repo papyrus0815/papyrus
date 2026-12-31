@@ -246,7 +246,7 @@ export default function GlobalSearchScreen() {
           )}
         </View>
       ) : searchQuery.isLoading ? (
-        <LoadingState label="아카이브 검색 중…" />
+        <LoadingState label="기록을 찾고 있어요" />
       ) : (
         <FlatList
           data={filteredResults}

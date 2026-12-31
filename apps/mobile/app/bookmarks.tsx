@@ -40,8 +40,8 @@ export default function BookmarksScreen() {
       style={[styles.root, { backgroundColor: colors.bg.canvas }]}
     >
       <ScreenHeader
-        title="저장한 기록"
-        subtitle={`${items.length}개의 항목`}
+        title="모아 둔 기록"
+        subtitle={`책갈피 ${items.length}개`}
         onBack={() => nav.back()}
       />
 
@@ -51,9 +51,9 @@ export default function BookmarksScreen() {
             { key: 'ALL', label: '전체' },
             { key: 'event', label: '사건' },
             { key: 'person', label: '인물' },
-            { key: 'country', label: '현대국가' },
-            { key: 'historicalCountry', label: '역사국가' },
-            { key: 'dynasty', label: '왕조·가문' },
+            { key: 'country', label: '오늘날 나라' },
+            { key: 'historicalCountry', label: '옛 나라' },
+            { key: 'dynasty', label: '가문' },
           ] as const
         ).map((tab) => {
           const active = filterKind === tab.key
@@ -100,8 +100,8 @@ export default function BookmarksScreen() {
         ListEmptyComponent={
           <EmptyState
             ionicon="bookmark-outline"
-            title="저장된 항목이 없습니다"
-            description="관심 있는 사건·인물·국가를 북마크하면 이곳에 모입니다."
+            title="아직 꽂아 둔 책갈피가 없어요"
+            description="다시 보고 싶은 기록에 책갈피를 꽂아 보세요."
           />
         }
         renderItem={({ item }) => (
@@ -160,8 +160,10 @@ export default function BookmarksScreen() {
                 removeBookmark(item.kind, item.id)
               }}
               hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.title} 책갈피 빼기`}
             >
-              <Ionicons name="trash-outline" size={18} color={colors.text.muted} />
+              <Ionicons name="bookmark" size={19} color={colors.brand.primary} />
             </Pressable>
           </Pressable>
         )}

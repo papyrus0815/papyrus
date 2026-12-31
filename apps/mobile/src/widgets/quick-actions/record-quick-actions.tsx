@@ -73,7 +73,7 @@ export function RecordQuickActions() {
       actions={[
         {
           key: 'bookmark',
-          label: isSaved ? '북마크 해제' : '북마크',
+          label: isSaved ? '책갈피 빼기' : '책갈피 꽂기',
           icon: isSaved ? 'bookmark' : 'bookmark-outline',
           onPress: () => {
             haptics.success()

@@ -49,7 +49,7 @@ export function PersonListRow({
           : null
       }
       saved={isSaved}
-      accessibilityHint="길게 누르면 북마크·수정·공유"
+      accessibilityHint="길게 누르면 책갈피·수정·공유"
       onPress={() => nav.toPersonDetail(person.id)}
       onLongPress={() => openActions({ kind: 'person', person })}
     />

@@ -1,23 +1,26 @@
 import React, { useMemo, useState } from 'react'
 import {
-  ActivityIndicator,
   Alert,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native'
 import Constants from 'expo-constants'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
+import {
+  type BookmarkEntry,
+  useBookmarkStore,
+} from '@/src/entities/bookmark/bookmark-store'
 import { useAuthStore } from '@/src/entities/session/auth-store'
 import {
   CURRENT_BUILD_ID,
+  CURRENT_BUILD_TS,
+  isNewerRelease,
   useAppUpdateStore,
 } from '@/src/features/app-update/app-updater'
 import { accountApi, personsApi, qk } from '@/src/shared/api/endpoints'
@@ -27,10 +30,10 @@ import {
   type ServerPingResult,
 } from '@/src/shared/api/http'
 import { formatPersonLifespan } from '@/src/shared/lib/date'
+import { gradeLabel } from '@/src/shared/lib/grade'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
-import { formatPersonDisplayName } from '@/src/shared/lib/text'
-import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
+import { formatPersonDisplayName, keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
   EntityPickerModal,
@@ -39,8 +42,10 @@ import {
 import {
   AvatarThumb,
   RailTriggerButton,
-  SectionCard,
 } from '@/src/shared/ui/primitives'
+import { BottomSheet } from '@/src/shared/ui/bottom-sheet'
+import { DetailSection } from '@/src/shared/ui/detail-section'
+import { LineField, SheetButton } from '@/src/shared/ui/form-fields'
 import { WebRailDrawer } from '@/src/widgets/nav-drawer/web-rail-drawer'
 import {
   Radii,
@@ -48,6 +53,40 @@ import {
   type ThemeMode,
   Typography,
 } from '@/src/shared/theme/tokens'
+
+const THEME_OPTIONS: {
+  key: ThemeMode
+  label: string
+  icon: keyof typeof Ionicons.glyphMap
+}[] = [
+  { key: 'light', label: '낮', icon: 'sunny-outline' },
+  { key: 'dark', label: '밤', icon: 'moon-outline' },
+  { key: 'system', label: '휴대폰 따라', icon: 'phone-portrait-outline' },
+]
+
+const BOOKMARK_ICON: Record<
+  BookmarkEntry['kind'],
+  keyof typeof Ionicons.glyphMap
+> = {
+  event: 'book-outline',
+  person: 'person-outline',
+  country: 'flag-outline',
+  historicalCountry: 'flag-outline',
+  dynasty: 'git-network-outline',
+}
+
+function openBookmark(bookmark: BookmarkEntry) {
+  haptics.light()
+  if (bookmark.kind === 'event') nav.toEventDetail(bookmark.id)
+  else if (bookmark.kind === 'person') nav.toPersonDetail(bookmark.id)
+  else if (bookmark.kind === 'country') nav.toCountryDetail(bookmark.id)
+  else if (bookmark.kind === 'historicalCountry')
+    nav.toHistoricalCountryDetail(bookmark.id)
+  else nav.toDynastyDetail(bookmark.id)
+}
+
+/** 아래에서 올려 고치는 것 — 한 번에 하나만 */
+type EditSheet = 'name' | 'password' | 'server'
 
 export default function ProfileTabScreen() {
   const { colors, mode, setMode } = useTheme()
@@ -63,9 +102,11 @@ export default function ProfileTabScreen() {
   const bookmarks = useBookmarkStore((state) => state.items)
   const checkingUpdate = useAppUpdateStore((state) => state.checking)
   const checkForUpdate = useAppUpdateStore((state) => state.checkForUpdate)
+  const latestManifest = useAppUpdateStore((state) => state.latestManifest)
+  const hasUpdate = latestManifest !== null && isNewerRelease(latestManifest)
 
   // 계정 편집 상태
-  const [editingProfile, setEditingProfile] = useState(false)
+  const [editSheet, setEditSheet] = useState<EditSheet | null>(null)
   const [displayNameDraft, setDisplayNameDraft] = useState(
     user?.displayName ?? '',
   )
@@ -74,14 +115,13 @@ export default function ProfileTabScreen() {
   const [heroPickerOpen, setHeroPickerOpen] = useState(false)
   const [heroSearchQ, setHeroSearchQ] = useState('')
 
-  const [editingPassword, setEditingPassword] = useState(false)
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [savingPassword, setSavingPassword] = useState(false)
 
   // 서버 설정 상태
   const [hostDraft, setHostDraft] = useState(apiHostOverride ?? '')
-  const [editingHost, setEditingHost] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
   const [pinging, setPinging] = useState(false)
   const [pingResult, setPingResult] = useState<ServerPingResult | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -105,16 +145,9 @@ export default function ProfileTabScreen() {
   )
 
   const appVersion = Constants.expoConfig?.version ?? '2.0.0'
-  const appVariant =
-    (Constants.expoConfig?.extra as { appVariant?: string } | undefined)
-      ?.appVariant ?? 'production'
-  const appIdentifier =
-    Platform.OS === 'ios'
-      ? (Constants.expoConfig?.ios?.bundleIdentifier ?? 'com.papyrus.mobile')
-      : (Constants.expoConfig?.android?.package ?? 'com.papyrus.mobile')
 
   const confirmLogout = () => {
-    Alert.alert('로그아웃', '현재 계정에서 로그아웃하시겠습니까?', [
+    Alert.alert('서재를 나갈까요?', '기록은 그대로 두고 로그아웃만 해요.', [
       { text: '취소', style: 'cancel' },
       {
         text: '로그아웃',
@@ -130,7 +163,7 @@ export default function ProfileTabScreen() {
   const handleSaveDisplayName = async () => {
     const trimmed = displayNameDraft.trim()
     if (!trimmed) {
-      Alert.alert('표시명 입력', '변경할 닉네임(표시명)을 입력해 주세요.')
+      Alert.alert('이름이 비어 있어요', '어떻게 불러 드릴지 적어 주세요.')
       return
     }
     setSavingName(true)
@@ -138,10 +171,10 @@ export default function ProfileTabScreen() {
       await accountApi.updateDisplayName(trimmed)
       await refreshMe()
       haptics.success()
-      setEditingProfile(false)
+      setEditSheet(null)
     } catch (err) {
       haptics.error()
-      Alert.alert('닉네임 변경 실패', formatErrorMessage(err))
+      Alert.alert('이름을 바꾸지 못했어요', formatErrorMessage(err))
     } finally {
       setSavingName(false)
     }
@@ -154,17 +187,17 @@ export default function ProfileTabScreen() {
       haptics.success()
     } catch (err) {
       haptics.error()
-      Alert.alert('대표 인물 설정 실패', formatErrorMessage(err))
+      Alert.alert('얼굴을 바꾸지 못했어요', formatErrorMessage(err))
     }
   }
 
   const handleSavePassword = async () => {
     if (!currentPassword || !newPassword) {
-      Alert.alert('비밀번호 입력', '현재 비밀번호와 새 비밀번호를 모두 입력해 주세요.')
+      Alert.alert('비밀번호가 비어 있어요', '지금 비밀번호와 새 비밀번호를 모두 적어 주세요.')
       return
     }
     if (newPassword.length < 4) {
-      Alert.alert('비밀번호 길이', '새 비밀번호는 4자 이상으로 입력해 주세요.')
+      Alert.alert('조금 더 길게요', '새 비밀번호는 네 글자 이상으로 적어 주세요.')
       return
     }
     setSavingPassword(true)
@@ -175,12 +208,12 @@ export default function ProfileTabScreen() {
       })
       setCurrentPassword('')
       setNewPassword('')
-      setEditingPassword(false)
+      setEditSheet(null)
       haptics.success()
-      Alert.alert('변경 완료', '비밀번호가 안전하게 변경되었습니다.')
+      Alert.alert('비밀번호를 바꿨어요', '다음부터 새 비밀번호로 들어오세요.')
     } catch (err) {
       haptics.error()
-      Alert.alert('비밀번호 변경 실패', formatErrorMessage(err))
+      Alert.alert('비밀번호를 바꾸지 못했어요', formatErrorMessage(err))
     } finally {
       setSavingPassword(false)
     }
@@ -191,14 +224,14 @@ export default function ProfileTabScreen() {
     setPingResult(null)
     await queryClient.invalidateQueries()
     haptics.success()
-    setEditingHost(false)
+    setEditSheet(null)
   }
 
   const handlePingHost = async () => {
     setPinging(true)
     setPingResult(null)
     try {
-      const candidate = editingHost ? hostDraft.trim() || null : null
+      const candidate = editSheet === 'server' ? hostDraft.trim() || null : null
       const result = await pingApiServer(candidate)
       setPingResult(result)
       if (result.ok) {
@@ -210,6 +243,30 @@ export default function ProfileTabScreen() {
       setPinging(false)
     }
   }
+
+  const handleRefresh = async () => {
+    haptics.light()
+    setRefreshing(true)
+    try {
+      await queryClient.invalidateQueries()
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
+  const openHeroPicker = () => {
+    setHeroSearchQ('')
+    setHeroPickerOpen(true)
+  }
+  const displayName = user?.displayName || user?.account || '기록자'
+  const buildLabel = CURRENT_BUILD_TS
+    ? `${new Date(CURRENT_BUILD_TS).toLocaleString('ko-KR', {
+        month: 'long',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      })}에 만든 판`
+    : '개발용'
 
   return (
     <SafeAreaView
@@ -224,609 +281,208 @@ export default function ProfileTabScreen() {
             { color: colors.text.primary, fontWeight: '800' },
           ]}
         >
-          내 서재 · 설정
+          내 서재
         </Text>
       </View>
 
-      <KeyboardRoom>
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-        >
-          {/* 계정 프로필 카드 */}
-          <SectionCard
-            title="내 프로필"
-            rightAction={
-              <Pressable
-                onPress={() => {
-                  setDisplayNameDraft(user?.displayName ?? '')
-                  setEditingProfile((prev) => !prev)
-                }}
-              >
-                <Text style={[Typography.caption, { color: colors.brand.primary }]}>
-                  {editingProfile ? '닫기' : '닉네임 수정'}
-                </Text>
-              </Pressable>
-            }
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <View style={styles.owner}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="대표 인물 고르기"
+            onPress={openHeroPicker}
           >
-            <View style={styles.profileRow}>
-              <Pressable
-                onPress={() => {
-                  setHeroSearchQ('')
-                  setHeroPickerOpen(true)
-                }}
-              >
-                <AvatarThumb
-                  uri={user?.heroThumbnail}
-                  name={user?.displayName || user?.account || 'P'}
-                  size={60}
-                />
-              </Pressable>
-              <View style={styles.profileInfo}>
-                <Text style={[Typography.titleLg, { color: colors.text.primary }]}>
-                  {user?.displayName || user?.account || '기록자'}
-                </Text>
-                <Text
-                  style={[
-                    Typography.caption,
-                    { color: colors.text.muted, marginTop: 2 },
-                  ]}
-                >
-                  @{user?.account ?? 'account'}
-                  {user?.heroName ? ` · 대표 인물: ${user.heroName}` : ''}
-                </Text>
-                {user ? (
-                  <View style={styles.badgeRow}>
-                    <View
-                      style={[
-                        styles.gradeChip,
-                        { backgroundColor: colors.brand.primarySoft },
-                      ]}
-                    >
-                      <Text
-                        style={[Typography.micro, { color: colors.brand.primary }]}
-                      >
-                        {user.gradeCode} 등급
-                      </Text>
-                    </View>
-                    <View
-                      style={[
-                        styles.gradeChip,
-                        { backgroundColor: colors.bg.subtle },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          Typography.micro,
-                          { color: colors.text.secondary },
-                        ]}
-                      >
-                        {user.totalPoints.toLocaleString()} PTS
-                      </Text>
-                    </View>
-                  </View>
-                ) : null}
-              </View>
+            <AvatarThumb uri={user?.heroThumbnail} name={displayName} size={84} />
+            <View
+              style={[
+                styles.avatarBadge,
+                {
+                  backgroundColor: colors.brand.primary,
+                  borderColor: colors.bg.canvas,
+                },
+              ]}
+            >
+              <Ionicons name="swap-horizontal" size={13} color={colors.brand.onPrimary} />
             </View>
-
-            {editingProfile ? (
-              <View style={styles.hostEditBox}>
-                <TextInput
-                  value={displayNameDraft}
-                  onChangeText={setDisplayNameDraft}
-                  placeholder="새 닉네임(표시명) 입력"
-                  placeholderTextColor={colors.text.muted}
-                  style={[
-                    styles.hostInput,
-                    {
-                      backgroundColor: colors.bg.input,
-                      borderColor: colors.border.default,
-                      color: colors.text.primary,
-                    },
-                  ]}
-                />
-                <Pressable
-                  disabled={savingName}
-                  onPress={() => void handleSaveDisplayName()}
-                  style={[
-                    styles.saveHostBtn,
-                    { backgroundColor: colors.brand.primary },
-                  ]}
-                >
-                  {savingName ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                  ) : (
-                    <Text
-                      style={[
-                        Typography.titleSm,
-                        { color: colors.brand.onPrimary },
-                      ]}
-                    >
-                      닉네임 저장
-                    </Text>
-                  )}
-                </Pressable>
-              </View>
-            ) : null}
-
-            <View style={styles.serverActionRow}>
-              <Pressable
-                onPress={() => {
-                  setHeroSearchQ('')
-                  setHeroPickerOpen(true)
-                }}
-                style={[
-                  styles.actionItem,
-                  styles.flex,
-                  {
-                    backgroundColor: colors.bg.subtle,
-                    borderColor: colors.border.default,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name="person-circle-outline"
-                  size={18}
-                  color={colors.text.primary}
-                />
-                <Text style={[Typography.titleSm, { color: colors.text.primary }]}>
-                  대표 인물 지정
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={() => setEditingPassword((prev) => !prev)}
-                style={[
-                  styles.actionItem,
-                  styles.flex,
-                  {
-                    backgroundColor: colors.bg.subtle,
-                    borderColor: colors.border.default,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name="key-outline"
-                  size={17}
-                  color={colors.text.primary}
-                />
-                <Text style={[Typography.titleSm, { color: colors.text.primary }]}>
-                  {editingPassword ? '닫기' : '비밀번호 변경'}
-                </Text>
-              </Pressable>
-            </View>
-
-            {editingPassword ? (
-              <View style={styles.hostEditBox}>
-                <TextInput
-                  value={currentPassword}
-                  onChangeText={setCurrentPassword}
-                  placeholder="현재 비밀번호"
-                  placeholderTextColor={colors.text.muted}
-                  secureTextEntry
-                  style={[
-                    styles.hostInput,
-                    {
-                      backgroundColor: colors.bg.input,
-                      borderColor: colors.border.default,
-                      color: colors.text.primary,
-                    },
-                  ]}
-                />
-                <TextInput
-                  value={newPassword}
-                  onChangeText={setNewPassword}
-                  placeholder="새 비밀번호"
-                  placeholderTextColor={colors.text.muted}
-                  secureTextEntry
-                  style={[
-                    styles.hostInput,
-                    {
-                      backgroundColor: colors.bg.input,
-                      borderColor: colors.border.default,
-                      color: colors.text.primary,
-                    },
-                  ]}
-                />
-                <Pressable
-                  disabled={savingPassword}
-                  onPress={() => void handleSavePassword()}
-                  style={[
-                    styles.saveHostBtn,
-                    { backgroundColor: colors.brand.primary },
-                  ]}
-                >
-                  {savingPassword ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                  ) : (
-                    <Text
-                      style={[
-                        Typography.titleSm,
-                        { color: colors.brand.onPrimary },
-                      ]}
-                    >
-                      비밀번호 변경 적용
-                    </Text>
-                  )}
-                </Pressable>
-              </View>
-            ) : null}
-          </SectionCard>
-
-          {/* 저장한 기록 바로가기 */}
-          <SectionCard
-            title="저장한 기록 (북마크)"
-            count={bookmarks.length}
-            rightAction={
-              <Pressable onPress={() => nav.toBookmarks()}>
-                <Text style={[Typography.caption, { color: colors.brand.primary }]}>
-                  전체 보기
-                </Text>
-              </Pressable>
-            }
-          >
-            {bookmarks.length === 0 ? (
-              <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-                사건·인물·국가·왕조의 북마크 아이콘을 눌러 서재에 보관해 보세요.
-              </Text>
-            ) : (
-              <View style={styles.bookmarkPreviewList}>
-                {bookmarks.slice(0, 4).map((bookmark) => (
-                  <Pressable
-                    key={bookmark.key}
-                    onPress={() => {
-                      haptics.light()
-                      if (bookmark.kind === 'event')
-                        nav.toEventDetail(bookmark.id)
-                      else if (bookmark.kind === 'person')
-                        nav.toPersonDetail(bookmark.id)
-                      else if (bookmark.kind === 'country')
-                        nav.toCountryDetail(bookmark.id)
-                      else if (bookmark.kind === 'historicalCountry')
-                        nav.toHistoricalCountryDetail(bookmark.id)
-                      else nav.toDynastyDetail(bookmark.id)
-                    }}
-                    style={[
-                      styles.bookmarkRow,
-                      { borderBottomColor: colors.border.hairline },
-                    ]}
-                  >
-                    <View style={styles.flex}>
-                      <Text
-                        numberOfLines={1}
-                        style={[Typography.titleSm, { color: colors.text.primary }]}
-                      >
-                        {bookmark.title}
-                      </Text>
-                      {bookmark.subtitle ? (
-                        <Text
-                          numberOfLines={1}
-                          style={[
-                            Typography.caption,
-                            { color: colors.text.muted },
-                          ]}
-                        >
-                          {bookmark.subtitle}
-                        </Text>
-                      ) : null}
-                    </View>
-                    <Ionicons
-                      name="chevron-forward"
-                      size={16}
-                      color={colors.text.muted}
-                    />
-                  </Pressable>
-                ))}
-              </View>
-            )}
-          </SectionCard>
-
-          {/* 테마 설정 */}
-          <SectionCard title="화면 테마">
-            <View style={styles.themeRow}>
-              {(
-                [
-                  { key: 'light', label: '라이트', icon: 'sunny-outline' },
-                  { key: 'dark', label: '다크', icon: 'moon-outline' },
-                  {
-                    key: 'system',
-                    label: '시스템',
-                    icon: 'phone-portrait-outline',
-                  },
-                ] as {
-                  key: ThemeMode
-                  label: string
-                  icon: keyof typeof Ionicons.glyphMap
-                }[]
-              ).map((opt) => {
-                const active = mode === opt.key
-                return (
-                  <Pressable
-                    key={opt.key}
-                    onPress={() => {
-                      haptics.selection()
-                      setMode(opt.key)
-                    }}
-                    style={[
-                      styles.themeCard,
-                      {
-                        backgroundColor: active
-                          ? colors.brand.primarySoft
-                          : colors.bg.subtle,
-                        borderColor: active
-                          ? colors.brand.primary
-                          : colors.border.default,
-                      },
-                    ]}
-                  >
-                    <Ionicons
-                      name={opt.icon}
-                      size={18}
-                      color={active ? colors.brand.primary : colors.text.secondary}
-                    />
-                    <Text
-                      style={[
-                        Typography.caption,
-                        {
-                          color: active
-                            ? colors.brand.primary
-                            : colors.text.secondary,
-                          marginTop: 4,
-                        },
-                      ]}
-                    >
-                      {opt.label}
-                    </Text>
-                  </Pressable>
-                )
-              })}
-            </View>
-          </SectionCard>
-
-          {/* 서버 & 데이터 동기화 */}
-          <SectionCard
-            title="연결된 API 서버"
-            rightAction={
-              <Pressable onPress={() => setEditingHost((visible) => !visible)}>
-                <Text style={[Typography.caption, { color: colors.brand.primary }]}>
-                  {editingHost ? '닫기' : '변경'}
-                </Text>
-              </Pressable>
-            }
-          >
-            <Text style={[Typography.bodySm, { color: colors.text.secondary }]}>
-              {resolvedApiUrl}
+          </Pressable>
+          <Text style={[styles.ownerName, { color: colors.text.primary }]}>
+            {displayName}
+          </Text>
+          <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
+            {[
+              `@${user?.account ?? ''}`,
+              user?.heroName ? `${user.heroName}의 얼굴을 빌렸어요` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+          {user ? (
+            <Text style={[Typography.titleSm, { color: colors.brand.primary }]}>
+              {gradeLabel(user.gradeCode)} ·{' '}
+              {user.totalPoints.toLocaleString()}점
             </Text>
+          ) : null}
+        </View>
 
-            {editingHost ? (
-              <View style={styles.hostEditBox}>
-                <TextInput
-                  value={hostDraft}
-                  onChangeText={(nextText) => {
-                    setHostDraft(nextText)
-                    if (pingResult) setPingResult(null)
+        <DetailSection
+          icon="bookmark-outline"
+          title="모아 둔 기록"
+          count={bookmarks.length}
+          rightAction={
+            bookmarks.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={10}
+                onPress={() => nav.toBookmarks()}
+              >
+                <Text style={[Typography.titleSm, { color: colors.brand.primary }]}>
+                  모두 보기
+                </Text>
+              </Pressable>
+            ) : undefined
+          }
+        >
+          {bookmarks.length === 0 ? (
+            <Text style={[Typography.bodyMd, { color: colors.text.muted }]}>
+              {keepWords('책갈피를 꽂은 기록이 여기에 모여요. 다시 보고 싶은 사건이나 인물에 꽂아 보세요.')}
+            </Text>
+          ) : (
+            <View>
+              {bookmarks.slice(0, 4).map((bookmark, index) => (
+                <SettingRow
+                  key={bookmark.key}
+                  first={index === 0}
+                  icon={BOOKMARK_ICON[bookmark.kind]}
+                  label={bookmark.title}
+                  note={bookmark.subtitle}
+                  onPress={() => openBookmark(bookmark)}
+                />
+              ))}
+            </View>
+          )}
+        </DetailSection>
+
+        <DetailSection icon="color-palette-outline" title="화면 밝기">
+          <View style={[styles.themeRow, { backgroundColor: colors.bg.subtle }]}>
+            {THEME_OPTIONS.map((option) => {
+              const active = mode === option.key
+              return (
+                <Pressable
+                  key={option.key}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: active }}
+                  onPress={() => {
+                    haptics.selection()
+                    setMode(option.key)
                   }}
-                  placeholder="예: 192.168.0.10:8000 또는 api.papyrus.example.com"
-                  placeholderTextColor={colors.text.muted}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  keyboardType="url"
                   style={[
-                    styles.hostInput,
-                    {
-                      backgroundColor: colors.bg.input,
-                      borderColor: colors.border.default,
-                      color: colors.text.primary,
+                    styles.themeOption,
+                    active && {
+                      // 어두운 화면에서는 바탕보다 밝아야 고른 것으로 보인다
+                      backgroundColor:
+                        colors.scheme === 'dark'
+                          ? colors.border.strong
+                          : colors.bg.elevated,
                     },
                   ]}
-                />
-                <Pressable
-                  onPress={() => void handleSaveHost()}
-                  style={[
-                    styles.saveHostBtn,
-                    { backgroundColor: colors.brand.primary },
-                  ]}
                 >
+                  <Ionicons
+                    name={option.icon}
+                    size={16}
+                    color={active ? colors.brand.primary : colors.text.muted}
+                  />
                   <Text
                     style={[
                       Typography.titleSm,
-                      { color: colors.brand.onPrimary },
+                      { color: active ? colors.text.primary : colors.text.muted },
                     ]}
                   >
-                    서버 주소 적용
+                    {option.label}
                   </Text>
                 </Pressable>
-              </View>
-            ) : null}
+              )
+            })}
+          </View>
+        </DetailSection>
 
-            {pingResult ? (
-              <View
-                style={[
-                  styles.pingStatusBox,
-                  {
-                    backgroundColor: pingResult.ok
-                      ? colors.status.successSoft
-                      : colors.status.warningSoft,
-                    borderColor: pingResult.ok
-                      ? colors.status.success
-                      : colors.status.warning,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={
-                    pingResult.ok ? 'checkmark-circle-outline' : 'warning-outline'
-                  }
-                  size={16}
-                  color={
-                    pingResult.ok ? colors.status.success : colors.status.warning
-                  }
-                />
-                <Text
-                  style={[
-                    Typography.caption,
-                    {
-                      color: pingResult.ok
-                        ? colors.status.success
-                        : colors.status.warning,
-                      flex: 1,
-                    },
-                  ]}
-                >
-                  {pingResult.message}
-                </Text>
-              </View>
-            ) : null}
+        <DetailSection icon="person-circle-outline" title="내 정보">
+          <View>
+            <SettingRow
+              first
+              icon="create-outline"
+              label="이름 바꾸기"
+              value={displayName}
+              onPress={() => {
+                setDisplayNameDraft(user?.displayName ?? '')
+                setEditSheet('name')
+              }}
+            />
+            <SettingRow
+              icon="key-outline"
+              label="비밀번호 바꾸기"
+              onPress={() => {
+                setCurrentPassword('')
+                setNewPassword('')
+                setEditSheet('password')
+              }}
+            />
+          </View>
+        </DetailSection>
 
-            <View style={styles.serverActionRow}>
-              <Pressable
-                disabled={pinging}
-                onPress={() => void handlePingHost()}
-                style={[
-                  styles.actionItem,
-                  styles.flex,
-                  {
-                    backgroundColor: colors.bg.subtle,
-                    borderColor: colors.border.default,
-                  },
-                ]}
-              >
-                {pinging ? (
-                  <ActivityIndicator size="small" color={colors.text.primary} />
-                ) : (
-                  <>
-                    <Ionicons
-                      name="pulse-outline"
-                      size={18}
-                      color={colors.text.primary}
-                    />
-                    <Text
-                      style={[Typography.titleSm, { color: colors.text.primary }]}
-                    >
-                      연결 확인
-                    </Text>
-                  </>
-                )}
-              </Pressable>
-
-              <Pressable
-                onPress={() => {
-                  haptics.light()
-                  void queryClient.invalidateQueries()
-                }}
-                style={[
-                  styles.actionItem,
-                  styles.flex,
-                  {
-                    backgroundColor: colors.bg.subtle,
-                    borderColor: colors.border.default,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name="refresh-outline"
-                  size={18}
-                  color={colors.text.primary}
-                />
-                <Text style={[Typography.titleSm, { color: colors.text.primary }]}>
-                  캐시 새로고침
-                </Text>
-              </Pressable>
-            </View>
-          </SectionCard>
-
-          {/* 앱 빌드 정보 및 인앱 업데이트 확인 */}
-          <SectionCard title="앱 정보 · 업데이트">
-            <View style={styles.metaRow}>
-              <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-                버전
-              </Text>
-              <Text style={[Typography.titleSm, { color: colors.text.primary }]}>
-                v{appVersion} ({appVariant})
-              </Text>
-            </View>
-            <View style={[styles.metaRow, { marginTop: 6 }]}>
-              <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-                빌드 ID
-              </Text>
-              <Text
-                style={[Typography.caption, { color: colors.text.secondary }]}
-              >
-                {CURRENT_BUILD_ID || '개발 모드'}
-              </Text>
-            </View>
-            <View style={[styles.metaRow, { marginTop: 6 }]}>
-              <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-                식별자
-              </Text>
-              <Text
-                style={[Typography.caption, { color: colors.text.secondary }]}
-              >
-                {appIdentifier}
-              </Text>
-            </View>
-
+        <DetailSection icon="phone-portrait-outline" title="앱">
+          <View>
             {Platform.OS !== 'web' ? (
-              <Pressable
+              <SettingRow
+                first
+                icon="gift-outline"
+                label="업데이트"
+                note={hasUpdate ? '새 판이 도착해 있어요' : buildLabel}
+                value={checkingUpdate ? '알아보는 중' : hasUpdate ? '받기' : '확인'}
+                highlight={hasUpdate}
                 disabled={checkingUpdate}
                 onPress={() => {
                   haptics.light()
                   void checkForUpdate({ manual: true })
                 }}
-                style={[
-                  styles.actionItem,
-                  {
-                    marginTop: Space.md,
-                    backgroundColor: colors.brand.primarySoft,
-                    borderColor: colors.brand.primaryBorder,
-                  },
-                ]}
-              >
-                {checkingUpdate ? (
-                  <ActivityIndicator size="small" color={colors.brand.primary} />
-                ) : (
-                  <>
-                    <Ionicons
-                      name="cloud-download-outline"
-                      size={18}
-                      color={colors.brand.primary}
-                    />
-                    <Text
-                      style={[
-                        Typography.titleSm,
-                        { color: colors.brand.primary },
-                      ]}
-                    >
-                      새 버전 업데이트 확인
-                    </Text>
-                  </>
-                )}
-              </Pressable>
+              />
             ) : null}
-          </SectionCard>
-
-          {/* 로그아웃 */}
-          <Pressable
-            onPress={confirmLogout}
-            style={[
-              styles.logoutBtn,
-              {
-                backgroundColor: colors.status.dangerSoft,
-                borderColor: colors.status.danger,
-              },
-            ]}
-          >
-            <Ionicons
-              name="log-out-outline"
-              size={18}
-              color={colors.status.danger}
+            <SettingRow
+              first={Platform.OS === 'web'}
+              icon="refresh-outline"
+              label="기록 새로 불러오기"
+              note="웹에서 고친 것이 안 보일 때"
+              value={refreshing ? '불러오는 중' : undefined}
+              disabled={refreshing}
+              onPress={() => void handleRefresh()}
             />
-            <Text style={[Typography.titleSm, { color: colors.status.danger }]}>
-              로그아웃
-            </Text>
-          </Pressable>
-        </ScrollView>
-      </KeyboardRoom>
+            <SettingRow
+              icon="wifi-outline"
+              label="서버 연결"
+              note={resolvedApiUrl}
+              onPress={() => {
+                setHostDraft(apiHostOverride ?? '')
+                setPingResult(null)
+                setEditSheet('server')
+              }}
+            />
+          </View>
+        </DetailSection>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={confirmLogout}
+          hitSlop={8}
+          style={styles.logout}
+        >
+          <Text style={[Typography.titleSm, { color: colors.text.muted }]}>
+            로그아웃
+          </Text>
+        </Pressable>
+        <Text style={[Typography.caption, styles.version, { color: colors.text.muted }]}>
+          파피루스 {appVersion}
+          {CURRENT_BUILD_ID ? ` (${CURRENT_BUILD_ID})` : ''}
+        </Text>
+      </ScrollView>
 
       <WebRailDrawer
         visible={drawerOpen}
@@ -834,9 +490,126 @@ export default function ProfileTabScreen() {
         onClose={() => setDrawerOpen(false)}
       />
 
+      <BottomSheet
+        visible={editSheet === 'name'}
+        title="어떻게 불러 드릴까요?"
+        onClose={() => setEditSheet(null)}
+        footer={
+          <SheetButton
+            label="이 이름으로"
+            loading={savingName}
+            disabled={!displayNameDraft.trim()}
+            onPress={() => void handleSaveDisplayName()}
+          />
+        }
+      >
+        <LineField
+          first
+          label="이름"
+          value={displayNameDraft}
+          onChangeText={setDisplayNameDraft}
+          placeholder="예: 밤샘하는 사관"
+        />
+      </BottomSheet>
+
+      <BottomSheet
+        visible={editSheet === 'password'}
+        title="비밀번호 바꾸기"
+        onClose={() => setEditSheet(null)}
+        footer={
+          <SheetButton
+            label="바꾸기"
+            loading={savingPassword}
+            disabled={!currentPassword || !newPassword}
+            onPress={() => void handleSavePassword()}
+          />
+        }
+      >
+        <View>
+          <LineField
+            first
+            label="지금 비밀번호"
+            value={currentPassword}
+            onChangeText={setCurrentPassword}
+            secureTextEntry
+            multiline={false}
+            placeholder="지금 쓰는 비밀번호"
+          />
+          <LineField
+            label="새 비밀번호"
+            value={newPassword}
+            onChangeText={setNewPassword}
+            secureTextEntry
+            multiline={false}
+            placeholder="네 글자 이상"
+          />
+        </View>
+      </BottomSheet>
+
+      <BottomSheet
+        visible={editSheet === 'server'}
+        title="서버 연결"
+        onClose={() => setEditSheet(null)}
+        footer={
+          <View style={styles.actions}>
+            <View style={styles.flex}>
+              <SheetButton
+                tone="quiet"
+                label={pinging ? '확인하는 중' : '연결해 보기'}
+                loading={pinging}
+                onPress={() => void handlePingHost()}
+              />
+            </View>
+            <View style={styles.flex}>
+              <SheetButton
+                label="이 주소 쓰기"
+                disabled={hostDraft.trim() === (apiHostOverride ?? '')}
+                onPress={() => void handleSaveHost()}
+              />
+            </View>
+          </View>
+        }
+      >
+        <Text style={[Typography.bodyMd, { color: colors.text.secondary }]}>
+          {keepWords('기록은 컴퓨터의 파피루스 서버에서 가져와요. 비워 두면 앱이 알아서 찾습니다.')}
+        </Text>
+        <LineField
+          first
+          label="서버 주소"
+          value={hostDraft}
+          onChangeText={(nextText) => {
+            setHostDraft(nextText)
+            setPingResult(null)
+          }}
+          placeholder={resolvedApiUrl}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          multiline={false}
+        />
+        {pingResult ? (
+          <View style={styles.ping}>
+            <Ionicons
+              name={pingResult.ok ? 'checkmark-circle' : 'alert-circle'}
+              size={18}
+              color={pingResult.ok ? colors.status.success : colors.status.warning}
+            />
+            <Text
+              style={[Typography.bodyMd, styles.flex, { color: colors.text.primary }]}
+            >
+              {keepWords(
+                pingResult.ok
+                  ? `잘 연결됐어요 (${(pingResult.latencyMs / 1000).toFixed(2)}초)`
+                  : '연결되지 않았어요. 컴퓨터의 서버가 켜져 있는지, 같은 와이파이인지 확인해 주세요.',
+              )}
+            </Text>
+          </View>
+        ) : null}
+      </BottomSheet>
+
       <EntityPickerModal
         visible={heroPickerOpen}
-        title="대표 인물(아바타) 선택"
+        title="누구의 얼굴을 빌릴까요?"
         options={heroOptions}
         selectedId={user?.representativePersonId ?? null}
         allowClear
@@ -851,6 +624,82 @@ export default function ProfileTabScreen() {
   )
 }
 
+function SettingRow({
+  icon,
+  label,
+  note,
+  value,
+  first = false,
+  highlight = false,
+  disabled = false,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap
+  label: string
+  note?: string | null
+  value?: string
+  first?: boolean
+  /** 눈여겨볼 것이 있을 때 */
+  highlight?: boolean
+  disabled?: boolean
+  onPress: () => void
+}) {
+  const { colors } = useTheme()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        !first && {
+          borderTopWidth: 1,
+          borderTopColor: colors.border.hairline,
+        },
+        pressed && { opacity: 0.6 },
+      ]}
+    >
+      <Ionicons
+        name={icon}
+        size={19}
+        color={highlight ? colors.brand.primary : colors.text.muted}
+      />
+      <View style={styles.rowText}>
+        <Text
+          numberOfLines={1}
+          style={[Typography.titleMd, { color: colors.text.primary }]}
+        >
+          {label}
+        </Text>
+        {note ? (
+          <Text
+            numberOfLines={1}
+            style={[
+              Typography.bodySm,
+              { color: highlight ? colors.brand.primary : colors.text.muted },
+            ]}
+          >
+            {note}
+          </Text>
+        ) : null}
+      </View>
+      {value ? (
+        <Text
+          numberOfLines={1}
+          style={[
+            Typography.titleSm,
+            styles.rowValue,
+            { color: highlight ? colors.brand.primary : colors.text.muted },
+          ]}
+        >
+          {value}
+        </Text>
+      ) : null}
+      <Ionicons name="chevron-forward" size={16} color={colors.border.strong} />
+    </Pressable>
+  )
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
@@ -859,107 +708,47 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Space.sm,
     paddingHorizontal: Space.lg,
-    paddingTop: 8,
-    paddingBottom: Space.sm,
+    paddingVertical: Space.sm,
   },
   scrollContent: {
     paddingHorizontal: Space.lg,
     paddingBottom: 40,
-    gap: Space.lg,
-  },
-  profileRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: Space.md,
   },
-  profileInfo: {
-    flex: 1,
+  owner: { alignItems: 'center', gap: 4, paddingTop: 10, paddingBottom: 14 },
+  avatarBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  badgeRow: {
+  ownerName: { fontSize: 22, lineHeight: 30, fontWeight: '800', marginTop: 8 },
+  themeRow: { flexDirection: 'row', borderRadius: Radii.md, padding: 4 },
+  themeOption: {
+    flex: 1,
     flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
-    marginTop: 8,
+    height: 38,
+    borderRadius: Radii.sm,
   },
-  gradeChip: {
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: Radii.pill,
-  },
-  bookmarkPreviewList: {
-    gap: 2,
-  },
-  bookmarkRow: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
+    minHeight: 52,
     paddingVertical: 9,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: Space.sm,
   },
-  themeRow: {
-    flexDirection: 'row',
-    gap: Space.sm,
-  },
-  themeCard: {
-    flex: 1,
-    borderRadius: Radii.md,
-    borderWidth: 1,
-    paddingVertical: Space.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  hostEditBox: {
-    marginTop: Space.md,
-    gap: Space.sm,
-  },
-  hostInput: {
-    height: 42,
-    borderRadius: Radii.sm,
-    borderWidth: 1,
-    paddingHorizontal: Space.md,
-    fontSize: 13,
-  },
-  saveHostBtn: {
-    height: 40,
-    borderRadius: Radii.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pingStatusBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: Space.md,
-    paddingHorizontal: Space.md,
-    paddingVertical: 10,
-    borderRadius: Radii.sm,
-    borderWidth: 1,
-  },
-  serverActionRow: {
-    flexDirection: 'row',
-    gap: Space.sm,
-    marginTop: Space.md,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  actionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    height: 44,
-    borderRadius: Radii.md,
-    borderWidth: 1,
-  },
-  logoutBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    height: 48,
-    borderRadius: Radii.md,
-    borderWidth: 1,
-  },
+  rowText: { flex: 1, gap: 1 },
+  rowValue: { maxWidth: 130 },
+  actions: { flexDirection: 'row', gap: 10 },
+  ping: { flexDirection: 'row', gap: 8 },
+  logout: { alignSelf: 'center', paddingVertical: 8, marginTop: 4 },
+  version: { textAlign: 'center' },
 })
