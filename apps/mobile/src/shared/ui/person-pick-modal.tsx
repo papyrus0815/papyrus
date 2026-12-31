@@ -13,7 +13,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { haptics } from '@/src/shared/lib/haptics'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Space, Typography } from '@/src/shared/theme/tokens'
-import { SheetButton } from './form-fields'
+import { DashedSlot, SheetButton } from './form-fields'
 import { AvatarThumb, EmptyState, SearchBar } from './primitives'
 
 export interface PersonPickOption {
@@ -37,6 +37,7 @@ export function PersonPickModal<Option extends PersonPickOption>({
   emptyHint,
   doneLabel,
   onPick,
+  onCreate,
   onClose,
 }: {
   visible: boolean
@@ -53,10 +54,18 @@ export function PersonPickModal<Option extends PersonPickOption>({
   /** 여럿을 고르는 창에서 고른 수를 알리는 글. 없으면 '닫기' */
   doneLabel?: string
   onPick: (option: Option) => void
+  /** 찾는 이름이 없을 때 그 이름으로 새로 올린다 */
+  onCreate?: (name: string) => void
   onClose: () => void
 }) {
   const { colors } = useTheme()
-  const isSearching = query.trim().length > 0
+  const typedName = query.trim()
+  const isSearching = typedName.length > 0
+  const canCreate =
+    Boolean(onCreate) &&
+    isSearching &&
+    !loading &&
+    !options.some((option) => option.name === typedName)
   return (
     <Modal
       visible={visible}
@@ -94,7 +103,7 @@ export function PersonPickModal<Option extends PersonPickOption>({
                 color={colors.brand.primary}
                 style={styles.loading}
               />
-            ) : (
+            ) : canCreate ? null : (
               <EmptyState
                 title={isSearching ? '찾는 인물이 없어요' : '이름으로 찾아보세요'}
                 description={
@@ -102,6 +111,18 @@ export function PersonPickModal<Option extends PersonPickOption>({
                 }
               />
             )
+          }
+          ListFooterComponent={
+            canCreate ? (
+              <View style={styles.create}>
+                <DashedSlot
+                  icon="person-add-outline"
+                  label={`‘${typedName}’ 새로 올리기`}
+                  hint="목록에 없으면 이 이름으로 만들어요"
+                  onPress={() => onCreate?.(typedName)}
+                />
+              </View>
+            ) : null
           }
           renderItem={({ item: option }) => {
             const picked = pickedIds.has(option.personId)
@@ -159,6 +180,7 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: Space.lg, paddingTop: 20, gap: 12 },
   list: { paddingHorizontal: Space.lg, paddingVertical: 6 },
   loading: { marginTop: 40 },
+  create: { paddingVertical: 8 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -21,7 +21,7 @@ import { ChoiceChip, LineField, SheetButton } from '@/src/shared/ui/form-fields'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
 import { AGENCY_ROLES, getAgency, getAgencyCountry } from './agencies.lib'
 import type { CountryEntry } from './participants.lib'
-import { SheetGroup, SheetSubject } from './sheet-group'
+import { SheetGroup, SheetSubject } from '@/src/shared/ui/sheet-group'
 
 type AgencyKind = 'department' | 'unit'
 

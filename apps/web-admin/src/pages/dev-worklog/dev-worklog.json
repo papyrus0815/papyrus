@@ -1,5 +1,30 @@
 [
   {
+    "id": "wl-20270101-001",
+    "date": "2027-01-01",
+    "title": "모바일 앱 — 인물의 가족과 지낸 자리를 상세에서 바로 적기",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "인물 상세의 가족·경력 탭에서 수정 화면으로 가지 않고 가족을 잇고 빼고, 재위·재임을 적고 고치고 지운다.",
+    "details": [
+      "가족: 관계를 고르면 나이·가문·성·나라가 가까운 인물부터 보이고, 목록에 없으면 이름으로 바로 올려 잇는다",
+      "친·양부모, 형제자매가 나눠 갖는 부모, 바뀌는 부모와 이을 수 없는 까닭을 잇기 전에 알린다",
+      "혼인: 날짜·끝난 까닭·서열·이야기를 적고, 서열은 그 서열이 붙은 사람 줄에만 보인다",
+      "지낸 자리: 나라에 맞는 직책을 고르고, 없으면 그 나라의 직책으로 새로 올린다. 저장에 실패하면 새로 올린 인물·직책을 거둔다",
+      "지낸 자리는 오래된 순서로, 끝난 까닭과 한 일을 함께 보인다. 이끌던 내각이 함께 지워지면 지우기 전에 알린다",
+      "고르는 창에서 이름이 꼭 맞는 것이 먼저 나온다"
+    ],
+    "files": [
+      "apps/mobile/src/widgets/person-detail",
+      "apps/mobile/app/person/[id].tsx",
+      "apps/mobile/src/shared/lib/date-field.ts",
+      "apps/mobile/src/shared/ui/person-pick-modal.tsx",
+      "apps/mobile/src/shared/ui/entity-picker-modal.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-051",
     "date": "2026-12-31",
     "title": "모바일 앱 — 인물 글을 그 자리에서 고치고 AI로 쓰기, 방금 본 기록",

@@ -1,8 +1,7 @@
 import React, { useState } from 'react'
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native'
+import { Share, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams } from 'expo-router'
-import { Ionicons } from '@expo/vector-icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
 import { useRecentStore, useRecordVisit } from '@/src/entities/recent/recent-store'
@@ -11,7 +10,6 @@ import { formatPersonCountry } from '@/src/entities/person/person-country'
 import { personsApi, qk } from '@/src/shared/api/endpoints'
 import { formatErrorMessage } from '@/src/shared/api/http'
 import {
-  formatEraSpan,
   formatEventDate,
   formatPersonLifespan,
   formatStructuredDate,
@@ -29,7 +27,7 @@ import {
 } from '@/src/shared/ui/detail-screen'
 import { showDialog } from '@/src/shared/ui/dialog'
 import { DetailSection } from '@/src/shared/ui/detail-section'
-import { ListRow, RowGroup, RowIcon } from '@/src/shared/ui/list-row'
+import { ListRow, RowGroup } from '@/src/shared/ui/list-row'
 import {
   AvatarThumb,
   EmptyState,
@@ -38,65 +36,28 @@ import {
   ScreenHeader,
 } from '@/src/shared/ui/primitives'
 import { EntityConnectionsCard } from '@/src/widgets/entity-graph/entity-connections-card'
-import { NativeFamilyTree } from '@/src/widgets/family-tree/native-family-tree'
+import { PersonCareerTab } from '@/src/widgets/person-detail/person-career-tab'
+import {
+  familyRowsOf,
+  PersonFamilyTab,
+} from '@/src/widgets/person-detail/person-family-tab'
 import { PersonStoryTab } from '@/src/widgets/person-detail/person-story-tab'
+import { tenuresOf } from '@/src/widgets/person-detail/tenure.lib'
 import { DEATH_TYPE_LABELS, NICKNAME_TYPE_LABELS } from '@/src/shared/lib/person-labels'
 import { Typography } from '@/src/shared/theme/tokens'
 
 type PersonTab = 'bio' | 'family' | 'tenure' | 'events'
-
-const AFFILIATION_LABELS: Record<string, string> = {
-  CITIZENSHIP: '국적·신민',
-  ALLEGIANCE: '충성·봉사',
-  PRIMARY_RESIDENCE: '주요 거주',
-  EXILE: '망명지',
-  ORIGIN: '출신',
-}
-
-/** 부호 있는 연도(기원전은 음수)를 읽기 쉬운 말로 */
-function formatSignedYear(signedYear: number): string {
-  return signedYear < 0 ? `기원전 ${-signedYear}년` : `${signedYear}년`
-}
-
-/** '아카이아 공국' + '공국 군주'처럼 맞닿은 말이 같으면 한 번만 쓴다 */
-function joinRealmTitle(realm: string | null | undefined, title: string): string {
-  if (!realm) return title
-  const lastRealmWord = realm.split(' ').at(-1)
-  const [firstTitleWord, ...restWords] = title.split(' ')
-  return restWords.length > 0 && firstTitleWord === lastRealmWord
-    ? `${realm} ${restWords.join(' ')}`
-    : `${realm} ${title}`
-}
 
 export default function PersonDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { colors } = useTheme()
   const queryClient = useQueryClient()
   const [activeTab, setActiveTab] = useState<PersonTab>('bio')
-  const [includeCollaterals, setIncludeCollaterals] = useState(false)
 
   const detailQuery = useQuery({
     queryKey: qk.persons.detail(id),
     queryFn: () => personsApi.getDetail(id),
     enabled: Boolean(id),
-  })
-
-  const familyTreeQuery = useQuery({
-    queryKey: [...qk.persons.familyTree(id), includeCollaterals] as const,
-    queryFn: () => personsApi.getFamilyTree(id, includeCollaterals),
-    enabled: Boolean(id) && activeTab === 'family',
-  })
-
-  const reignAdjacencyQuery = useQuery({
-    queryKey: qk.persons.reignAdjacency(id),
-    queryFn: () => personsApi.getReignAdjacency(id, 'succession'),
-    enabled: Boolean(id) && activeTab === 'tenure',
-  })
-
-  const contemporariesQuery = useQuery({
-    queryKey: qk.persons.contemporaries(id),
-    queryFn: () => personsApi.getContemporaries(id, 25),
-    enabled: Boolean(id) && activeTab === 'tenure',
   })
 
   const isSaved = useBookmarkStore((state) =>
@@ -195,55 +156,6 @@ export default function PersonDetailScreen() {
           approximate: person.isDeathDateApproximate,
         })
 
-  const familyRows = [
-    { role: '아버지', ref: person.father },
-    { role: '어머니', ref: person.mother },
-    { role: '양아버지', ref: person.adoptiveFather },
-    { role: '양어머니', ref: person.adoptiveMother },
-    ...(person.spouseRelations ?? []).map((relation) => ({
-      role: '배우자',
-      ref: relation.spouse,
-      note: relation.note,
-    })),
-    ...(person.children ?? []).map((child) => ({ role: '자녀', ref: child })),
-    ...(person.siblings ?? []).map((sibling) => ({ role: '형제자매', ref: sibling })),
-  ].flatMap((entry) =>
-    entry.ref ? [{ note: null as string | null | undefined, ...entry, ref: entry.ref }] : [],
-  )
-
-  const officeRows = [
-    ...(person.sovereignReigns ?? []).map((reign) => ({
-      key: reign.id,
-      icon: 'ribbon-outline' as const,
-      // 여러 나라를 함께 다스린 왕은 왕호가 모두 같으므로 나라와 자리를 앞세운다
-      title: joinRealmTitle(
-        reign.historicalCountry?.name || reign.country?.name,
-        reign.title || reign.positionDefinition?.title || '군주',
-      ),
-      meta: ['재위', formatEraSpan(reign)].filter(Boolean).join(' '),
-      detail: [
-        reign.regnalName,
-        reign.ordinal ? `제${reign.ordinal}대` : null,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    })),
-    ...(person.governmentPositions ?? []).map((position) => ({
-      key: position.id,
-      icon: 'briefcase-outline' as const,
-      title: position.title || position.positionDefinition?.title || '직위',
-      meta: formatEraSpan(position),
-      detail: position.historicalCountry?.name || position.country?.name || null,
-    })),
-    ...(person.careers ?? []).map((career) => ({
-      key: career.id,
-      icon: 'briefcase-outline' as const,
-      title: career.title || career.organizationName || '경력',
-      meta: formatEraSpan(career),
-      detail: career.title ? (career.organizationName ?? null) : null,
-    })),
-  ]
-
   const eventRows = sortByStart(
     (person.events ?? []).map((entry) => ({
       key: entry.id,
@@ -256,16 +168,6 @@ export default function PersonDetailScreen() {
       note: entry.note,
     })),
   )
-
-  const successionRows = (reignAdjacencyQuery.data?.entries ?? []).flatMap(
-    (entry) =>
-      [...entry.predecessors, ...entry.successors].map((neighbor, index) => ({
-        key: `${entry.subjectRecordId}-${neighbor.relation}-${neighbor.person.id}-${index}`,
-        neighbor,
-      })),
-  )
-  const rulers = contemporariesQuery.data?.rulers ?? []
-  const rulerWindow = contemporariesQuery.data?.meta.window
 
   const birthPlace = person.birthPlaceHistoricalLabel || person.birthPlaceText
   const deathDetail = [
@@ -387,8 +289,8 @@ export default function PersonDetailScreen() {
       }
       tabs={[
         { key: 'bio', label: '생애' },
-        { key: 'family', label: '가족', count: familyRows.length },
-        { key: 'tenure', label: '경력', count: officeRows.length },
+        { key: 'family', label: '가족', count: familyRowsOf(person).length },
+        { key: 'tenure', label: '경력', count: tenuresOf(person).length + (person.careers ?? []).length },
         { key: 'events', label: '사건', count: eventRows.length },
       ]}
       activeTab={activeTab}
@@ -433,260 +335,9 @@ export default function PersonDetailScreen() {
         </>
       ) : null}
 
-      {activeTab === 'family' ? (
-        familyRows.length === 0 ? (
-          <EmptyState
-            title="아직 이어진 가족이 없어요"
-            description="부모, 배우자, 자녀를 이으면 가계도가 그려져요."
-            actionLabel="인물 수정"
-            onAction={() => nav.toPersonEdit(person.id)}
-          />
-        ) : (
-          <>
-            <DetailSection
-              icon="git-network-outline"
-              title="가계도"
-              rightAction={
-                <Pressable
-                  accessibilityRole="switch"
-                  accessibilityState={{ checked: includeCollaterals }}
-                  hitSlop={10}
-                  onPress={() => {
-                    haptics.selection()
-                    setIncludeCollaterals((prev) => !prev)
-                  }}
-                  style={styles.collateralToggle}
-                >
-                  <Ionicons
-                    name={includeCollaterals ? 'checkbox' : 'square-outline'}
-                    size={17}
-                    color={
-                      includeCollaterals ? colors.brand.primary : colors.text.muted
-                    }
-                  />
-                  <Text
-                    style={[Typography.caption, { color: colors.text.secondary }]}
-                  >
-                    친척까지
-                  </Text>
-                </Pressable>
-              }
-            >
-              <NativeFamilyTree
-                person={person}
-                familyTreeData={familyTreeQuery.data}
-                onSelectPerson={(targetId) => nav.toPersonDetail(targetId)}
-              />
-            </DetailSection>
-            <DetailSection
-              icon="people-outline"
-              title="가족"
-              count={familyRows.length}
-            >
-              <RowGroup
-                items={familyRows}
-                keyOf={(entry, index) => `${entry.role}-${entry.ref.id}-${index}`}
-                renderRow={(entry) => {
-                  const relativeName = formatPersonDisplayName(entry.ref)
-                  return (
-                    <ListRow
-                      leading={
-                        <AvatarThumb
-                          uri={entry.ref.profileImageUrl}
-                          name={relativeName}
-                          size={44}
-                        />
-                      }
-                      title={relativeName}
-                      meta={entry.role}
-                      detail={entry.note}
-                      detailLines={2}
-                      onPress={() => nav.toPersonDetail(entry.ref.id)}
-                    />
-                  )
-                }}
-              />
-            </DetailSection>
-          </>
-        )
-      ) : null}
+      {activeTab === 'family' ? <PersonFamilyTab person={person} /> : null}
 
-      {activeTab === 'tenure' ? (
-        <>
-          {officeRows.length > 0 ? (
-            <DetailSection
-              icon="ribbon-outline"
-              title="지낸 자리"
-              count={officeRows.length}
-            >
-              <RowGroup
-                items={officeRows}
-                keyOf={(office) => office.key}
-                renderRow={(office) => (
-                  <ListRow
-                    leading={<RowIcon name={office.icon} />}
-                    title={office.title}
-                    titleLines={2}
-                    meta={office.meta}
-                    detail={office.detail}
-                  />
-                )}
-              />
-            </DetailSection>
-          ) : (
-            <EmptyState
-              title="아직 적힌 경력이 없어요"
-              actionLabel="인물 수정"
-              onAction={() => nav.toPersonEdit(person.id)}
-            />
-          )}
-
-          {successionRows.length > 0 ? (
-            <DetailSection
-              icon="swap-vertical-outline"
-              title="앞사람과 뒷사람"
-              count={successionRows.length}
-            >
-              <RowGroup
-                items={successionRows}
-                keyOf={(row) => row.key}
-                renderRow={({ neighbor }) => {
-                  const neighborName = formatPersonDisplayName({
-                    name: neighbor.person.name ?? '',
-                    surname: neighbor.person.surname,
-                    middleName: neighbor.person.middleName,
-                    nameDisplayOrder: neighbor.person.nameDisplayOrder,
-                    country: neighbor.person.country ?? undefined,
-                  })
-                  return (
-                    <ListRow
-                      leading={
-                        <AvatarThumb
-                          uri={neighbor.person.profileImageUrl}
-                          name={neighborName}
-                          size={44}
-                        />
-                      }
-                      title={neighborName}
-                      meta={[
-                        `${neighbor.relation === 'PREDECESSOR' ? '앞사람' : '뒷사람'}${
-                          neighbor.overlapsAnchor ? '(기간 겹침)' : ''
-                        }`,
-                        neighbor.record.historicalCountry?.name ||
-                          neighbor.record.country?.name,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                      onPress={
-                        neighbor.person.isOwned && !neighbor.isSelf
-                          ? () => nav.toPersonDetail(neighbor.person.id)
-                          : undefined
-                      }
-                    />
-                  )
-                }}
-              />
-            </DetailSection>
-          ) : null}
-
-          {person.countryAffiliations && person.countryAffiliations.length > 0 ? (
-            <DetailSection
-              icon="flag-outline"
-              title="속한 나라"
-              count={person.countryAffiliations.length}
-            >
-              <RowGroup
-                items={person.countryAffiliations}
-                keyOf={(affiliation, index) => affiliation.id || `aff-${index}`}
-                renderRow={(affiliation) => {
-                  const targetName =
-                    affiliation.historicalCountry?.name ||
-                    affiliation.country?.name ||
-                    '나라'
-                  return (
-                    <ListRow
-                      leading={
-                        <AvatarThumb name={targetName} size={44} rounded={false} />
-                      }
-                      title={targetName}
-                      meta={
-                        AFFILIATION_LABELS[affiliation.affiliationType] ??
-                        affiliation.affiliationType
-                      }
-                      onPress={() => {
-                        if (affiliation.historicalCountryId) {
-                          nav.toHistoricalCountryDetail(
-                            affiliation.historicalCountryId,
-                          )
-                        } else if (affiliation.countryId) {
-                          nav.toCountryDetail(affiliation.countryId)
-                        }
-                      }}
-                    />
-                  )
-                }}
-              />
-            </DetailSection>
-          ) : null}
-
-          {contemporariesQuery.isLoading ? (
-            <LoadingState label="같은 때의 통치자를 찾고 있어요" />
-          ) : rulers.length > 0 ? (
-            <DetailSection
-              icon="earth-outline"
-              title="같은 때 다른 나라의 통치자"
-              count={rulers.length}
-            >
-              {rulerWindow ? (
-                <Text style={[Typography.caption, { color: colors.text.muted }]}>
-                  {formatSignedYear(rulerWindow.fromYear)} –{' '}
-                  {formatSignedYear(rulerWindow.toYear)} 사이에 자리에 있던 사람들
-                </Text>
-              ) : null}
-              <RowGroup
-                items={rulers}
-                keyOf={(ruler) => ruler.person.id}
-                firstVisible={10}
-                renderRow={(ruler) => {
-                  const rulerName = formatPersonDisplayName({
-                    name: ruler.person.name ?? '',
-                    surname: ruler.person.surname,
-                    middleName: ruler.person.middleName,
-                    nameDisplayOrder: ruler.person.nameDisplayOrder,
-                    country: ruler.person.country ?? undefined,
-                  })
-                  const [primaryRecord] = ruler.records
-                  return (
-                    <ListRow
-                      leading={
-                        <AvatarThumb
-                          uri={ruler.person.profileImageUrl}
-                          name={rulerName}
-                          size={44}
-                        />
-                      }
-                      title={rulerName}
-                      meta={[
-                        primaryRecord?.historicalCountry?.name ||
-                          primaryRecord?.country?.name,
-                        primaryRecord?.regnalName || primaryRecord?.title,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                      detail={`${ruler.overlapYears}년 겹침`}
-                      onPress={
-                        ruler.person.isOwned
-                          ? () => nav.toPersonDetail(ruler.person.id)
-                          : undefined
-                      }
-                    />
-                  )
-                }}
-              />
-            </DetailSection>
-          ) : null}
-        </>
-      ) : null}
+      {activeTab === 'tenure' ? <PersonCareerTab person={person} /> : null}
 
       {activeTab === 'events' ? (
         <>
@@ -726,5 +377,4 @@ export default function PersonDetailScreen() {
 const styles = StyleSheet.create({
   nameStack: { gap: 11 },
   nameText: { fontSize: 15, lineHeight: 21, fontWeight: '600' },
-  collateralToggle: { flexDirection: 'row', alignItems: 'center', gap: 5 },
 })

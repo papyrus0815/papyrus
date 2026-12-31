@@ -63,11 +63,19 @@ export function EntityPickerModal({
     if (onSearchQueryChange) return options
     const q = query.trim().toLowerCase()
     if (!q) return options
-    return options.filter(
-      (o) =>
-        o.label.toLowerCase().includes(q) ||
-        (o.subtitle && o.subtitle.toLowerCase().includes(q)),
-    )
+    // '총리'를 찾으면 '부총리'보다 앞에 온다
+    const closeness = (label: string) => {
+      const name = label.toLowerCase()
+      if (name === q) return 0
+      return name.startsWith(q) ? 1 : 2
+    }
+    return options
+      .filter(
+        (option) =>
+          option.label.toLowerCase().includes(q) ||
+          option.subtitle?.toLowerCase().includes(q),
+      )
+      .sort((left, right) => closeness(left.label) - closeness(right.label))
   }, [options, query, onSearchQueryChange])
 
   const typedName = query.trim()

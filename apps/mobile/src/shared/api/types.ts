@@ -53,6 +53,71 @@ export interface PersonSovereignReign {
   historicalCountry?: { id: string; name: string | null } | null
 }
 
+/** 한 사람이 지낸 자리 하나 — 재위도 군주 자리의 재임이라 같은 모양이다 */
+export interface PersonTenure extends PersonSovereignReign {
+  positionType?: string | null
+  appointmentMethod?: string | null
+  appointmentDetail?: string | null
+  endReason?: string | null
+  endReasonDetail?: string | null
+  notes?: string | null
+  headedCabinets?: { id: string; name: string | null }[]
+}
+
+export type PersonTenureInput = {
+  positionDefinitionId?: string
+  /** null이면 직책의 본디 이름을 쓴다 */
+  title?: string | null
+  countryId?: string | null
+  historicalCountryId?: string | null
+  startDateInfo?: DateInfoPayload
+  endDateInfo?: DateInfoPayload | null
+  ordinal?: number | null
+  regnalName?: string | null
+  appointmentMethod?: string | null
+  endReason?: string | null
+  notes?: string | null
+}
+
+export interface PositionDefinition {
+  id: string
+  title: string
+  titleLocal?: string | null
+  positionType: string
+  isMonarchical: boolean
+  isGeneric: boolean
+  usedCount: number
+  administrationDepartment?: { name: string } | null
+  militaryUnit?: { name: string } | null
+  organization?: { name: string } | null
+}
+
+export type FamilyLinkKind =
+  | 'father'
+  | 'mother'
+  | 'adoptiveFather'
+  | 'adoptiveMother'
+  | 'spouse'
+  | 'child'
+  | 'sibling'
+
+export interface SpouseMeta {
+  marriageRank?: string | null
+  marriageEndReason?: string | null
+  marriageStart?: DateInfoPayload | null
+  marriageEnd?: DateInfoPayload | null
+  note?: string | null
+}
+
+export interface FamilyLinkInput extends SpouseMeta {
+  kind: FamilyLinkKind
+  targetId: string
+  otherParentId?: string
+  isAdoptive?: boolean
+  parentSlot?: 'father' | 'mother'
+  siblingLineage?: 'FULL' | 'PATERNAL_HALF' | 'MATERNAL_HALF' | 'ADOPTIVE'
+}
+
 export interface Person {
   id: string
   name: string
@@ -86,6 +151,8 @@ export interface Person {
   religion?: { id: string; name: string } | null
   fatherId: string | null
   motherId: string | null
+  adoptiveFatherId?: string | null
+  adoptiveMotherId?: string | null
   illegitimate: boolean
   countryId: string | null
   historicalCountryId: string | null
@@ -104,7 +171,7 @@ export interface Person {
   deathNote?: string | null
   isAlive?: boolean
   influence?: number | null
-  sovereignReigns?: PersonSovereignReign[]
+  sovereignReigns?: PersonTenure[]
   governmentTenures?: {
     id: string
     title?: string | null
@@ -129,6 +196,7 @@ export interface PersonBriefRef {
   deathYear?: number | null
   deathEra?: string | null
   regnalName?: string | null
+  gender?: string | null
 }
 
 export interface PersonDetail extends Person {
@@ -156,7 +224,19 @@ export interface PersonDetail extends Person {
     id?: string
     spouseId?: string
     marriageRank?: string | null
+    /** 서열이 누구에게 붙은 것인지 */
+    rankHolderId?: string | null
     marriageEndReason?: string | null
+    marriageStartDate?: string | null
+    marriageStartEra?: Era | null
+    marriageStartYear?: number | null
+    marriageStartMonth?: number | null
+    marriageStartDay?: number | null
+    marriageEndDate?: string | null
+    marriageEndEra?: Era | null
+    marriageEndYear?: number | null
+    marriageEndMonth?: number | null
+    marriageEndDay?: number | null
     note?: string | null
     spouse?: PersonBriefRef | null
   }[]
@@ -177,17 +257,7 @@ export interface PersonDetail extends Person {
       domain?: string | null
     } | null
   }[]
-  governmentPositions: {
-    id: string
-    title?: string | null
-    startDate?: string | null
-    endDate?: string | null
-    startYear?: number | null
-    endYear?: number | null
-    positionDefinition?: { id: string; title: string } | null
-    country?: { id: string; name: string } | null
-    historicalCountry?: { id: string; name: string } | null
-  }[]
+  governmentPositions: PersonTenure[]
   careers: {
     id: string
     title?: string | null

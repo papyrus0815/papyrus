@@ -43,17 +43,15 @@ import {
 } from '@/src/widgets/ai-assist/ai-fill-sheet'
 import { getPreferredAiModel } from '@/src/widgets/ai-assist/ai-form-assist'
 import { NationPicker } from '@/src/widgets/event-form/nation-picker'
+import { KinPicker } from '@/src/widgets/person-detail/kin-picker'
 import { AliasSection } from '@/src/widgets/person-form/alias-section'
 import {
   BelongStep,
   type NationView,
+  type ParentRole,
 } from '@/src/widgets/person-form/belong-step'
 import { LifeStep } from '@/src/widgets/person-form/life-step'
 import { NameCard } from '@/src/widgets/person-form/name-step'
-import {
-  ParentPicker,
-  type ParentRole,
-} from '@/src/widgets/person-form/parent-picker'
 import {
   applyAiAnswer,
   createPayload,
@@ -673,7 +671,7 @@ export default function PersonFormScreen() {
         onClose={() => setPicker(null)}
       />
 
-      <ParentPicker
+      <KinPicker
         role={parentRole}
         persons={personsQuery.data ?? []}
         loading={personsQuery.isLoading}
@@ -683,8 +681,8 @@ export default function PersonFormScreen() {
         nationIds={nationIds}
         dynastyId={draft.dynastyId}
         pickedId={parentRole ? draft[parentRole]?.id : undefined}
-        onPick={(parent) => {
-          if (parentRole) patch({ [parentRole]: parent })
+        onPick={({ name, person }) => {
+          if (parentRole && person) patch({ [parentRole]: { id: person.id, name } })
         }}
         onClose={() => setParentRole(null)}
       />

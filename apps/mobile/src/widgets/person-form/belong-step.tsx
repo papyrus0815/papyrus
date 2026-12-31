@@ -10,8 +10,9 @@ import { DetailSection } from '@/src/shared/ui/detail-section'
 import { ChoiceChip, DashedSlot } from '@/src/shared/ui/form-fields'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
 import { CountryMark } from '@/src/widgets/event-detail/participant-rows'
-import type { ParentRole } from './parent-picker'
 import type { ParentDraft, PersonDraft } from './person-draft'
+
+export type ParentRole = 'father' | 'mother'
 
 export interface NationView {
   name: string

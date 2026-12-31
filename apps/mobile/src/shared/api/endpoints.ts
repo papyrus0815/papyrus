@@ -40,9 +40,9 @@ import type {
   DynastyDetail,
   EntityConnectionsResponse,
   EntitySearchItem,
+  EventCollectionPlanResponse,
   EventFormAssistResponse,
   EventItem,
-  EventCollectionPlanResponse,
   EventNarrativeAssistResponse,
   EventOverviewResponse,
   EventRelationDirection,
@@ -51,6 +51,8 @@ import type {
   EventSideSyncInput,
   EventSideUnitView,
   EventSideView,
+  FamilyLinkInput,
+  FamilyLinkKind,
   FamilyTreeResponse,
   HistoricalCountry,
   HistoricalCountryFormAssistResponse,
@@ -62,7 +64,11 @@ import type {
   PersonFormAssistResponse,
   PersonReignAdjacencyResponse,
   PersonSearchItem,
+  PersonTenure,
+  PersonTenureInput,
+  PositionDefinition,
   RagQueryResponse,
+  SpouseMeta,
   UpdateEventPayload,
   UpdatePersonPayload,
 } from './types'
@@ -126,6 +132,7 @@ export const qk = {
     onThisDay: (month: number, day: number) =>
       ['events', 'on-this-day', month, day] as const,
   },
+  positions: (nationId: string) => ['positions', nationId] as const,
   comments: (recordId: string) => ['comments', 'EVENT', recordId] as const,
   metricDefinitions: ['metric-definitions'] as const,
   weapons: ['weapons'] as const,
@@ -261,6 +268,74 @@ export const personsApi = {
     httpRequest<void>(`/persons/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     }),
+  linkFamily: (id: string, dto: FamilyLinkInput) =>
+    httpRequest<Person>(`/persons/${encodeURIComponent(id)}/family/links`, {
+      method: 'POST',
+      body: dto,
+    }),
+  unlinkFamily: (id: string, kind: FamilyLinkKind, targetId: string) =>
+    httpRequest<Person>(
+      `/persons/${encodeURIComponent(id)}/family/links/${kind}/${encodeURIComponent(targetId)}`,
+      { method: 'DELETE' },
+    ),
+  updateSpouse: (id: string, spouseId: string, dto: SpouseMeta) =>
+    httpRequest<Person>(
+      `/persons/${encodeURIComponent(id)}/family/spouses/${encodeURIComponent(spouseId)}`,
+      { method: 'PUT', body: dto },
+    ),
+}
+
+export const tenuresApi = {
+  create: (personId: string, dto: PersonTenureInput) =>
+    httpRequest<PersonTenure>('/government-positions/tenures', {
+      method: 'POST',
+      body: { personId, ...dto },
+    }),
+  /** 보낸 칸만 바뀐다 */
+  update: (id: string, dto: PersonTenureInput) =>
+    httpRequest<PersonTenure>(
+      `/government-positions/tenures/${encodeURIComponent(id)}`,
+      { method: 'PATCH', body: dto },
+    ),
+  remove: (id: string) =>
+    httpRequest<void>(`/government-positions/tenures/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+  /** 그 나라에서 고를 수 있는 직책 */
+  positions: (nation: { id: string; isHistorical: boolean }) =>
+    httpRequest<{ definitions: PositionDefinition[] }>(
+      '/government-positions/definitions/picker',
+      {
+        query: nation.isHistorical
+          ? { historicalCountryId: nation.id }
+          : { countryId: nation.id },
+      },
+    ),
+  createPosition: (dto: {
+    title: string
+    positionType: string
+    isMonarchical: boolean
+  }) =>
+    httpRequest<PositionDefinition>('/government-positions/definitions', {
+      method: 'POST',
+      body: dto,
+    }),
+  /** 그 나라에서만 보이는 직책으로 만든다 */
+  scopePosition: (id: string, nation: { id: string; isHistorical: boolean }) =>
+    httpRequest<unknown>(
+      `/government-positions/definitions/${encodeURIComponent(id)}/scopes`,
+      {
+        method: 'POST',
+        body: nation.isHistorical
+          ? { historicalCountryId: nation.id }
+          : { countryId: nation.id },
+      },
+    ),
+  removePosition: (id: string) =>
+    httpRequest<void>(
+      `/government-positions/definitions/${encodeURIComponent(id)}`,
+      { method: 'DELETE' },
+    ),
 }
 
 const EVENTS_PAGE_LIMIT = 1000

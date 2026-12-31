@@ -17,7 +17,7 @@ import { showDialog } from '@/src/shared/ui/dialog'
 import { EntityPickerModal } from '@/src/shared/ui/entity-picker-modal'
 import { ChoiceChip, LineField, SheetButton } from '@/src/shared/ui/form-fields'
 import type { CountryEntry, SideMembers } from './participants.lib'
-import { SheetGroup, SheetSubject } from './sheet-group'
+import { SheetGroup, SheetSubject } from '@/src/shared/ui/sheet-group'
 import { WeaponMark } from './weapon-mark'
 import {
   describeCatalogWeapon,

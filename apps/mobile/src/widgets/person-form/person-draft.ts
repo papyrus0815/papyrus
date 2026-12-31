@@ -1,6 +1,5 @@
 import type {
   CreatePersonPayload,
-  DateInfoPayload,
   PersonDetail,
   PersonFormAssistResponse,
 } from '@/src/shared/api/types'
@@ -10,6 +9,11 @@ import {
   preserveRichHtmlIfUnchanged,
   stripHtmlToPlain,
 } from '@/src/shared/lib/text'
+import {
+  datePayload,
+  dateProblem,
+  numberOf,
+} from '@/src/shared/lib/date-field'
 import type { HistoricalDateFieldValue } from '@/src/shared/ui/date-line'
 
 export interface NicknameDraft {
@@ -186,45 +190,6 @@ export function draftFromPerson(person: PersonDetail): PersonDraft {
       sectionType: section.sectionType,
     })),
   }
-}
-
-function numberOf(text: string): number | null {
-  const parsed = parseInt(text.trim(), 10)
-  return Number.isNaN(parsed) ? null : parsed
-}
-
-function datePayload(field: HistoricalDateFieldValue): DateInfoPayload | null {
-  const year = numberOf(field.year)
-  if (field.isUnknown || !year) return null
-  const month = numberOf(field.month) ?? undefined
-  return {
-    era: field.era,
-    year,
-    month,
-    day: month ? (numberOf(field.day) ?? undefined) : undefined,
-  }
-}
-
-/** 저장할 수 없는 날짜면 무엇이 이상한지. 괜찮으면 null */
-function dateProblem(
-  field: HistoricalDateFieldValue,
-  what: string,
-): string | null {
-  if (field.isUnknown) return null
-  const year = numberOf(field.year)
-  const month = numberOf(field.month)
-  const day = numberOf(field.day)
-  if (!year) {
-    return month || day ? `${what} 해를 적어 주세요.` : null
-  }
-  if (month === null) {
-    return day !== null ? `${what} 달을 적어 주세요.` : null
-  }
-  if (month < 1 || month > 12) return `${what} 달은 1월부터 12월까지예요.`
-  if (day === null) return null
-  // 옛 달력에는 없던 날도 있어 가장 긴 달력으로만 거른다
-  const lastDay = month === 2 ? 29 : [4, 6, 9, 11].includes(month) ? 30 : 31
-  return day < 1 || day > lastDay ? `${month}월은 ${lastDay}일까지예요.` : null
 }
 
 /** 태어나서 떠날 때까지의 햇수. 달·날까지 알면 만 나이, 아니면 어림 */
