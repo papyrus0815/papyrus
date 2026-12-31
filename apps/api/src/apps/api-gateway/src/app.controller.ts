@@ -1,10 +1,97 @@
-import { Controller, Get } from '@nestjs/common'
+import { Controller, Get, NotFoundException, Res } from '@nestjs/common'
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
-import { join } from 'path'
-import { existsSync, readdirSync } from 'fs'
+import type { Response } from 'express'
+import { join, resolve } from 'path'
+import {
+  createReadStream,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+} from 'fs'
 import { AppConfigService } from '../../../libs/shared/config/index'
 import { getUploadDirCandidates } from '../../../libs/shared/upload/upload-path.util'
 import { Public } from '../../../libs/shared/auth'
+
+export interface MobileReleaseManifest {
+  version: string
+  versionCode: number
+  buildId: string
+  builtAtMs: number
+  builtAtIso: string
+  fileName: string
+  sizeBytes: number
+  sha256?: string
+  /** 달라진 점 — 새 것이 앞 */
+  notes?: { at: string; items: string[] }[]
+}
+
+function resolveMobileArtifactsDir(): string | null {
+  const candidates = [
+    resolve(process.cwd(), 'apps/mobile/build-artifacts'),
+    resolve(process.cwd(), '../mobile/build-artifacts'),
+    resolve(__dirname, '../../../../../../mobile/build-artifacts'),
+  ]
+  for (const dirPath of candidates) {
+    if (existsSync(dirPath)) return dirPath
+  }
+  return null
+}
+
+function readLatestMobileRelease(): {
+  apkPath: string
+  manifest: MobileReleaseManifest
+} | null {
+  const artifactsDir = resolveMobileArtifactsDir()
+  if (!artifactsDir) return null
+
+  const manifestFile = join(artifactsDir, 'latest-release.json')
+  let parsedManifest: Partial<MobileReleaseManifest> | null = null
+  if (existsSync(manifestFile)) {
+    try {
+      parsedManifest = JSON.parse(
+        readFileSync(manifestFile, 'utf8'),
+      ) as Partial<MobileReleaseManifest>
+    } catch {
+      parsedManifest = null
+    }
+  }
+
+  let apkFileName = parsedManifest?.fileName
+  if (!apkFileName || !existsSync(join(artifactsDir, apkFileName))) {
+    const apkEntries = readdirSync(artifactsDir).filter((entryName) =>
+      entryName.endsWith('.apk'),
+    )
+    apkFileName = apkEntries[0]
+  }
+  if (!apkFileName) return null
+
+  const apkPath = join(artifactsDir, apkFileName)
+  if (!existsSync(apkPath)) return null
+
+  const apkStat = statSync(apkPath)
+  const builtAtMs = parsedManifest?.builtAtMs ?? Math.floor(apkStat.mtimeMs)
+  const version = parsedManifest?.version ?? '2.0.0'
+  const versionCode =
+    parsedManifest?.versionCode ??
+    Math.max(20000, Math.floor(builtAtMs / 1000) - 1700000000)
+
+  return {
+    apkPath,
+    manifest: {
+      version,
+      versionCode,
+      buildId: parsedManifest?.buildId ?? `mtime-${builtAtMs}`,
+      builtAtMs,
+      builtAtIso:
+        parsedManifest?.builtAtIso ?? new Date(builtAtMs).toISOString(),
+      fileName: apkFileName,
+      sizeBytes: apkStat.size,
+      sha256: parsedManifest?.sha256,
+      notes: parsedManifest?.notes,
+    },
+  }
+}
 
 @ApiTags('root')
 @Controller()
@@ -52,6 +139,35 @@ export class AppController {
       sampleFiles,
       cwd: process.cwd(),
     }
+  }
+
+  @Public()
+  @Get('mobile-release/latest')
+  @ApiOperation({ summary: '모바일 앱 최신 APK 빌드 메타데이터 조회' })
+  getLatestMobileRelease(): MobileReleaseManifest {
+    const found = readLatestMobileRelease()
+    if (!found) {
+      throw new NotFoundException('배포된 모바일 APK 빌드가 없습니다.')
+    }
+    return found.manifest
+  }
+
+  @Public()
+  @Get('mobile-release/download')
+  @ApiOperation({ summary: '모바일 앱 최신 APK 바이너리 다운로드' })
+  downloadLatestMobileApk(@Res() res: Response): void {
+    const found = readLatestMobileRelease()
+    if (!found) {
+      throw new NotFoundException('다운로드할 모바일 APK 파일이 없습니다.')
+    }
+    res.setHeader('Content-Type', 'application/vnd.android.package-archive')
+    res.setHeader('Content-Length', String(found.manifest.sizeBytes))
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${found.manifest.fileName}"`,
+    )
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
+    createReadStream(found.apkPath).pipe(res)
   }
 
   @Public()
