@@ -582,7 +582,7 @@ export const aiApi = {
       {
         method: 'POST',
         body: { ...input, mode: 'children' },
-        timeoutMs: 100000,
+        timeoutMs: 150000,
       },
     ),
 

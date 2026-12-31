@@ -1,5 +1,29 @@
 [
   {
+    "id": "wl-20261231-027",
+    "date": "2026-12-31",
+    "title": "AI로 찾은 하위 사건의 개요를 사건 등록 AI와 같은 분량으로",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "하위 사건 추천 AI만 개요를 1~2문장(60~180자)으로 쓰고 260자에서 잘라 빈약하던 것을, 일반 사건 등록과 같은 3~5문장(250~450자)으로 맞췄습니다. 앱과 웹에 함께 적용됩니다.",
+    "details": [
+      "언제·어디서·누가, 까닭과 경과, 결과와 상위 사건에서 갖는 의미를 차례로 쓰게 하고 상한을 700자로 늘림",
+      "글이 길어진 만큼 구글 검색 근거를 켜고 첫 모델 대기 시간을 75초로 늘림(실측 10~12초)",
+      "요새 공격이 '습격·테러'로 분류되던 것을 등록 AI와 같은 규칙으로 고침",
+      "고르는 창은 개요 세 줄만 보이고 더 읽기로 펼침(앱·웹)",
+      "실제 사건 두 건으로 확인: 새 개요 305~363자, 이전 등록분 62~121자"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/ai-event-collection-plan.service.ts",
+      "apps/api/src/libs/ai/application/ai-event-collection-plan.spec.ts",
+      "apps/mobile/src/widgets/event-detail/child-suggestions-sheet.tsx",
+      "apps/mobile/src/shared/api/endpoints.ts",
+      "apps/web-admin/src/pages/events/detail/components/collection-child-suggestions-panel.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-026",
     "date": "2026-12-31",
     "title": "모바일 앱 목록·상세·홈·인물·국가 화면을 한 가지 모양으로 정리",

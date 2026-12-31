@@ -21,6 +21,7 @@ import { AiPersonFamilyService } from './application/ai-person-family.service'
 import { AiHistoricalTransitionService } from './application/ai-historical-transition.service'
 import { AiEthnicityAssistService } from './application/ai-ethnicity-assist.service'
 import { AiEventNarrativeComposeService } from './application/ai-event-narrative-compose.service'
+import { AiEventCollectionPlanService } from './application/ai-event-collection-plan.service'
 import { AiSecurityAuditService } from './application/ai-security-audit.service'
 import { CitationRagService } from './application/citation-rag.service'
 import { LegalHistoricalAgentService } from './application/legal-historical-agent.service'
@@ -40,6 +41,7 @@ import { AiPersonFamilyController } from './presentation/ai-person-family.contro
 import { AiHistoricalTransitionController } from './presentation/ai-historical-transition.controller'
 import { AiEthnicityAssistController } from './presentation/ai-ethnicity-assist.controller'
 import { AiEventNarrativeComposeController } from './presentation/ai-event-narrative-compose.controller'
+import { AiEventCollectionPlanController } from './presentation/ai-event-collection-plan.controller'
 
 @Module({
   imports: [PrismaModule, EvidenceModule, EntityGraphModule],
@@ -58,6 +60,7 @@ import { AiEventNarrativeComposeController } from './presentation/ai-event-narra
     AiHistoricalTransitionController,
     AiEthnicityAssistController,
     AiEventNarrativeComposeController,
+    AiEventCollectionPlanController,
   ],
   providers: [
     GeminiClientService,
@@ -83,6 +86,7 @@ import { AiEventNarrativeComposeController } from './presentation/ai-event-narra
     AiHistoricalTransitionService,
     AiEthnicityAssistService,
     AiEventNarrativeComposeService,
+    AiEventCollectionPlanService,
   ],
   exports: [
     CitationRagService,

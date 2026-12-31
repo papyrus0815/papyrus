@@ -30,10 +30,15 @@ import {
   inheritCountries,
 } from './child-suggestions.lib'
 
+/** 이보다 긴 개요는 앞부분만 보이고 펼쳐 읽는다 (휴대폰 세 줄 남짓) */
+const LONG_SUMMARY_CHARS = 90
+
 interface SuggestionRow {
   key: string
   candidate: SuggestedChildEvent
   picked: boolean
+  /** 개요를 펼쳐 읽는 중 */
+  opened: boolean
   error: string | null
 }
 
@@ -78,6 +83,7 @@ export function ChildSuggestionsSheet({
           key: `${index}-${candidate.title}`,
           candidate,
           picked: true,
+          opened: false,
           error: null,
         })),
       )
@@ -263,23 +269,10 @@ export function ChildSuggestionsSheet({
               ]
                 .filter(Boolean)
                 .join(' · ')
+              const isLong = (candidate.summary?.length ?? 0) > LONG_SUMMARY_CHARS
               return (
-                <Pressable
+                <View
                   key={row.key}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: row.picked }}
-                  accessibilityLabel={candidate.title}
-                  disabled={busy}
-                  onPress={() => {
-                    haptics.selection()
-                    setRows((previous) =>
-                      previous.map((item) =>
-                        item.key === row.key
-                          ? { ...item, picked: !item.picked }
-                          : item,
-                      ),
-                    )
-                  }}
                   style={[
                     styles.card,
                     {
@@ -290,46 +283,87 @@ export function ChildSuggestionsSheet({
                     },
                   ]}
                 >
-                  <View style={styles.flex}>
-                    <Text style={[Typography.caption, { color: colors.text.muted }]}>
-                      {formatSuggestedPeriod(candidate)}
-                    </Text>
-                    <Text style={[styles.cardTitle, { color: colors.text.primary }]}>
-                      {keepWords(candidate.title)}
-                    </Text>
-                    {meta ? (
-                      <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-                        {meta}
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: row.picked }}
+                    accessibilityLabel={candidate.title}
+                    disabled={busy}
+                    onPress={() => {
+                      haptics.selection()
+                      setRows((previous) =>
+                        previous.map((item) =>
+                          item.key === row.key
+                            ? { ...item, picked: !item.picked }
+                            : item,
+                        ),
+                      )
+                    }}
+                    style={styles.cardMain}
+                  >
+                    <View style={styles.flex}>
+                      <Text style={[Typography.caption, { color: colors.text.muted }]}>
+                        {formatSuggestedPeriod(candidate)}
                       </Text>
-                    ) : null}
-                    {candidate.summary ? (
-                      <Text
-                        style={[
-                          Typography.bodyMd,
-                          styles.summary,
-                          { color: colors.text.secondary },
-                        ]}
-                      >
-                        {keepWords(candidate.summary)}
+                      <Text style={[styles.cardTitle, { color: colors.text.primary }]}>
+                        {keepWords(candidate.title)}
                       </Text>
-                    ) : null}
-                    {outcomeLabel ? (
-                      <Text style={[Typography.titleSm, { color: colors.text.primary }]}>
-                        {outcomeLabel}
+                      {meta ? (
+                        <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
+                          {meta}
+                        </Text>
+                      ) : null}
+                      {outcomeLabel ? (
+                        <Text style={[Typography.titleSm, { color: colors.text.primary }]}>
+                          {outcomeLabel}
+                        </Text>
+                      ) : null}
+                      {candidate.summary ? (
+                        <Text
+                          numberOfLines={isLong && !row.opened ? 3 : undefined}
+                          style={[
+                            Typography.bodyMd,
+                            styles.summary,
+                            { color: colors.text.secondary },
+                          ]}
+                        >
+                          {keepWords(candidate.summary)}
+                        </Text>
+                      ) : null}
+                      {row.error ? (
+                        <Text style={[Typography.titleSm, { color: colors.text.danger }]}>
+                          {row.error}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Ionicons
+                      name={row.picked ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={24}
+                      color={row.picked ? colors.brand.primary : colors.border.strong}
+                    />
+                  </Pressable>
+                  {isLong ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${candidate.title} 개요 ${row.opened ? '접기' : '더 읽기'}`}
+                      hitSlop={{ top: 6, bottom: 12, left: 12, right: 24 }}
+                      onPress={() => {
+                        haptics.selection()
+                        setRows((previous) =>
+                          previous.map((item) =>
+                            item.key === row.key
+                              ? { ...item, opened: !item.opened }
+                              : item,
+                          ),
+                        )
+                      }}
+                      style={styles.more}
+                    >
+                      <Text style={[Typography.titleSm, { color: colors.brand.primary }]}>
+                        {row.opened ? '접기' : '더 읽기'}
                       </Text>
-                    ) : null}
-                    {row.error ? (
-                      <Text style={[Typography.titleSm, { color: colors.text.danger }]}>
-                        {row.error}
-                      </Text>
-                    ) : null}
-                  </View>
-                  <Ionicons
-                    name={row.picked ? 'checkmark-circle' : 'ellipse-outline'}
-                    size={24}
-                    color={row.picked ? colors.brand.primary : colors.border.strong}
-                  />
-                </Pressable>
+                    </Pressable>
+                  ) : null}
+                </View>
               )
             })}
             <Pressable
@@ -399,12 +433,13 @@ const styles = StyleSheet.create({
   notice: { paddingVertical: 8 },
   listHead: { flexDirection: 'row', justifyContent: 'space-between' },
   card: {
-    flexDirection: 'row',
-    gap: 12,
+    gap: 6,
     padding: 14,
     borderRadius: Radii.lg,
     borderWidth: 1.5,
   },
+  cardMain: { flexDirection: 'row', gap: 12 },
+  more: { alignSelf: 'flex-start' },
   cardTitle: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
   summary: { marginVertical: 3 },
   again: {
