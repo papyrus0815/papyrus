@@ -1,5 +1,29 @@
 [
   {
+    "id": "wl-20261231-041",
+    "date": "2026-12-31",
+    "title": "웹 로그인 — 앱과 같은 두루마리 로고로, 상자 없이 깔끔하게",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "카드·입력 상자·영어 표기를 걷어내고, 왼쪽은 표정이 바뀌는 두루마리 표지, 오른쪽은 밑줄 입력 두 줄과 단추만 남겼다.",
+    "details": [
+      "비밀번호를 치는 동안 로고가 눈을 감고, 틀리면 시무룩해진다",
+      "안내 문구 자리를 늘 비워 둬 오류가 떠도 단추가 밀리지 않음",
+      "소개 세 줄과 오류 문구를 쉬운 말로, 테마·소리 단추는 아이콘만",
+      "웹용 PapyrusMark(shared/ui/papyrus-mark) 신설 — 앱 로고와 같은 좌표·색",
+      "쓰이지 않게 된 welcome-section 제거"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/login/login-page.ui.tsx",
+      "apps/web-admin/src/pages/login/login-page.styles.ts",
+      "apps/web-admin/src/features/session/login/credential-login.ui.tsx",
+      "apps/web-admin/src/features/session/login/credential-login.styles.ts",
+      "apps/web-admin/src/shared/ui/papyrus-mark/papyrus-mark.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-040",
     "date": "2026-12-31",
     "title": "모바일 앱 — 홈을 한 흐름으로, 메뉴·빈 화면을 쉬운 말로",
