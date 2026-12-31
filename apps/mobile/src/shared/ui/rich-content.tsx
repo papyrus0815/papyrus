@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import {
+  keepWords,
   parseRichTextBlocks,
   type RichTextSegment,
 } from '@/src/shared/lib/text'
@@ -48,7 +49,7 @@ export function RichContent({
     needsFold && !expanded ? blocks.slice(0, maxBlocksBeforeFold) : blocks
 
   const renderSegments = (segments?: RichTextSegment[], fallbackText?: string) => {
-    if (!segments || segments.length === 0) return fallbackText ?? ''
+    if (!segments || segments.length === 0) return keepWords(fallbackText ?? '')
     return segments.map((segment, segIndex) => {
       if (canOpenInlineEntity(segment.entityType, segment.entityId)) {
         return (
@@ -63,7 +64,7 @@ export function RichContent({
               textDecorationLine: 'underline',
             }}
           >
-            {segment.text}
+            {keepWords(segment.text)}
           </Text>
         )
       }
@@ -73,11 +74,18 @@ export function RichContent({
             key={segIndex}
             style={{ color: colors.text.primary, fontWeight: '700' }}
           >
-            {segment.text}
+            {keepWords(segment.text)}
           </Text>
         )
       }
-      return <React.Fragment key={segIndex}>{segment.text}</React.Fragment>
+      if (segment.soft) {
+        return (
+          <Text key={segIndex} style={styles.soft}>
+            {keepWords(segment.text)}
+          </Text>
+        )
+      }
+      return <React.Fragment key={segIndex}>{keepWords(segment.text)}</React.Fragment>
     })
   }
 
@@ -164,6 +172,9 @@ export function RichContent({
 const styles = StyleSheet.create({
   container: {
     gap: Space.sm,
+  },
+  soft: {
+    fontWeight: '600',
   },
   quoteBlock: {
     borderWidth: 1,

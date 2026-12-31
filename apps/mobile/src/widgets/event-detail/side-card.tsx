@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import type { EventSideUnitView } from '@/src/shared/api/types'
 import { haptics } from '@/src/shared/lib/haptics'
+import { keepWords, splitNameNote } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 import { CountryRow, PersonRow } from './participant-rows'
@@ -33,6 +34,7 @@ export function SideCard({
     { label: '첩보', text: side.intelligence },
     { label: '보급', text: side.logistics },
   ].filter((row) => Boolean(row.text))
+  const sideName = splitNameNote(side.name)
   const isLongDescription = (side.description?.length ?? 0) > LONG_DESCRIPTION
   const dividerStyle = [styles.group, { borderTopColor: colors.border.hairline }]
 
@@ -49,7 +51,13 @@ export function SideCard({
       <View style={styles.header}>
         <View style={[styles.colorDot, { backgroundColor: color }]} />
         <Text style={[Typography.titleLg, styles.title, { color: colors.text.primary }]}>
-          {side.name}
+          {keepWords(sideName.main)}
+          {sideName.note ? (
+            <Text style={[Typography.caption, { color: colors.text.muted }]}>
+              {'  '}
+              {keepWords(sideName.note)}
+            </Text>
+          ) : null}
         </Text>
         {outcomeLabel ? (
           <Text
@@ -71,7 +79,7 @@ export function SideCard({
 
       {side.outcomeNote ? (
         <Text style={[Typography.bodyMd, { color: colors.text.primary }]}>
-          {side.outcomeNote}
+          {keepWords(side.outcomeNote)}
         </Text>
       ) : null}
 
@@ -87,7 +95,7 @@ export function SideCard({
             numberOfLines={isLongDescription && !descriptionOpen ? 3 : undefined}
             style={[Typography.bodyMd, { color: colors.text.secondary }]}
           >
-            {side.description}
+            {keepWords(side.description)}
           </Text>
           {isLongDescription ? (
             <Text style={[Typography.titleSm, styles.more, { color: colors.text.muted }]}>
@@ -189,7 +197,7 @@ export function SideCard({
                       { color: colors.text.secondary },
                     ]}
                   >
-                    {row.text}
+                    {keepWords(row.text ?? '')}
                   </Text>
                 </View>
               ))

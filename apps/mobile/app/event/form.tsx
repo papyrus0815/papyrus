@@ -85,12 +85,14 @@ import {
   type SideSlotDraft,
 } from '@/src/widgets/event-form/form-draft.types'
 import {
+  AddMoreButton,
   ChoiceChip,
   DashedSlot,
   FieldLabel,
   GrowingInput,
   LineField,
   SheetButton,
+  TextAddButton,
 } from '@/src/widgets/event-form/form-fields'
 import {
   FORM_STEPS,
@@ -1734,6 +1736,12 @@ export default function EventFormScreen() {
     startField.era,
     Number.parseInt(startField.year, 10) || null,
   )
+  const openPersonPicker = () => {
+    setPersonSearchQ('')
+    setPickerTarget('person')
+    void handleFetchContemporaryLeaders()
+  }
+
   const memberCounts = Object.fromEntries(
     sidesDraft.map(({ slot }) => [
       slot,
@@ -2031,42 +2039,44 @@ export default function EventFormScreen() {
                 </View>
               </EventSection>
 
-              <EventSection icon="git-merge-outline" title="상위 사건">
-                {parentLabel ? (
-                  <View style={styles.pickedParent}>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="상위 사건 바꾸기"
-                      onPress={() => setPickerTarget('parentEvent')}
-                      style={styles.flex}
-                    >
-                      <Text
-                        style={[Typography.titleMd, { color: colors.text.primary }]}
+              {parentLabel ? (
+                <EventSection icon="git-merge-outline" title="상위 사건">
+                    <View style={styles.pickedParent}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="상위 사건 바꾸기"
+                        onPress={() => setPickerTarget('parentEvent')}
+                        style={styles.flex}
                       >
-                        {parentLabel}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="상위 사건 빼기"
-                      hitSlop={10}
-                      onPress={() => {
-                        setParentEventId(null)
-                        setDirty(true)
-                      }}
-                    >
-                      <Ionicons name="close" size={18} color={colors.text.muted} />
-                    </Pressable>
-                  </View>
-                ) : (
-                  <DashedSlot
-                    icon="git-merge-outline"
-                    label="더 큰 사건 고르기"
-                    hint="한산도 대첩이라면 임진왜란처럼"
-                    onPress={() => setPickerTarget('parentEvent')}
-                  />
-                )}
-              </EventSection>
+                        <Text
+                          style={[Typography.titleMd, { color: colors.text.primary }]}
+                        >
+                          {parentLabel}
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="상위 사건 빼기"
+                        hitSlop={10}
+                        onPress={() => {
+                          setParentEventId(null)
+                          setDirty(true)
+                        }}
+                      >
+                        <Ionicons name="close" size={18} color={colors.text.muted} />
+                      </Pressable>
+                    </View>
+                </EventSection>
+              ) : (
+                <DashedSlot
+                  card
+                  icon="git-merge-outline"
+                  label="상위 사건"
+                  hint="한산도 대첩이라면 임진왜란처럼, 더 큰 사건이 있을 때만"
+                  accessibilityLabel="더 큰 사건 고르기"
+                  onPress={() => setPickerTarget('parentEvent')}
+                />
+              )}
             </>
           ) : null}
 
@@ -2120,106 +2130,145 @@ export default function EventFormScreen() {
                 </View>
               ) : null}
 
-              <EventSection icon="flag-outline" title="맞선 편">
-                <SidesBoard
-                  sides={sidesDraft}
-                  memberCounts={memberCounts}
-                  onChange={(nextSides) => {
-                    // 없어진 편에 있던 나라·인물은 편만 비운다
-                    const liveSlots = new Set(nextSides.map((side) => side.slot))
-                    if (nextSides.length < sidesDraft.length) {
-                      const release = <Row extends { sideSlot?: EventAssistSideSlot | null }>(
-                        row: Row,
-                      ): Row =>
-                        row.sideSlot && !liveSlots.has(row.sideSlot)
-                          ? { ...row, sideSlot: null }
-                          : row
-                      setCountryParticipants((prev) => prev.map(release))
-                      setPersonParticipants((prev) => prev.map(release))
-                    }
-                    setSidesDraft(nextSides)
+              {sidesDraft.length === 0 ? (
+                <DashedSlot
+                  card
+                  icon="flag-outline"
+                  label="맞선 편"
+                  hint="전쟁·협상처럼 편이 갈렸을 때만"
+                  accessibilityLabel="맞선 편 나누기"
+                  onPress={() => {
+                    setSidesDraft([
+                      { slot: SIDE_SLOTS[0], name: '', outcome: null },
+                      { slot: SIDE_SLOTS[1], name: '', outcome: null },
+                    ])
                     setDirty(true)
                   }}
                 />
-              </EventSection>
-
-              <EventSection
-                icon="earth-outline"
-                title="나라"
-                count={countryParticipants.length}
-              >
-                <CountryDraftList
-                  countries={countryParticipants}
-                  sides={sidesDraft}
-                  onChange={change(setCountryParticipants)}
-                />
-                {unmatchedCountries.map((candidate) => (
-                  <FoundCandidate
-                    key={candidate.name}
-                    icon="flag-outline"
-                    name={candidate.name}
-                    lines={[candidate.roleDescription]}
-                    matches={candidate.possibleMatches}
-                    busy={creatingCandidateKey === `country:${candidate.name}`}
-                    disabled={candidateBusy}
-                    onMatch={(matchId) => {
-                      const match = candidate.possibleMatches?.find(
-                        (item) => item.id === matchId,
-                      )
-                      if (match) linkExistingCountry(candidate, match)
+              ) : (
+                <EventSection icon="flag-outline" title="맞선 편">
+                  <SidesBoard
+                    sides={sidesDraft}
+                    memberCounts={memberCounts}
+                    onChange={(nextSides) => {
+                      // 없어진 편에 있던 나라·인물은 편만 비운다
+                      const liveSlots = new Set(nextSides.map((side) => side.slot))
+                      if (nextSides.length < sidesDraft.length) {
+                        const release = <Row extends { sideSlot?: EventAssistSideSlot | null }>(
+                          row: Row,
+                        ): Row =>
+                          row.sideSlot && !liveSlots.has(row.sideSlot)
+                            ? { ...row, sideSlot: null }
+                            : row
+                        setCountryParticipants((prev) => prev.map(release))
+                        setPersonParticipants((prev) => prev.map(release))
+                      }
+                      setSidesDraft(nextSides)
+                      setDirty(true)
                     }}
-                    onAdd={() => void handleSingleCreateCountry(candidate)}
-                    onDismiss={() =>
-                      setUnmatchedCountries((prev) =>
-                        prev.filter((item) => item.name !== candidate.name),
-                      )
-                    }
                   />
-                ))}
+                </EventSection>
+              )}
+
+              {countryParticipants.length + unmatchedCountries.length === 0 ? (
                 <DashedSlot
-                  icon="add"
-                  label="나라 고르기"
+                  card
+                  icon="earth-outline"
+                  label="나라"
+                  hint="어느 나라가 함께했나요"
+                  accessibilityLabel="나라 고르기"
                   onPress={() => setPickerTarget('nation')}
                 />
-              </EventSection>
-
-              <EventSection
-                icon="people-outline"
-                title="인물"
-                count={personParticipants.length}
-              >
-                <PersonDraftList
-                  persons={personParticipants}
-                  sides={sidesDraft}
-                  onChange={change(setPersonParticipants)}
-                />
-                {unmatchedPersons.map((candidate) => (
-                  <FoundCandidate
-                    key={candidate.name}
-                    icon="person-outline"
-                    name={candidate.name}
-                    tag={candidate.originalName}
-                    lines={[candidate.role, candidate.note]}
-                    busy={creatingCandidateKey === `person:${candidate.name}`}
-                    disabled={candidateBusy}
-                    onAdd={() => void handleSingleCreatePerson(candidate)}
-                    onDismiss={() =>
-                      setUnmatchedPersons((prev) =>
-                        prev.filter((item) => item.name !== candidate.name),
-                      )
-                    }
+              ) : (
+                <EventSection
+                  icon="earth-outline"
+                  title="나라"
+                  count={countryParticipants.length}
+                  rightAction={
+                    <AddMoreButton
+                      label="더 고르기"
+                      accessibilityLabel="나라 고르기"
+                      onPress={() => setPickerTarget('nation')}
+                    />
+                  }
+                >
+                  <CountryDraftList
+                    countries={countryParticipants}
+                    sides={sidesDraft}
+                    onChange={change(setCountryParticipants)}
                   />
-                ))}
+                  {unmatchedCountries.map((candidate) => (
+                    <FoundCandidate
+                      key={candidate.name}
+                      icon="flag-outline"
+                      name={candidate.name}
+                      lines={[candidate.roleDescription]}
+                      matches={candidate.possibleMatches}
+                      busy={creatingCandidateKey === `country:${candidate.name}`}
+                      disabled={candidateBusy}
+                      onMatch={(matchId) => {
+                        const match = candidate.possibleMatches?.find(
+                          (item) => item.id === matchId,
+                        )
+                        if (match) linkExistingCountry(candidate, match)
+                      }}
+                      onAdd={() => void handleSingleCreateCountry(candidate)}
+                      onDismiss={() =>
+                        setUnmatchedCountries((prev) =>
+                          prev.filter((item) => item.name !== candidate.name),
+                        )
+                      }
+                    />
+                  ))}
+                </EventSection>
+              )}
+
+              {personParticipants.length + unmatchedPersons.length === 0 ? (
                 <DashedSlot
-                  icon="add"
-                  label="인물 고르기"
-                  onPress={() => {
-                    setPersonSearchQ('')
-                    setPickerTarget('person')
-                    void handleFetchContemporaryLeaders()
-                  }}
+                  card
+                  icon="people-outline"
+                  label="인물"
+                  hint="누가 그 자리에 있었나요"
+                  accessibilityLabel="인물 고르기"
+                  onPress={openPersonPicker}
                 />
-              </EventSection>
+              ) : (
+                <EventSection
+                  icon="people-outline"
+                  title="인물"
+                  count={personParticipants.length}
+                  rightAction={
+                    <AddMoreButton
+                      label="더 고르기"
+                      accessibilityLabel="인물 고르기"
+                      onPress={openPersonPicker}
+                    />
+                  }
+                >
+                  <PersonDraftList
+                    persons={personParticipants}
+                    sides={sidesDraft}
+                    onChange={change(setPersonParticipants)}
+                  />
+                  {unmatchedPersons.map((candidate) => (
+                    <FoundCandidate
+                      key={candidate.name}
+                      icon="person-outline"
+                      name={candidate.name}
+                      tag={candidate.originalName}
+                      lines={[candidate.role, candidate.note]}
+                      busy={creatingCandidateKey === `person:${candidate.name}`}
+                      disabled={candidateBusy}
+                      onAdd={() => void handleSingleCreatePerson(candidate)}
+                      onDismiss={() =>
+                        setUnmatchedPersons((prev) =>
+                          prev.filter((item) => item.name !== candidate.name),
+                        )
+                      }
+                    />
+                  ))}
+                </EventSection>
+              )}
 
               {deployedUnits.length + unmatchedUnits.length > 0 ? (
                 <EventSection
@@ -2339,8 +2388,7 @@ export default function EventFormScreen() {
                       : '묶음 사건의 전개는 등록한 뒤 하위 사건으로 채워요. AI가 찾아 줄 수도 있습니다.'}
                   </Text>
                 ) : (
-                  <DashedSlot
-                    icon="add"
+                  <TextAddButton
                     label="전개 단락 더하기"
                     onPress={() => {
                       setSections((prev) => [...prev, { title: '', content: '' }])
@@ -2392,39 +2440,40 @@ export default function EventFormScreen() {
                 </EventSection>
               ) : null}
 
-              <EventSection icon="image-outline" title="대표 사진">
-                {resolvedCover ? (
-                  <>
-                    <Image
-                      source={{ uri: resolvedCover }}
-                      style={styles.cover}
-                      contentFit="cover"
-                    />
-                    <View style={styles.chipWrap}>
-                      <ChoiceChip
-                        label={uploadingCover ? '올리는 중' : '바꾸기'}
-                        selected={false}
-                        onPress={() => void handlePickCover()}
+              {resolvedCover ? (
+                <EventSection icon="image-outline" title="대표 사진">
+                      <Image
+                        source={{ uri: resolvedCover }}
+                        style={styles.cover}
+                        contentFit="cover"
                       />
-                      <ChoiceChip
-                        label="빼기"
-                        selected={false}
-                        onPress={() => {
-                          setCoverUrl(null)
-                          setDirty(true)
-                        }}
-                      />
-                    </View>
-                  </>
-                ) : (
-                  <DashedSlot
-                    icon="image-outline"
-                    label="사진 고르기"
-                    loading={uploadingCover}
-                    onPress={() => void handlePickCover()}
-                  />
-                )}
-              </EventSection>
+                      <View style={styles.chipWrap}>
+                        <ChoiceChip
+                          label={uploadingCover ? '올리는 중' : '바꾸기'}
+                          selected={false}
+                          onPress={() => void handlePickCover()}
+                        />
+                        <ChoiceChip
+                          label="빼기"
+                          selected={false}
+                          onPress={() => {
+                            setCoverUrl(null)
+                            setDirty(true)
+                          }}
+                        />
+                      </View>
+                </EventSection>
+              ) : (
+                <DashedSlot
+                  card
+                  icon="image-outline"
+                  label="대표 사진"
+                  hint="그림이나 사진 한 장"
+                  accessibilityLabel="사진 고르기"
+                  loading={uploadingCover}
+                  onPress={() => void handlePickCover()}
+                />
+              )}
 
               <EventSection
                 icon="pricetag-outline"
@@ -2646,7 +2695,7 @@ function StoryBlock({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        minHeight={72}
+        minHeight={48}
         style={styles.storyText}
       />
     </View>

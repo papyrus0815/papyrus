@@ -12,7 +12,7 @@ import {
 } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
-import { toPreviewText } from '@/src/shared/lib/text'
+import { keepWords, toPreviewText } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
   getDomainBarColor,
@@ -178,7 +178,7 @@ export function EventCard({
             numberOfLines={compact ? 1 : 2}
             style={[styles.titleText, { color: colors.text.primary }]}
           >
-            {event.title}
+            {keepWords(event.title)}
           </Text>
           {!compact && event.subtitle ? (
             <Text
@@ -196,7 +196,7 @@ export function EventCard({
               numberOfLines={2}
               style={[Typography.bodyMd, { color: colors.text.secondary }]}
             >
-              {summary}
+              {keepWords(summary)}
             </Text>
           ) : null}
         </View>
@@ -412,7 +412,7 @@ export function EventTimelineItem({
           numberOfLines={2}
           style={[styles.tlTitle, { color: colors.text.primary }]}
         >
-          {event.title}
+          {keepWords(event.title)}
         </Text>
         <Text
           numberOfLines={1}

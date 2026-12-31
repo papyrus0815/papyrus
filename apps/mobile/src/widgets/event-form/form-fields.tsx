@@ -11,8 +11,9 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { haptics } from '@/src/shared/lib/haptics'
+import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
-import { Radii, Typography } from '@/src/shared/theme/tokens'
+import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
 /** 글이 늘어나면 칸도 같이 늘어나는 입력칸 — 상자 없이 종이에 쓰듯 */
 export function GrowingInput({
@@ -153,11 +154,16 @@ export function DashedSlot({
   hint,
   loading = false,
   disabled = false,
+  card = false,
+  accessibilityLabel,
   onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap
   label: string
   hint?: string
+  /** 아직 빈 묶음을 통째로 대신하는 칸 — 카드 안에 또 상자를 넣지 않는다 */
+  card?: boolean
+  accessibilityLabel?: string
   loading?: boolean
   disabled?: boolean
   onPress: () => void
@@ -166,6 +172,7 @@ export function DashedSlot({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       disabled={disabled || loading}
       onPress={() => {
         haptics.light()
@@ -173,6 +180,7 @@ export function DashedSlot({
       }}
       style={({ pressed }) => [
         styles.dashed,
+        card && styles.dashedCard,
         {
           borderColor: colors.border.strong,
           opacity: disabled ? 0.5 : 1,
@@ -180,11 +188,22 @@ export function DashedSlot({
         },
       ]}
     >
-      <View style={[styles.dashedIcon, { backgroundColor: colors.bg.subtle }]}>
+      <View
+        style={[
+          styles.dashedIcon,
+          {
+            backgroundColor: card ? colors.brand.primarySoft : colors.bg.subtle,
+          },
+        ]}
+      >
         {loading ? (
           <ActivityIndicator size="small" color={colors.brand.primary} />
         ) : (
-          <Ionicons name={icon} size={18} color={colors.text.secondary} />
+          <Ionicons
+            name={icon}
+            size={18}
+            color={card ? colors.brand.primary : colors.text.secondary}
+          />
         )}
       </View>
       <View style={styles.dashedBody}>
@@ -193,10 +212,74 @@ export function DashedSlot({
         </Text>
         {hint ? (
           <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-            {hint}
+            {keepWords(hint)}
           </Text>
         ) : null}
       </View>
+      {card ? (
+        <Ionicons name="add" size={20} color={colors.text.muted} />
+      ) : null}
+    </Pressable>
+  )
+}
+
+/** 묶음 제목 오른쪽의 작은 더하기 — 이미 채워진 묶음에 더 넣을 때 */
+export function AddMoreButton({
+  label,
+  accessibilityLabel,
+  onPress,
+}: {
+  label: string
+  accessibilityLabel: string
+  onPress: () => void
+}) {
+  const { colors } = useTheme()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      hitSlop={8}
+      onPress={() => {
+        haptics.light()
+        onPress()
+      }}
+      style={({ pressed }) => [
+        styles.addMore,
+        {
+          backgroundColor: colors.brand.primarySoft,
+          opacity: pressed ? 0.6 : 1,
+        },
+      ]}
+    >
+      <Ionicons name="add" size={14} color={colors.brand.primary} />
+      <Text style={[styles.chipText, { color: colors.brand.primary }]}>{label}</Text>
+    </Pressable>
+  )
+}
+
+/** 글 사이에 끼우는 가벼운 더하기 */
+export function TextAddButton({
+  label,
+  onPress,
+}: {
+  label: string
+  onPress: () => void
+}) {
+  const { colors } = useTheme()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      hitSlop={8}
+      onPress={() => {
+        haptics.selection()
+        onPress()
+      }}
+      style={styles.textAdd}
+    >
+      <Ionicons name="add" size={15} color={colors.text.secondary} />
+      <Text style={[Typography.titleSm, { color: colors.text.secondary }]}>
+        {label}
+      </Text>
     </Pressable>
   )
 }
@@ -281,6 +364,26 @@ const styles = StyleSheet.create({
     borderRadius: Radii.md,
     borderWidth: 1,
     borderStyle: 'dashed',
+  },
+  dashedCard: {
+    padding: Space.lg,
+    borderRadius: Radii.lg,
+  },
+  addMore: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    height: 30,
+    paddingLeft: 8,
+    paddingRight: 11,
+    borderRadius: Radii.pill,
+  },
+  textAdd: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 32,
   },
   dashedIcon: {
     width: 36,

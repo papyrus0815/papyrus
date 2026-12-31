@@ -1,6 +1,7 @@
 import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { haptics } from '@/src/shared/lib/haptics'
+import { keepWords, splitNameNote } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 import { CountryMark } from './participant-rows'
@@ -15,6 +16,7 @@ function SideColumn({ members }: { members: SideMembers }) {
     ? (SIDE_OUTCOME_LABELS[side.outcome] ?? side.outcome)
     : null
   const hiddenCount = countries.length - MAX_MARKS
+  const { main, note } = splitNameNote(side.name)
 
   return (
     <View style={styles.column}>
@@ -48,8 +50,16 @@ function SideColumn({ members }: { members: SideMembers }) {
         lineBreakStrategyIOS="hangul-word"
         style={[Typography.titleMd, styles.sideName, { color: colors.text.primary }]}
       >
-        {side.name}
+        {keepWords(main)}
       </Text>
+      {note ? (
+        <Text
+          textBreakStrategy="balanced"
+          style={[Typography.caption, styles.sideNote, { color: colors.text.muted }]}
+        >
+          {keepWords(note)}
+        </Text>
+      ) : null}
       {outcomeLabel ? (
         <Text
           style={[
@@ -140,6 +150,10 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '700',
     textAlign: 'center',
+  },
+  sideNote: {
+    textAlign: 'center',
+    marginTop: -3,
   },
   versus: {
     fontSize: 14,

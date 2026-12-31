@@ -52,6 +52,10 @@ import {
   RailTriggerButton,
   SearchBar,
 } from '@/src/shared/ui/primitives'
+import {
+  CenturySheet,
+  formatCenturyLabel,
+} from '@/src/widgets/events-list/century-sheet'
 import { WebRailDrawer } from '@/src/widgets/nav-drawer/web-rail-drawer'
 import {
   DOMAIN_RECOMMENDED_TYPES,
@@ -90,10 +94,6 @@ function getSignedCentury(eventItem: EventItem): number | null {
   return Math.abs(century) <= 21 ? century : null
 }
 
-function formatCenturyChip(century: number): string {
-  return century < 0 ? `기원전 ${Math.abs(century)}세기` : `${century}세기`
-}
-
 export default function EventsTabScreen() {
   const { colors, scheme } = useTheme()
   const queryClient = useQueryClient()
@@ -115,6 +115,7 @@ export default function EventsTabScreen() {
 
   const [kindFilter, setKindFilter] = useState<'ALL' | 'SINGLE' | 'COLLECTION'>('ALL')
   const [includeSubEvents, setIncludeSubEvents] = useState(false)
+  const [centurySheetOpen, setCenturySheetOpen] = useState(false)
   const [groupByCentury, setGroupByCentury] = useState(true)
   const [onlyMissingDesc, setOnlyMissingDesc] = useState(false)
   const [onlyMissingCountry, setOnlyMissingCountry] = useState(false)
@@ -296,7 +297,12 @@ export default function EventsTabScreen() {
   ])
 
   const sections = useMemo(() => {
-    if (!groupByCentury || selectedCentury != null) {
+    if (selectedCentury != null) {
+      return [
+        { title: formatCenturyLabel(selectedCentury), data: filteredAndSortedList },
+      ]
+    }
+    if (!groupByCentury) {
       return [{ title: '', data: filteredAndSortedList }]
     }
     const sectionMap = new Map<string, EventItem[]>()
@@ -365,7 +371,29 @@ export default function EventsTabScreen() {
             clear: () => setIncludeSubEvents(false),
           }
         : null,
+      kindFilter !== 'ALL'
+        ? {
+            key: 'kind',
+            label: kindFilter === 'COLLECTION' ? '묶음 사건' : '단일 사건',
+            clear: () => setKindFilter('ALL'),
+          }
+        : null,
+      onlyMissingDesc
+        ? {
+            key: 'desc',
+            label: '개요 없음',
+            clear: () => setOnlyMissingDesc(false),
+          }
+        : null,
+      onlyMissingCountry
+        ? {
+            key: 'country',
+            label: '참여국 없음',
+            clear: () => setOnlyMissingCountry(false),
+          }
+        : null,
     ].filter((entry) => entry !== null)
+    if (activeFilters.length === 0) return null
 
     return (
       <ScrollView
@@ -373,17 +401,15 @@ export default function EventsTabScreen() {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.eraStripScroll}
       >
-        {hasAnyFilter ? (
-          <Pressable
-            onPress={resetAllFilters}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="필터 초기화"
-            style={[styles.eraChip, { backgroundColor: colors.bg.subtle }]}
-          >
-            <Ionicons name="refresh" size={14} color={colors.text.secondary} />
-          </Pressable>
-        ) : null}
+        <Pressable
+          onPress={resetAllFilters}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="필터 초기화"
+          style={[styles.eraChip, { backgroundColor: colors.bg.subtle }]}
+        >
+          <Ionicons name="refresh" size={14} color={colors.text.secondary} />
+        </Pressable>
 
         {activeFilters.map((entry) => (
           <Pressable
@@ -407,40 +433,6 @@ export default function EventsTabScreen() {
             <Ionicons name="close" size={13} color={colors.brand.primary} />
           </Pressable>
         ))}
-
-        {centuryBuckets.map((bucket) => {
-          const active = selectedCentury === bucket.century
-          return (
-            <Pressable
-              key={bucket.century}
-              onPress={() => {
-                haptics.selection()
-                setSelectedCentury(active ? null : bucket.century)
-              }}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              style={[
-                styles.eraChip,
-                active && { backgroundColor: colors.brand.primarySoft },
-              ]}
-            >
-              <Text
-                style={[
-                  Typography.caption,
-                  {
-                    color: active ? colors.brand.primary : colors.text.secondary,
-                    fontWeight: active ? '700' : '500',
-                  },
-                ]}
-              >
-                {formatCenturyChip(bucket.century)}{' '}
-                <Text style={{ color: colors.text.muted, fontWeight: '400' }}>
-                  {bucket.count}
-                </Text>
-              </Text>
-            </Pressable>
-          )
-        })}
       </ScrollView>
     )
   }
@@ -713,17 +705,52 @@ export default function EventsTabScreen() {
                   { backgroundColor: colors.bg.canvas },
                 ]}
               >
-                <Text
-                  style={[
-                    Typography.titleLg,
-                    { color: colors.text.primary, fontWeight: '700' },
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${section.title} ${section.data.length}건, 다른 시대 고르기`}
+                  hitSlop={8}
+                  onPress={() => {
+                    haptics.selection()
+                    setCenturySheetOpen(true)
+                  }}
+                  style={({ pressed }) => [
+                    styles.centuryTitleBtn,
+                    { opacity: pressed ? 0.6 : 1 },
                   ]}
                 >
-                  {section.title}
-                </Text>
-                <Text style={[Typography.caption, { color: colors.text.muted }]}>
-                  {section.data.length}건
-                </Text>
+                  <Text
+                    style={[
+                      Typography.titleLg,
+                      { color: colors.text.primary, fontWeight: '700' },
+                    ]}
+                  >
+                    {section.title}
+                  </Text>
+                  <Text style={[Typography.caption, { color: colors.text.muted }]}>
+                    {section.data.length}건
+                  </Text>
+                  <Ionicons
+                    name="chevron-down"
+                    size={14}
+                    color={colors.text.muted}
+                  />
+                </Pressable>
+                {selectedCentury != null ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    hitSlop={8}
+                    onPress={() => {
+                      haptics.selection()
+                      setSelectedCentury(null)
+                    }}
+                  >
+                    <Text
+                      style={[Typography.titleSm, { color: colors.brand.primary }]}
+                    >
+                      모든 시대 보기
+                    </Text>
+                  </Pressable>
+                ) : null}
               </View>
             ) : null
           }
@@ -776,6 +803,14 @@ export default function EventsTabScreen() {
         visible={drawerOpen}
         activeRoute="events"
         onClose={() => setDrawerOpen(false)}
+      />
+
+      <CenturySheet
+        visible={centurySheetOpen}
+        buckets={centuryBuckets}
+        selected={selectedCentury}
+        onSelect={setSelectedCentury}
+        onClose={() => setCenturySheetOpen(false)}
       />
 
       <EntityPickerModal
@@ -866,6 +901,43 @@ export default function EventsTabScreen() {
                 ]}
               >
                 {selectedPolity ? selectedPolity.label : '나라로 골라 보기'}
+              </Text>
+              <Ionicons
+                name="chevron-forward"
+                size={16}
+                color={colors.text.muted}
+              />
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => openAfterSheet(() => setCenturySheetOpen(true))}
+              style={[styles.sheetRow, { backgroundColor: colors.bg.subtle }]}
+            >
+              <Ionicons
+                name="hourglass-outline"
+                size={17}
+                color={
+                  selectedCentury != null
+                    ? colors.brand.primary
+                    : colors.text.secondary
+                }
+              />
+              <Text
+                style={[
+                  Typography.titleMd,
+                  styles.flex,
+                  {
+                    color:
+                      selectedCentury != null
+                        ? colors.brand.primary
+                        : colors.text.primary,
+                  },
+                ]}
+              >
+                {selectedCentury != null
+                  ? formatCenturyLabel(selectedCentury)
+                  : '시대로 골라 보기'}
               </Text>
               <Ionicons
                 name="chevron-forward"
@@ -1341,9 +1413,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   eraStripScroll: {
-    gap: 2,
+    gap: 6,
     alignItems: 'center',
-    paddingHorizontal: Space.lg - 10,
+    paddingHorizontal: Space.lg,
     paddingVertical: 2,
   },
   eraChip: {
@@ -1359,11 +1431,16 @@ const styles = StyleSheet.create({
   },
   centuryHeaderRow: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 7,
-    paddingTop: 12,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 10,
     paddingBottom: 9,
     paddingHorizontal: Space.lg,
+  },
+  centuryTitleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   rowDivider: {
     paddingHorizontal: Space.lg,

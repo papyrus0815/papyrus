@@ -14,6 +14,7 @@ import { aiApi } from '@/src/shared/api/endpoints'
 import { formatErrorMessage } from '@/src/shared/api/http'
 import type { EventItem, SuggestedChildEvent } from '@/src/shared/api/types'
 import { haptics } from '@/src/shared/lib/haptics'
+import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
   Radii,
@@ -294,7 +295,7 @@ export function ChildSuggestionsSheet({
                       {formatSuggestedPeriod(candidate)}
                     </Text>
                     <Text style={[styles.cardTitle, { color: colors.text.primary }]}>
-                      {candidate.title}
+                      {keepWords(candidate.title)}
                     </Text>
                     {meta ? (
                       <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
@@ -309,7 +310,7 @@ export function ChildSuggestionsSheet({
                           { color: colors.text.secondary },
                         ]}
                       >
-                        {candidate.summary}
+                        {keepWords(candidate.summary)}
                       </Text>
                     ) : null}
                     {outcomeLabel ? (

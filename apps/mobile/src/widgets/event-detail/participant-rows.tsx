@@ -2,7 +2,7 @@ import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
-import { formatPersonDisplayName } from '@/src/shared/lib/text'
+import { formatPersonDisplayName, keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
 import { Typography } from '@/src/shared/theme/tokens'
@@ -79,7 +79,7 @@ export function CountryRow({
       <CountryMark country={country} color={color} />
       <View style={styles.body}>
         <Text style={[styles.name, { color: colors.text.primary }]}>
-          {country.name}
+          {keepWords(country.name)}
           {roleLabel ? (
             <Text style={[styles.role, { color: colors.text.muted }]}>
               {'  '}
@@ -89,7 +89,7 @@ export function CountryRow({
         </Text>
         {country.roleDescription ? (
           <Text style={[Typography.bodyMd, { color: colors.text.secondary }]}>
-            {country.roleDescription}
+            {keepWords(country.roleDescription)}
           </Text>
         ) : null}
         {reasons.map((reason) => (
@@ -97,7 +97,7 @@ export function CountryRow({
             key={reason}
             style={[Typography.bodySm, { color: colors.text.muted }]}
           >
-            {reason}
+            {keepWords(reason)}
           </Text>
         ))}
         {country.existenceWarning ? (
@@ -144,12 +144,12 @@ export function PersonRow({ entry }: { entry: PersonEntry }) {
         </Text>
         {entry.role ? (
           <Text style={[Typography.bodyMd, { color: colors.text.secondary }]}>
-            {entry.role}
+            {keepWords(entry.role)}
           </Text>
         ) : null}
         {offices.length > 0 ? (
           <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-            당시 {offices.join(', ')}
+            {keepWords(`당시 ${offices.join(', ')}`)}
           </Text>
         ) : null}
         {entry.note ? (
@@ -157,7 +157,7 @@ export function PersonRow({ entry }: { entry: PersonEntry }) {
             numberOfLines={3}
             style={[Typography.bodySm, { color: colors.text.muted }]}
           >
-            {entry.note}
+            {keepWords(entry.note)}
           </Text>
         ) : null}
       </View>

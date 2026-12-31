@@ -39,7 +39,7 @@ import {
 } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
-import { stripHtmlToPlain } from '@/src/shared/lib/text'
+import { keepWords, stripHtmlToPlain } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
   EntityPickerModal,
@@ -158,6 +158,7 @@ export default function EventDetailScreen() {
   )
   const [childFinderOpen, setChildFinderOpen] = useState(false)
   const [actionsOpen, setActionsOpen] = useState(false)
+  const [placeOpen, setPlaceOpen] = useState(false)
   const [titleInHeader, setTitleInHeader] = useState(false)
   const scrollRef = useRef<ScrollView>(null)
   const scrollOffsetRef = useRef(0)
@@ -577,6 +578,9 @@ export default function EventDetailScreen() {
     (event.politicalSystemsFounded?.length ?? 0) +
     (event.elections?.length ?? 0)
 
+  // 장소 칸에 설명까지 적힌 기록은 두 줄만 보이고 누르면 펼친다
+  const isLongPlace =
+    `${event.location ?? ''}${event.locationNote ?? ''}`.length > 60
   const hasCoordsOrLocation =
     Boolean(event.location) ||
     (Number.isFinite(Number(event.locationLatitude)) &&
@@ -931,7 +935,7 @@ export default function EventDetailScreen() {
 
               <View>
                 <Text style={[styles.heroTitle, { color: colors.text.primary }]}>
-                  {event.title}
+                  {keepWords(event.title)}
                 </Text>
 
                 {event.subtitle ? (
@@ -963,49 +967,69 @@ export default function EventDetailScreen() {
                   <Text
                     style={[styles.metaText, { color: colors.text.primary }]}
                   >
-                    {period}
+                    {keepWords(period)}
                     {event.startDateOriginal ? ` (${event.startDateOriginal})` : ''}
                     {duration ? (
                       <Text style={{ color: colors.text.muted }}>
                         {'  '}
-                        {duration}
+                        {keepWords(duration)}
                       </Text>
                     ) : null}
                   </Text>
                 </View>
 
                 {hasCoordsOrLocation ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityHint="지도 앱에서 봅니다"
-                    onPress={openExternalMap}
-                    style={({ pressed }) => [
-                      styles.metaLine,
-                      { opacity: pressed ? 0.6 : 1 },
-                    ]}
-                  >
-                    <Ionicons
-                      name="location-outline"
-                      size={17}
-                      color={colors.text.muted}
-                    />
-                    <Text
-                      style={[styles.metaText, { color: colors.text.primary }]}
+                  <View style={styles.metaLine}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityHint={
+                        isLongPlace ? '장소 설명을 펼치거나 접습니다' : '지도 앱에서 봅니다'
+                      }
+                      onPress={
+                        isLongPlace
+                          ? () => {
+                              haptics.selection()
+                              setPlaceOpen((prev) => !prev)
+                            }
+                          : openExternalMap
+                      }
+                      style={({ pressed }) => [
+                        styles.metaLine,
+                        styles.flex,
+                        { opacity: pressed ? 0.6 : 1 },
+                      ]}
                     >
-                      {event.location || '지도에 표시된 곳'}
-                      {event.locationNote ? (
-                        <Text style={{ color: colors.text.muted }}>
-                          {'  '}
-                          {event.locationNote}
-                        </Text>
-                      ) : null}
-                    </Text>
-                    <Ionicons
-                      name="map-outline"
-                      size={17}
-                      color={colors.brand.primary}
-                    />
-                  </Pressable>
+                      <Ionicons
+                        name="location-outline"
+                        size={17}
+                        color={colors.text.muted}
+                      />
+                      <Text
+                        numberOfLines={isLongPlace && !placeOpen ? 2 : undefined}
+                        style={[styles.metaText, { color: colors.text.primary }]}
+                      >
+                        {keepWords(event.location || '지도에 표시된 곳')}
+                        {event.locationNote ? (
+                          <Text style={{ color: colors.text.muted }}>
+                            {'  '}
+                            {keepWords(event.locationNote)}
+                          </Text>
+                        ) : null}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="지도 앱에서 보기"
+                      hitSlop={12}
+                      onPress={openExternalMap}
+                    >
+                      <Ionicons
+                        name="map-outline"
+                        size={17}
+                        color={colors.brand.primary}
+                      />
+                    </Pressable>
+                  </View>
                 ) : null}
               </View>
             </View>
@@ -1017,60 +1041,62 @@ export default function EventDetailScreen() {
           />
         </View>
 
-        {/* 위에 붙는 탭 */}
-        <View
-          style={[
-            styles.tabBar,
-            {
-              backgroundColor: colors.bg.canvas,
-              borderBottomColor: colors.border.default,
-            },
-          ]}
-        >
-          {(
-            [
-              { key: 'story', label: '개요', badge: 0 },
-              { key: 'actors', label: '참여', badge: actorsTotalCount },
-              { key: 'timeline', label: '전개', badge: timelineTotalCount },
-              { key: 'context', label: '연관', badge: contextTotalCount },
-            ] as const
-          ).map((tabItem) => {
-            const active = activeTab === tabItem.key
-            return (
-              <Pressable
-                key={tabItem.key}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                onPress={() => selectTab(tabItem.key)}
-                style={styles.tabBtn}
-              >
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    styles.tabLabel,
-                    {
-                      color: active ? colors.text.primary : colors.text.muted,
-                      fontWeight: active ? '700' : '500',
-                    },
-                  ]}
+        {/* 위에 붙는 탭 — 안드로이드·iOS는 붙는 줄의 style을 덮어써서 한 겹 감싼다 */}
+        <View>
+          <View
+            style={[
+              styles.tabBar,
+              {
+                backgroundColor: colors.bg.canvas,
+                borderBottomColor: colors.border.default,
+              },
+            ]}
+          >
+            {(
+              [
+                { key: 'story', label: '개요', badge: 0 },
+                { key: 'actors', label: '참여', badge: actorsTotalCount },
+                { key: 'timeline', label: '전개', badge: timelineTotalCount },
+                { key: 'context', label: '연관', badge: contextTotalCount },
+              ] as const
+            ).map((tabItem) => {
+              const active = activeTab === tabItem.key
+              return (
+                <Pressable
+                  key={tabItem.key}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => selectTab(tabItem.key)}
+                  style={styles.tabBtn}
                 >
-                  {tabItem.label}
-                  {tabItem.badge > 0 ? (
-                    <Text style={[styles.tabCount, { color: colors.text.muted }]}>
-                      {' '}
-                      {tabItem.badge}
-                    </Text>
-                  ) : null}
-                </Text>
-                <View
-                  style={[
-                    styles.tabUnderline,
-                    active && { backgroundColor: colors.text.primary },
-                  ]}
-                />
-              </Pressable>
-            )
-          })}
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.tabLabel,
+                      {
+                        color: active ? colors.text.primary : colors.text.muted,
+                        fontWeight: active ? '700' : '500',
+                      },
+                    ]}
+                  >
+                    {tabItem.label}
+                    {tabItem.badge > 0 ? (
+                      <Text style={[styles.tabCount, { color: colors.text.muted }]}>
+                        {' '}
+                        {tabItem.badge}
+                      </Text>
+                    ) : null}
+                  </Text>
+                  <View
+                    style={[
+                      styles.tabUnderline,
+                      active && { backgroundColor: colors.text.primary },
+                    ]}
+                  />
+                </Pressable>
+              )
+            })}
+          </View>
         </View>
 
         <View style={[styles.tabBody, { minHeight: windowHeight - 200 }]}>
@@ -1114,7 +1140,7 @@ export default function EventDetailScreen() {
                           <Text
                             style={[styles.storyTitle, { color: colors.text.primary }]}
                           >
-                            {part.title}
+                            {keepWords(part.title)}
                           </Text>
                           {part.subjectEventId ? (
                             <Pressable

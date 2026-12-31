@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import type { EventAssistSideSlot } from '@/src/shared/api/types'
 import { haptics } from '@/src/shared/lib/haptics'
+import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
 import { Radii, Typography } from '@/src/shared/theme/tokens'
@@ -70,7 +71,7 @@ function DraftRow({
                 },
               ]}
             >
-              {line}
+              {keepWords(line)}
             </Text>
           ))}
       </View>

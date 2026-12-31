@@ -5,7 +5,7 @@ import { haptics } from '@/src/shared/lib/haptics'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Typography } from '@/src/shared/theme/tokens'
 import { BottomSheet } from './bottom-sheet'
-import { ChoiceChip, DashedSlot, GrowingInput, SheetButton } from './form-fields'
+import { ChoiceChip, GrowingInput, SheetButton } from './form-fields'
 import {
   OUTCOME_OPTIONS,
   SIDE_COLORS,
@@ -26,22 +26,6 @@ export function SidesBoard({
   const { colors } = useTheme()
   const [editingIndex, setEditingIndex] = useState<number | null>(null)
   const editing = editingIndex !== null ? sides[editingIndex] : undefined
-
-  if (sides.length === 0) {
-    return (
-      <DashedSlot
-        icon="git-compare-outline"
-        label="맞선 편 나누기"
-        hint="전쟁·협상처럼 편이 갈렸을 때만"
-        onPress={() =>
-          onChange([
-            { slot: 'A', name: '', outcome: null },
-            { slot: 'B', name: '', outcome: null },
-          ])
-        }
-      />
-    )
-  }
 
   const patchSide = (sideIndex: number, patch: Partial<SideSlotDraft>) =>
     onChange(

@@ -1,6 +1,7 @@
 import React from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Typography } from '@/src/shared/theme/tokens'
 
@@ -36,7 +37,7 @@ export function FoundCandidate({
       </View>
       <View style={styles.body}>
         <Text style={[Typography.titleMd, { color: colors.text.primary }]}>
-          {name}
+          {keepWords(name)}
           {tag ? (
             <Text style={{ color: colors.text.muted, fontWeight: '400' }}>
               {'  '}
@@ -52,7 +53,7 @@ export function FoundCandidate({
               numberOfLines={2}
               style={[Typography.bodySm, { color: colors.text.secondary }]}
             >
-              {line}
+              {keepWords(line)}
             </Text>
           ))}
         {matches.map((match) => (

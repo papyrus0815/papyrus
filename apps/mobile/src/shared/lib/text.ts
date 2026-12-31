@@ -35,11 +35,32 @@ export function formatPersonDisplayName(person: {
   return [surname, middle, name].filter(Boolean).join(' ')
 }
 
+/**
+ * 한글 낱말이 줄 끝에서 끊기지 않게 한다 (안드로이드는 글자마다 끊는다).
+ * 보이지 않는 이음표(U+2060)를 글자 사이에 넣는다 — 화면에 그릴 때만 쓰고 저장·검색 값에는 쓰지 않는다.
+ */
+export function keepWords(text: string): string {
+  return text.replace(
+    /[가-힣](?=[가-힣0-9A-Za-z])|[0-9A-Za-z](?=[가-힣])/g,
+    (letter) => `${letter}\u2060`,
+  )
+}
+
+/** '동맹국 측 (오스만·프랑스)' → 이름과 괄호 속 설명으로 나눈다 */
+export function splitNameNote(name: string): { main: string; note: string | null } {
+  const match = /^(.+?)\s*\(([^()]+)\)$/.exec(name.trim())
+  return match
+    ? { main: match[1], note: match[2] }
+    : { main: name.trim(), note: null }
+}
+
 export interface RichTextSegment {
   text: string
   entityType?: string
   entityId?: string
   bold?: boolean
+  /** 별표 하나짜리 — 자주 나와서 색은 그대로 두고 살짝만 힘을 준다 */
+  soft?: boolean
 }
 
 export interface RichTextBlock {
@@ -156,10 +177,34 @@ function applyBoldMarks(segments: RichTextSegment[]): RichTextSegment[] {
   )
 }
 
+/** 별표 하나짜리 강조(*글자*)는 기호를 걷고 은은한 조각으로 바꾼다. 곱셈·각주 별표는 건드리지 않는다. */
+const SINGLE_STAR_REGEX = /(^|[^*0-9A-Za-z])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?!\*)/g
+
+function applySingleStarMarks(segments: RichTextSegment[]): RichTextSegment[] {
+  return segments.flatMap((segment) => {
+    const pieces: RichTextSegment[] = []
+    let cursor = 0
+    for (const found of segment.text.matchAll(SINGLE_STAR_REGEX)) {
+      const start = (found.index ?? 0) + found[1].length
+      if (start > cursor) {
+        pieces.push({ ...segment, text: segment.text.slice(cursor, start) })
+      }
+      pieces.push({ ...segment, text: found[2], soft: true })
+      cursor = (found.index ?? 0) + found[0].length
+    }
+    if (cursor === 0) return [segment]
+    if (cursor < segment.text.length) {
+      pieces.push({ ...segment, text: segment.text.slice(cursor) })
+    }
+    return pieces
+  })
+}
+
 /** 목록 요약용 — 태그와 굵게 표시를 걷어 낸 한 덩어리 글 */
 export function toPreviewText(html?: string | null): string {
   return stripHtmlToPlain(html)
     .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(SINGLE_STAR_REGEX, '$1$2')
     .replace(/\s*\n+\s*/g, ' ')
 }
 
@@ -195,7 +240,7 @@ function parseInlineSegments(tokenizedLine: string): {
     if (trailing) rawSegments.push({ text: trailing })
   }
 
-  const segments = applyBoldMarks(rawSegments)
+  const segments = applySingleStarMarks(applyBoldMarks(rawSegments))
   const plainText = segments.map((seg) => seg.text).join('').trim()
   return {
     plainText,

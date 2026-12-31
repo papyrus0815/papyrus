@@ -1,5 +1,34 @@
 [
   {
+    "id": "wl-20261231-025",
+    "date": "2026-12-31",
+    "title": "모바일 앱 사건 화면 다듬기 — 목록 머리 줄이기, 낱말 끊김·별표 정리, 빈 칸 단순화",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "목록은 사건이 더 위에서 시작하고 시대는 세기 제목을 눌러 고릅니다. 한글 낱말이 줄 끝에서 끊기지 않고, 등록 화면의 빈 묶음은 상자 안 상자 대신 점선 칸 하나로 보입니다.",
+    "details": [
+      "목록: 세기 줄을 없애고 세기 제목을 누르면 기록 수 막대가 있는 시대 고르기 창이 열림. 필터 창에서도 시대를 고를 수 있음",
+      "목록: 켜 둔 필터만 칩으로 보여 줌(묶음 사건·개요 없음·참여국 없음 포함)",
+      "한글 낱말을 줄 끝에서 끊지 않도록 화면에 그릴 때만 보이지 않는 이음표를 넣음(keepWords). 저장·검색 값은 그대로",
+      "상세: 본문의 *별표* 기호를 걷고 은은하게 강조, 긴 장소 글은 두 줄로 접고 누르면 펼침, 지도는 따로 누름",
+      "상세: 안드로이드에서 탭 네 개가 세로로 쌓이던 문제 수정 (위에 붙는 줄은 style이 덮어써져 한 겹 감쌈). 에뮬레이터에서 확인",
+      "상세: 진영 이름의 괄호 설명을 작은 글씨로 나눔",
+      "등록: 빈 맞선 편·나라·인물·상위 사건·대표 사진은 점선 칸 하나로, 채운 뒤에는 제목 옆 '더 고르기'로"
+    ],
+    "files": [
+      "apps/mobile/app/(tabs)/events.tsx",
+      "apps/mobile/app/event/[id].tsx",
+      "apps/mobile/app/event/form.tsx",
+      "apps/mobile/src/widgets/events-list/century-sheet.tsx",
+      "apps/mobile/src/widgets/event-form",
+      "apps/mobile/src/widgets/event-detail",
+      "apps/mobile/src/shared/lib/text.ts",
+      "apps/mobile/src/shared/ui/rich-content.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-024",
     "date": "2026-12-31",
     "title": "모바일 앱 — 사건 등록 화면을 네 단계로 다시 짜고, 묶음 사건의 하위 사건을 AI로 찾아 등록",

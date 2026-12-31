@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons'
 import type { Country, HistoricalCountry } from '@/src/shared/api/types'
 import { toSignedYear } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
+import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { EmptyState, SearchBar } from '@/src/shared/ui/primitives'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
@@ -197,7 +198,7 @@ export function NationPicker({
                   numberOfLines={2}
                   style={[styles.cardName, { color: colors.text.primary }]}
                 >
-                  {nation.name}
+                  {keepWords(nation.name)}
                 </Text>
                 <Text style={[styles.cardCaption, { color: colors.text.muted }]}>
                   {nation.caption}
