@@ -4,6 +4,14 @@ export interface EventCollectionPlanRequestDto {
   eventId: string
   mode?: EventCollectionPlanMode
   preferredModel?: string
+  /** 이번에 이미 보여 준 제안 제목 — '더 찾기'에서 같은 것이 다시 나오지 않게 */
+  excludeTitles?: string[]
+}
+
+/** 개요를 쓸 때 참고한 웹 자료 */
+export interface CollectionPlanSourceDto {
+  title: string
+  uri: string
 }
 
 export interface SuggestedEventPhaseDto {
@@ -47,6 +55,8 @@ export interface SuggestedChildEventDto {
 export interface EventCollectionPlanResponseDto {
   suggestedPhases: SuggestedEventPhaseDto[]
   suggestedChildEvents: SuggestedChildEventDto[]
+  /** 비어 있으면 검색으로 확인한 자료가 없다는 뜻 */
+  sources: CollectionPlanSourceDto[]
   modelName: string
   fallbackNotice: string | null
   errorDetail: string | null

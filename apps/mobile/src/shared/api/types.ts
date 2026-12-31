@@ -964,6 +964,8 @@ export interface SuggestedChildEvent {
 
 export interface EventCollectionPlanResponse {
   suggestedChildEvents: SuggestedChildEvent[]
+  /** 개요를 쓸 때 참고한 웹 자료 — 비어 있으면 검색으로 확인하지 못한 것 */
+  sources: { title: string; uri: string }[]
   modelName: string
   fallbackNotice: string | null
   errorDetail: string | null

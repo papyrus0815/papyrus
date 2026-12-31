@@ -9,7 +9,10 @@ import {
   buildEventIsoString,
   formatEventPeriodShort,
 } from '@/src/shared/lib/date'
-import { EVENT_TYPE_LABELS } from '@/src/shared/theme/tokens'
+import {
+  EVENT_TYPE_LABELS,
+  getEventMarkDomain,
+} from '@/src/shared/theme/tokens'
 
 function toIso(
   era: SuggestedChildEvent['startEra'],
@@ -50,6 +53,48 @@ export function formatSuggestedPeriod(candidate: SuggestedChildEvent): string {
   return formatEventPeriodShort(periodOf(candidate))
 }
 
+/** 일어난 순서 — 더 찾아 뒤에 붙은 것도 제자리에 섞는다 */
+export function compareSuggestedStart(
+  left: SuggestedChildEvent,
+  right: SuggestedChildEvent,
+): number {
+  const keyOf = (candidate: SuggestedChildEvent) => {
+    const year = candidate.startYear ?? 9999
+    const monthDay = (candidate.startMonth ?? 0) * 100 + (candidate.startDay ?? 0)
+    return (candidate.startEra === 'BC' ? -year : year) * 10000 + monthDay
+  }
+  return keyOf(left) - keyOf(right)
+}
+
+/** 누가 이겼나 — 진영 이름 뒤의 괄호(나라 목록)는 길어서 뺀다 */
+export function formatSuggestedOutcome(
+  candidate: SuggestedChildEvent,
+): string | null {
+  if (candidate.battleOutcomeKind === 'DRAW') return '무승부'
+  if (candidate.battleOutcomeKind !== 'SIDE_VICTORY') return null
+  const winner = candidate.winnerSideName?.replace(/\s*\([^)]*\)\s*$/, '').trim()
+  // 줄 끝에서 '측 / 승리'로 갈라지지 않게 붙여 둔다
+  return winner ? `${winner} 승리`.replace(/ /g, '\u00a0') : null
+}
+
+/** 참고한 웹 자료 한 줄 — 같은 곳은 한 번만, 셋까지 이름을 보인다 */
+export function formatSources(
+  sources: readonly { title: string }[],
+  uncheckedCount: number,
+): string {
+  const names = [...new Set(sources.map((source) => source.title.trim()))].filter(
+    Boolean,
+  )
+  if (names.length === 0) {
+    return '웹에서 확인하지 못한 내용이에요. 등록하기 전에 한번 읽어 보세요.'
+  }
+  const rest = names.length - 3
+  const line = `참고한 웹 자료: ${names.slice(0, 3).join(', ')}${rest > 0 ? ` 외 ${rest}곳` : ''}`
+  return uncheckedCount > 0
+    ? `${line}\n${uncheckedCount}건은 웹에서 확인하지 못했어요. 등록하기 전에 읽어 보세요.`
+    : line
+}
+
 /** 하위 사건이 물려받는 나라 — 웹과 같은 규칙: 주도·대상은 참여로 낮추고, 건국·소멸은 뺀다 */
 export function inheritCountries(parent: EventItem): EventParticipantInput[] {
   const toRole = (role?: string | null) =>
@@ -87,7 +132,7 @@ export function buildChildPayload(
     title: candidate.title,
     description: candidate.summary ?? undefined,
     parentEventId: parent.id,
-    domain: parent.domain,
+    domain: getEventMarkDomain(parent.domain, candidate.eventType),
     kind: 'SINGLE',
     type:
       candidate.eventType && candidate.eventType in EVENT_TYPE_LABELS

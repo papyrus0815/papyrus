@@ -241,6 +241,49 @@ describe('AiEventCollectionPlanService', () => {
     ).toContain('250~450자')
   })
 
+  it('더 찾기에서는 이미 보여 준 제안을 빼고, 참고한 웹 자료를 함께 돌려준다', async () => {
+    const { service, prisma, geminiClient } = createMocks()
+    prisma.event.findFirst.mockResolvedValue({
+      id: 'ev-1',
+      title: '크림 전쟁',
+      domain: 'MILITARY',
+      countryRelations: [],
+      sides: [],
+      phases: [],
+      childEvents: [],
+    })
+    geminiClient.generateTextOrJson.mockResolvedValue({
+      text: JSON.stringify({
+        phases: [],
+        childEvents: [
+          { title: '카르스 포위전', startEra: 'AD', startYear: 1855 },
+          { title: '체르나야 전투', startEra: 'AD', startYear: 1855 },
+          { title: '실리스트리아 포위전', startEra: 'AD', startYear: 1854 },
+        ],
+      }),
+      modelName: 'gemini-test',
+      requestedModel: 'gemini-test',
+      fallbackNotice: null,
+      groundingSources: [{ title: 'wikipedia.org', uri: 'https://example.com/a' }],
+    })
+
+    const result = await service.assistEventCollectionPlan(
+      { eventId: 'ev-1', mode: 'children', excludeTitles: ['카르스 포위전'] },
+      'acc-1',
+    )
+
+    expect(result.suggestedChildEvents.map((child) => child.title)).toEqual([
+      '실리스트리아 포위전',
+      '체르나야 전투',
+    ])
+    expect(result.sources).toEqual([
+      { title: 'wikipedia.org', uri: 'https://example.com/a' },
+    ])
+    expect(
+      geminiClient.generateTextOrJson.mock.calls[0][0].userPrompt,
+    ).toContain('카르스 포위전')
+  })
+
   it('존재하지 않는 사건 ID 요청 시 NotFoundException을 던진다', async () => {
     const { service, prisma } = createMocks()
     prisma.event.findFirst.mockResolvedValue(null)

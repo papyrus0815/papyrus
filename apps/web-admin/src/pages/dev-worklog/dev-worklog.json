@@ -1,5 +1,32 @@
 [
   {
+    "id": "wl-20261231-028",
+    "date": "2026-12-31",
+    "title": "AI 하위 사건 찾기 — 고쳐 쓰기·더 찾기·참고 자료 표시",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "AI가 찾은 하위 사건을 등록 전에 바로 고치고, 고른 것을 둔 채 더 찾고, 무엇을 참고해 썼는지 볼 수 있게 했습니다. 앱과 웹이 같은 방식으로 움직입니다.",
+    "details": [
+      "고쳐 쓰기: 등록 전에 이름과 개요를 그 자리에서 수정",
+      "더 찾기: 이미 나온 것은 빼고 새 사건만 뒤에 붙임(전에는 고른 것이 모두 사라짐)",
+      "참고한 웹 자료를 보여 주고, 검색으로 확인하지 못한 건수를 따로 알림",
+      "앱은 등록을 마치면 들어간 사건을 날짜순으로 보여 줌",
+      "웹도 한 건이 막혀도 나머지는 등록하고, 막힌 것은 이름을 고쳐 다시 등록",
+      "날짜·종류·장소·승패를 제목 위 한 줄로 모으고 이모지와 알약 표시 제거",
+      "AI 개요 말투를 '~했다'로 고정, 공격·방어·승패를 검색으로 확인하게 하고 날짜순으로 정렬"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/ai-event-collection-plan.service.ts",
+      "apps/api/src/libs/ai/domain/ai-event-collection-plan.types.ts",
+      "apps/mobile/src/widgets/event-detail/child-suggestions-sheet.tsx",
+      "apps/mobile/src/widgets/event-detail/child-suggestions.lib.ts",
+      "apps/web-admin/src/pages/events/detail/components/collection-child-suggestions-panel.tsx",
+      "apps/web-admin/src/shared/api/event-collection-plan.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-029",
     "date": "2026-12-31",
     "title": "모바일 앱 — 하위 사건 연도순, 글쇠판에 가리던 입력창",

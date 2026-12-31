@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useQueryClient } from '@tanstack/react-query'
-import { FiRefreshCw, FiX } from 'react-icons/fi'
+import { FiPlus, FiRefreshCw, FiX } from 'react-icons/fi'
 import styled from 'styled-components'
 
 import {
@@ -100,6 +100,27 @@ function formatSuggestedSpan(item: SuggestedChildEvent): string {
   return `${startLabel} – ${endLabel}`
 }
 
+/** 누가 이겼나 — 진영 이름 뒤의 괄호(나라 목록)는 길어서 뺀다 */
+function formatOutcome(item: SuggestedChildEvent): string | null {
+  if (item.battleOutcomeKind === 'DRAW') return '무승부'
+  if (item.battleOutcomeKind !== 'SIDE_VICTORY') return null
+  const winner = item.winnerSideName?.replace(/\s*\([^)]*\)\s*$/, '').trim()
+  return winner ? `${winner} 승리` : null
+}
+
+interface SuggestionRow {
+  key: string
+  candidate: SuggestedChildEvent
+  picked: boolean
+  /** 웹 자료를 참고해 쓴 것인가 */
+  isGrounded: boolean
+  /** 개요를 펼쳐 읽는 중 */
+  opened: boolean
+  /** 이름과 개요를 고치는 중 */
+  editing: boolean
+  error: string | null
+}
+
 /** 이보다 긴 개요는 세 줄만 보이고 펼쳐 읽는다 */
 const LONG_SUMMARY_CHARS = 160
 
@@ -117,14 +138,13 @@ export function CollectionChildSuggestionsPanel({
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [suggestions, setSuggestions] = useState<SuggestedChildEvent[]>([])
-  const [selectedIndices, setSelectedIndices] = useState<Set<number>>(
-    () => new Set(),
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [rows, setRows] = useState<SuggestionRow[]>([])
+  const [sources, setSources] = useState<Array<{ title: string; uri: string }>>(
+    [],
   )
-
-  const [openedIndices, setOpenedIndices] = useState<Set<number>>(
-    () => new Set(),
-  )
+  // 다시 부르면 앞서 떠난 요청의 답은 버린다
+  const requestRef = useRef(0)
 
   const chapterIndexById = useMemo(() => {
     const map = new Map<string, number>()
@@ -134,85 +154,103 @@ export function CollectionChildSuggestionsPanel({
     return map
   }, [chapters])
 
-  const loadSuggestions = useCallback(async () => {
-    setLoading(true)
-    setErrorMessage(null)
-    try {
-      const response = await assistEventCollectionPlan({
-        eventId,
-        mode: 'children',
-      })
-      setSuggestions(response.suggestedChildEvents)
-      setOpenedIndices(new Set())
-      setSelectedIndices(
-        new Set(response.suggestedChildEvents.map((_item, idx) => idx)),
-      )
-      if (response.suggestedChildEvents.length === 0) {
+  /** shownTitles가 있으면 이미 나온 것은 그대로 두고 새 사건만 뒤에 붙인다 */
+  const loadSuggestions = useCallback(
+    async (shownTitles: string[] = []) => {
+      const isMore = shownTitles.length > 0
+      const requestId = requestRef.current + 1
+      requestRef.current = requestId
+      setErrorMessage(null)
+      if (isMore) setLoadingMore(true)
+      else setLoading(true)
+      try {
+        const response = await assistEventCollectionPlan({
+          eventId,
+          mode: 'children',
+          ...(isMore ? { excludeTitles: shownTitles } : {}),
+        })
+        if (requestRef.current !== requestId) return
+        const found = response.suggestedChildEvents.map((candidate, idx) => ({
+          key: `${requestId}-${idx}`,
+          candidate,
+          picked: true,
+          isGrounded: (response.sources ?? []).length > 0,
+          opened: false,
+          editing: false,
+          error: null,
+        }))
+        setRows((previous) => (isMore ? [...previous, ...found] : found))
+        setSources((previous) => [
+          ...(isMore ? previous : []),
+          ...(response.sources ?? []),
+        ])
+        if (found.length === 0) {
+          setErrorMessage(
+            response.errorDetail ||
+              '추가로 추천할 빠진 주요 하위 사건을 찾지 못했습니다.',
+          )
+        }
+      } catch (err) {
+        if (requestRef.current !== requestId) return
         setErrorMessage(
-          response.errorDetail ||
-            '추가로 추천할 빠진 주요 하위 사건을 찾지 못했습니다.',
+          err instanceof Error
+            ? err.message
+            : 'AI 하위 사건 추천을 불러오지 못했습니다.',
         )
+      } finally {
+        if (requestRef.current === requestId) {
+          setLoading(false)
+          setLoadingMore(false)
+        }
       }
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error
-          ? err.message
-          : 'AI 하위 사건 추천을 불러오지 못했습니다.',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [eventId])
+    },
+    [eventId],
+  )
 
   useEffect(() => {
     void loadSuggestions()
+    return () => {
+      requestRef.current += 1
+    }
   }, [loadSuggestions])
 
-  const toggleIndex = (targetIdx: number) => {
-    setSelectedIndices((previous) => {
-      const next = new Set(previous)
-      if (next.has(targetIdx)) next.delete(targetIdx)
-      else next.add(targetIdx)
-      return next
-    })
-  }
+  const patchRow = (key: string, patch: Partial<SuggestionRow>) =>
+    setRows((previous) =>
+      previous.map((row) => (row.key === key ? { ...row, ...patch } : row)),
+    )
 
-  const toggleOpened = (targetIdx: number) => {
-    setOpenedIndices((previous) => {
-      const next = new Set(previous)
-      if (next.has(targetIdx)) next.delete(targetIdx)
-      else next.add(targetIdx)
-      return next
-    })
-  }
+  const pickedRows = rows.filter((row) => row.picked)
+  const allSelected = rows.length > 0 && pickedRows.length === rows.length
+  const hasBlankTitle = pickedRows.some((row) => !row.candidate.title.trim())
+  const uncheckedCount = rows.filter((row) => !row.isGrounded).length
+  const sourceLinks = sources.filter(
+    (source, idx) =>
+      sources.findIndex((other) => other.title === source.title) === idx,
+  )
 
-  const allSelected =
-    suggestions.length > 0 && selectedIndices.size === suggestions.length
-
-  const toggleAll = () => {
-    if (allSelected) {
-      setSelectedIndices(new Set())
-    } else {
-      setSelectedIndices(new Set(suggestions.map((_item, idx) => idx)))
-    }
-  }
+  const toggleAll = () =>
+    setRows((previous) =>
+      previous.map((row) => ({ ...row, picked: !allSelected })),
+    )
 
   const handleBatchCreate = async () => {
-    if (submitting || selectedIndices.size === 0) return
-    const picked = suggestions.filter((_item, idx) => selectedIndices.has(idx))
-    if (picked.length === 0) return
-
+    if (submitting || loadingMore || pickedRows.length === 0 || hasBlankTitle) {
+      return
+    }
     setSubmitting(true)
-    let createdCount = 0
-    try {
-      for (const candidate of picked) {
+    const createdKeys = new Set<string>()
+    const failures = new Map<string, string>()
+    // 이름이 겹치는 한 건 때문에 나머지가 멈추지 않도록 한 건씩 따로 등록한다
+    for (const row of pickedRows) {
+      const { candidate } = row
+      try {
         const startPoint = buildIsoPoint(
           candidate.startEra,
           candidate.startYear,
           candidate.startMonth,
           candidate.startDay,
         )
-        if (!startPoint) continue
+        if (!startPoint) throw new Error('날짜를 알 수 없어 등록하지 못했습니다')
 
         const endPoint = buildIsoPoint(
           candidate.endEra,
@@ -223,7 +261,14 @@ export function CollectionChildSuggestionsPanel({
         const resolvedType = isEventTypeKey(candidate.eventType)
           ? candidate.eventType
           : undefined
-        const resolvedDomain = isEventDomainKey(domain)
+        // 정치 묶음 안의 전투처럼 싸움이 분명한 사건은 군사로 넣는다
+        const isFighting =
+          resolvedType === 'BATTLE' ||
+          resolvedType === 'WAR' ||
+          resolvedType === 'MOBILIZATION'
+        const resolvedDomain = isFighting
+          ? 'MILITARY'
+          : isEventDomainKey(domain)
           ? domain
           : ((resolvedType ? defaultDomainForType(resolvedType) : null) ??
             'MILITARY')
@@ -235,8 +280,10 @@ export function CollectionChildSuggestionsPanel({
           Number.isFinite(candidate.locationLongitude)
 
         const createPayload: CreateEventDto = {
-          title: candidate.title,
-          ...(candidate.summary ? { description: candidate.summary } : {}),
+          title: candidate.title.trim(),
+          ...(candidate.summary?.trim()
+            ? { description: candidate.summary.trim() }
+            : {}),
           parentEventId: eventId,
           domain: resolvedDomain,
           kind: 'SINGLE',
@@ -264,7 +311,7 @@ export function CollectionChildSuggestionsPanel({
         }
 
         const created = await createEvent(createPayload)
-        createdCount += 1
+        createdKeys.add(row.key)
 
         if (
           parentSides.length >= 2 &&
@@ -320,24 +367,36 @@ export function CollectionChildSuggestionsPanel({
             // 날짜 기반 자동 배정이 기본 작동하므로 phaseId 수동 고정 실패는 무시
           }
         }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : ''
+        failures.set(
+          row.key,
+          /already exists/i.test(message)
+            ? '같은 이름의 사건이 이미 있습니다. 이름을 고쳐 다시 등록해 주세요.'
+            : message || '등록하지 못했습니다.',
+        )
       }
-
-      invalidateEventQueries(queryClient, { eventId })
-      notify.success(`하위 사건 ${createdCount}건을 등록했습니다`)
-      onCreated?.()
-      onClose()
-    } catch (err) {
-      if (createdCount > 0) {
-        invalidateEventQueries(queryClient, { eventId })
-      }
-      notify.error(
-        err instanceof Error
-          ? `일괄 등록 중 오류가 발생했습니다 (${createdCount}건 완료): ${err.message}`
-          : '하위 사건 일괄 등록 중 오류가 발생했습니다.',
-      )
-    } finally {
-      setSubmitting(false)
     }
+    setSubmitting(false)
+
+    if (createdKeys.size > 0) {
+      invalidateEventQueries(queryClient, { eventId })
+      notify.success(`하위 사건 ${createdKeys.size}건을 등록했습니다`)
+      onCreated?.()
+    }
+    if (failures.size === 0) {
+      onClose()
+      return
+    }
+    notify.error(`${failures.size}건은 등록하지 못했습니다`)
+    setRows((previous) =>
+      previous
+        .filter((row) => !createdKeys.has(row.key))
+        .map((row) => {
+          const error = failures.get(row.key)
+          return error ? { ...row, picked: false, editing: true, error } : row
+        }),
+    )
   }
 
   return (
@@ -345,12 +404,12 @@ export function CollectionChildSuggestionsPanel({
       <HeadRow>
         <HeadTitle>
           AI 하위 사건 추천
-          {!loading && suggestions.length > 0 && (
-            <CountText>{suggestions.length}건</CountText>
+          {!loading && rows.length > 0 && (
+            <CountText>{rows.length}건</CountText>
           )}
         </HeadTitle>
         <HeadTools>
-          {!loading && suggestions.length > 0 && (
+          {!loading && rows.length > 0 && (
             <QuietAction
               type="button"
               disabled={submitting}
@@ -361,12 +420,23 @@ export function CollectionChildSuggestionsPanel({
           )}
           <QuietAction
             type="button"
-            disabled={loading || submitting}
-            onClick={() => void loadSuggestions()}
-            title="다시 추천받기"
+            disabled={loading || loadingMore || submitting}
+            onClick={() =>
+              void loadSuggestions(rows.map((row) => row.candidate.title))
+            }
           >
-            <FiRefreshCw aria-hidden="true" />
-            <span>다시 추천</span>
+            {rows.length > 0 ? (
+              <FiPlus aria-hidden="true" />
+            ) : (
+              <FiRefreshCw aria-hidden="true" />
+            )}
+            <span>
+              {loadingMore
+                ? '더 찾는 중…'
+                : rows.length > 0
+                  ? '더 찾기'
+                  : '다시 찾기'}
+            </span>
           </QuietAction>
           <CloseBtn
             type="button"
@@ -383,83 +453,144 @@ export function CollectionChildSuggestionsPanel({
         <StatusRow>
           ‘{eventTitle}’에서 아직 등록되지 않은 주요 하위 사건을 찾고 있습니다…
         </StatusRow>
-      ) : suggestions.length === 0 ? (
+      ) : rows.length === 0 ? (
         <StatusRow>
           {errorMessage ?? '추천할 하위 사건이 없습니다.'}
         </StatusRow>
       ) : (
         <>
           <ItemList>
-            {suggestions.map((item, idx) => {
-              const checked = selectedIndices.has(idx)
-              const dateText = formatSuggestedSpan(item)
-              const typeText = isEventTypeKey(item.eventType)
-                ? eventTypeLabel(item.eventType)
-                : null
+            {rows.map((row) => {
+              const item = row.candidate
               const phaseNum = item.matchedPhaseId
                 ? (chapterIndexById.get(item.matchedPhaseId) ?? null)
                 : null
-              const outcomeText =
-                item.battleOutcomeKind === 'SIDE_VICTORY' && item.winnerSideName
-                  ? `✓ ${item.winnerSideName} 승`
-                  : item.battleOutcomeKind === 'DRAW'
-                    ? '무승부'
-                    : null
-              const hasCoordinates =
-                item.locationLatitude != null && item.locationLongitude != null
+              const metaLine = [
+                formatSuggestedSpan(item),
+                isEventTypeKey(item.eventType)
+                  ? eventTypeLabel(item.eventType)
+                  : null,
+                phaseNum != null ? `${phaseNum}국면` : null,
+                item.location,
+                formatOutcome(item),
+              ]
+                .filter(Boolean)
+                .join(' · ')
+              const isLong = (item.summary?.length ?? 0) > LONG_SUMMARY_CHARS
 
               return (
-                <ItemRow key={`${item.title}-${idx}`}>
+                <ItemRow key={row.key} $picked={row.picked}>
                   <ItemLabel>
                     <Checkbox
                       type="checkbox"
-                      checked={checked}
+                      aria-label={item.title}
+                      checked={row.picked}
                       disabled={submitting}
-                      onChange={() => toggleIndex(idx)}
+                      onChange={() => patchRow(row.key, { picked: !row.picked })}
                     />
                     <ItemContent>
-                      <ItemTop>
-                        {dateText && <DateSpan>{dateText}</DateSpan>}
-                        <TitleSpan>{item.title}</TitleSpan>
-                        {(typeText || phaseNum != null || item.location) && (
-                          <MetaSpan>
-                            {[
-                              typeText,
-                              phaseNum != null ? `${phaseNum}국면` : null,
-                              item.location
-                                ? `${hasCoordinates ? '📍 ' : ''}${item.location}`
-                                : null,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </MetaSpan>
-                        )}
-                        {outcomeText && (
-                          <OutcomeBadge $draw={item.battleOutcomeKind === 'DRAW'}>
-                            {outcomeText}
-                          </OutcomeBadge>
-                        )}
-                      </ItemTop>
-                      {item.summary && (
-                        <SummaryText $clamped={!openedIndices.has(idx)}>
+                      {metaLine && <MetaSpan>{metaLine}</MetaSpan>}
+                      {!row.editing && <TitleSpan>{item.title}</TitleSpan>}
+                      {item.summary && !row.editing && (
+                        <SummaryText $clamped={isLong && !row.opened}>
                           {item.summary}
                         </SummaryText>
                       )}
-                      {(item.summary?.length ?? 0) > LONG_SUMMARY_CHARS && (
-                        <MoreButton
-                          type="button"
-                          aria-expanded={openedIndices.has(idx)}
-                          onClick={() => toggleOpened(idx)}
-                        >
-                          {openedIndices.has(idx) ? '접기' : '더 읽기'}
-                        </MoreButton>
-                      )}
                     </ItemContent>
                   </ItemLabel>
+                  <ItemExtra>
+                    {row.editing && (
+                      <>
+                        <TitleInput
+                          aria-label="사건 이름"
+                          placeholder="사건 이름"
+                          value={item.title}
+                          disabled={submitting}
+                          onChange={(changeEvent) =>
+                            patchRow(row.key, {
+                              candidate: {
+                                ...item,
+                                title: changeEvent.target.value,
+                              },
+                              error: null,
+                              // 등록하지 못한 것은 이름을 고치면 다시 고른다
+                              picked: row.error ? true : row.picked,
+                            })
+                          }
+                        />
+                        <SummaryInput
+                          aria-label="개요"
+                          placeholder="무슨 일이 있었나요"
+                          rows={7}
+                          value={item.summary ?? ''}
+                          disabled={submitting}
+                          onChange={(changeEvent) =>
+                            patchRow(row.key, {
+                              candidate: {
+                                ...item,
+                                summary: changeEvent.target.value,
+                              },
+                            })
+                          }
+                        />
+                      </>
+                    )}
+                    {row.error && <ErrorText role="alert">{row.error}</ErrorText>}
+                    <ItemTools>
+                      {isLong && !row.editing && (
+                        <MoreButton
+                          type="button"
+                          aria-expanded={row.opened}
+                          onClick={() =>
+                            patchRow(row.key, { opened: !row.opened })
+                          }
+                        >
+                          {row.opened ? '접기' : '더 읽기'}
+                        </MoreButton>
+                      )}
+                      <MoreButton
+                        type="button"
+                        disabled={
+                          submitting || (row.editing && !item.title.trim())
+                        }
+                        onClick={() =>
+                          patchRow(row.key, {
+                            editing: !row.editing,
+                            opened: true,
+                          })
+                        }
+                      >
+                        {row.editing ? '다 고쳤어요' : '고쳐 쓰기'}
+                      </MoreButton>
+                    </ItemTools>
+                  </ItemExtra>
                 </ItemRow>
               )
             })}
           </ItemList>
+
+          <SourceRow>
+            {errorMessage && <span>{errorMessage}</span>}
+            {sourceLinks.length > 0 && (
+              <span>
+                참고한 웹 자료:{' '}
+                {sourceLinks.map((source, idx) => (
+                  <span key={source.uri}>
+                    {idx > 0 && ', '}
+                    <a href={source.uri} target="_blank" rel="noreferrer">
+                      {source.title}
+                    </a>
+                  </span>
+                ))}
+              </span>
+            )}
+            {uncheckedCount > 0 && (
+              <span>
+                {sourceLinks.length > 0 ? `${uncheckedCount}건은 ` : ''}웹에서
+                확인하지 못한 내용입니다. 등록하기 전에 한번 읽어 보세요.
+              </span>
+            )}
+          </SourceRow>
 
           <FootRow>
             <FootHint>
@@ -477,12 +608,17 @@ export function CollectionChildSuggestionsPanel({
               </CancelBtn>
               <SubmitBtn
                 type="button"
-                disabled={submitting || selectedIndices.size === 0}
+                disabled={
+                  submitting ||
+                  loadingMore ||
+                  pickedRows.length === 0 ||
+                  hasBlankTitle
+                }
                 onClick={() => void handleBatchCreate()}
               >
                 {submitting
                   ? '등록 중…'
-                  : `선택한 ${selectedIndices.size}건 일괄 등록`}
+                  : `선택한 ${pickedRows.length}건 일괄 등록`}
               </SubmitBtn>
             </FootActions>
           </FootRow>
@@ -604,7 +740,10 @@ const ItemList = styled.ul`
   list-style: none;
 `
 
-const ItemRow = styled.li`
+const ItemRow = styled.li<{ $picked: boolean }>`
+  padding: 14px;
+  opacity: ${({ $picked }) => ($picked ? 1 : 0.6)};
+
   & + & {
     border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
   }
@@ -615,13 +754,7 @@ const ItemLabel = styled.label`
   grid-template-columns: 18px minmax(0, 1fr);
   column-gap: 10px;
   align-items: start;
-  padding: 10px 14px;
   cursor: pointer;
-  transition: background ${MOTION.fast} ease;
-
-  &:hover {
-    background: ${({ theme }) => ledgerHoverFill(theme.mode)};
-  }
 `
 
 const Checkbox = styled.input`
@@ -639,42 +772,15 @@ const ItemContent = styled.div`
   min-width: 0;
 `
 
-const ItemTop = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 3px 8px;
-`
-
-const DateSpan = styled.span`
-  ${DIGIT_DISPLAY}
-  font-size: 12px;
-  font-weight: 600;
-  color: ${metaText};
-`
-
 const TitleSpan = styled.span`
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 700;
   color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const MetaSpan = styled.span`
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: ${metaText};
-`
-
-const OutcomeBadge = styled.span<{ $draw?: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  height: 19px;
-  padding: 0 7px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  font-size: 11px;
-  font-weight: 650;
-  color: ${({ theme, $draw }) =>
-    $draw ? theme.colors.text.secondary : ledgerAccent(theme.mode)};
 `
 
 const SummaryText = styled.p<{ $clamped: boolean }>`
@@ -684,14 +790,84 @@ const SummaryText = styled.p<{ $clamped: boolean }>`
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
     overflow: hidden;`}
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.5;
+  margin: 5px 0 0;
+  max-width: 68ch;
+  font-size: 13.5px;
+  line-height: 1.65;
+  word-break: keep-all;
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
+const ItemExtra = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 68ch;
+  margin: 6px 0 0 28px;
+`
+
+const ItemTools = styled.div`
+  display: flex;
+  gap: 16px;
+`
+
+const TitleInput = styled.input`
+  padding: 4px 0 6px;
+  border: 0;
+  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text.primary};
+
+  &:focus-visible {
+    outline: none;
+    border-bottom-color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+const SummaryInput = styled.textarea`
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  background: transparent;
+  resize: vertical;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.65;
+  word-break: keep-all;
+  color: ${({ theme }) => theme.colors.text.primary};
+
+  &:focus-visible {
+    outline: none;
+    border-bottom-color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+const ErrorText = styled.p`
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text.primary};
+`
+
+const SourceRow = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  border-top: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  font-size: 12px;
+  color: ${metaText};
+
+  a {
+    color: inherit;
+    text-underline-offset: 2px;
+  }
+`
+
 const MoreButton = styled.button`
-  align-self: flex-start;
   padding: 0;
   border: 0;
   background: none;

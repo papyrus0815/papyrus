@@ -9,6 +9,7 @@ import {
 import { PrismaService } from '../../../../prisma/prisma.service'
 import { requireActorId } from '../../shared/actor-context'
 import type {
+  CollectionPlanSourceDto,
   EventCollectionPlanRequestDto,
   EventCollectionPlanResponseDto,
   SuggestedChildEventDto,
@@ -242,6 +243,17 @@ function formatPointLabel(
     .join('.')
 }
 
+function childStartKey(child: SuggestedChildEventDto): number {
+  return (
+    signedDateKey(
+      child.startEra,
+      child.startYear,
+      child.startMonth,
+      child.startDay,
+    ) ?? Number.POSITIVE_INFINITY
+  )
+}
+
 @Injectable()
 export class AiEventCollectionPlanService {
   private readonly logger = new Logger(AiEventCollectionPlanService.name)
@@ -380,6 +392,13 @@ export class AiEventCollectionPlanService {
       )
       .join('\n')
 
+    const excludedTitles = (
+      Array.isArray(dto.excludeTitles) ? dto.excludeTitles : []
+    )
+      .map((title) => cleanText(title, 200))
+      .filter((title): title is string => title !== null)
+      .slice(0, 40)
+
     const narrativeContext = [
       event.description ? htmlToNarrativeText(event.description).slice(0, 800) : '',
       event.background ? htmlToNarrativeText(event.background).slice(0, 600) : '',
@@ -395,6 +414,9 @@ export class AiEventCollectionPlanService {
       sidesPromptLine ? `상위 대립 진영: ${sidesPromptLine}` : '',
       existingPhasesLine ? `현재 등록된 국면:\n${existingPhasesLine}` : '',
       existingChildrenLine ? `이미 등록된 하위 사건:\n${existingChildrenLine}` : '',
+      excludedTitles.length > 0
+        ? `이미 제안한 하위 사건(이름만 바꿔 다시 넣지 말 것):\n${excludedTitles.map((title) => `- ${title}`).join('\n')}`
+        : '',
       narrativeContext ? `사건 설명:\n${narrativeContext}` : '',
     ]
       .filter(Boolean)
@@ -413,6 +435,7 @@ export class AiEventCollectionPlanService {
     let fallbackNotice: string | null = null
     let errorDetail: string | null = null
     let rawJson: RawCollectionPlanJson | null = null
+    let sources: CollectionPlanSourceDto[] = []
 
     if (parsedDoc.containsSecretClause) {
       errorDetail = '보안 표지가 있는 문서라 외부 AI 호출을 막았습니다.'
@@ -427,10 +450,10 @@ export class AiEventCollectionPlanService {
           : '1. phases(시기 구분): 전체 사건의 전개 흐름을 2~5개의 시기(장·국면)로 시간순 분할하십시오. 각 국면의 기간이 서로 겹치지 않게 작성하고, 확실히 아는 연·월·일만 적고 모르는 월·일은 null로 두십시오(억지 1월 1일 채움 금지). description은 한 문장(40~110자)으로 요약하십시오.',
         mode === 'phases'
           ? '2. childEvents는 빈 배열([])로 두고 phases만 작성하십시오.'
-          : '2. childEvents(빠진 핵심 하위 사건): 이 상위 사건을 구성하는 역사적으로 검증된 주요 전투·포위전·작전·선전포고·회담·휴전·강화조약을 시간순으로 3~8건 제안하십시오. 단, "이미 등록된 하위 사건"과 동일하거나 중복되는 사건은 절대 다시 넣지 마십시오!',
+          : '2. childEvents(빠진 핵심 하위 사건): 이 상위 사건을 구성하는 역사적으로 검증된 주요 전투·포위전·작전·선전포고·회담·휴전·강화조약을 시간순으로 3~8건 제안하십시오. 단, "이미 등록된 하위 사건"과 동일하거나 중복되는 사건은 절대 다시 넣지 마십시오! 날짜는 확실히 아는 연·월·일만 적고 모르는 월·일은 null로 두십시오(1월 1일로 채우지 말 것). "이미 제안한 하위 사건"도 마찬가지이며, 더 넣을 만한 사건이 없으면 빈 배열로 두십시오.',
         '3. childEvents.eventType은 BATTLE, WAR_DECLARATION, MOBILIZATION, TREATY, SUMMIT, DECLARATION, CRISIS, TERRITORY, UPRISING, ATTACK, POWER_CHANGE, LAW_POLICY, ELECTION, INCIDENT 중 가장 알맞은 값 또는 null로 적으십시오. 전투·포위·포격·상륙·요새 공략은 BATTLE이고, ATTACK은 암살·학살·테러에만 씁니다. 요새 건설처럼 맞는 값이 없으면 null로 두십시오.',
         // 등록하면 그대로 사건 개요가 된다 — 사건 등록 AI의 개요 기준(3~5문장, 250~450자)과 맞춘다
-        '4. childEvents.summary는 그대로 이 하위 사건의 개요가 됩니다. 백과사전처럼 객관적인 평문 한 단락으로 건마다 3~5문장, 최소 250자(250~450자)로 쓰십시오 — 언제·어디서·누가(지휘관·서명자 등 실명) 무엇을 했는지, 벌어진 까닭과 핵심 경과, 결과와 상위 사건에서 갖는 의미를 차례로 담으십시오. 뒤쪽 항목이라고 짧게 줄이지 마십시오. 분량을 채우려고 같은 말을 되풀이하거나 확실하지 않은 사실·날짜·수치를 지어내지 말고, 출처 번호나 링크도 적지 마십시오.',
+        '4. childEvents.summary는 그대로 이 하위 사건의 개요가 됩니다. 백과사전처럼 객관적인 평문 한 단락("~했다", "~이다"체, 존댓말 금지)으로 건마다 3~5문장, 최소 250자(250~450자)로 쓰십시오 — 언제·어디서·누가(지휘관·서명자 등 실명) 무엇을 했는지, 벌어진 까닭과 핵심 경과, 결과와 상위 사건에서 갖는 의미를 차례로 담으십시오. 뒤쪽 항목이라고 짧게 줄이지 마십시오. 분량을 채우려고 같은 말을 되풀이하거나 확실하지 않은 사실·날짜·수치를 지어내지 말고, 어느 쪽이 공격하고 어느 쪽이 막았는지·누가 이겼는지를 검색으로 확인해 winnerSideRef와 어긋나지 않게 쓰십시오. 출처 번호나 링크도 적지 마십시오.',
         '5. childEvents.location에는 실제 교전·체결 지명(예: "그룬발트", "마리엔부르크 성", "토룬")을 적고, 정확한 WGS84 위도(locationLatitude)·경도(locationLongitude)를 숫자로 함께 채우십시오(위치가 불명확하면 null).',
         '6. 상위 대립 진영(S1, S2...)이 제공된 경우, 전투·공성·교전 하위 사건에서 승리(또는 방어 성공)한 진영 키를 winnerSideRef에 "S1" 또는 "S2"로 적고, 무승부면 "DRAW", 조약·동원·선언 등 승패 대상이 아닌 사건이면 null로 두십시오.',
       ].join('\n')
@@ -450,6 +473,9 @@ export class AiEventCollectionPlanService {
         })
         modelName = cloudResponse.modelName
         fallbackNotice = cloudResponse.fallbackNotice
+        sources = cloudResponse.groundingSources
+          .slice(0, 10)
+          .map(({ title, uri }) => ({ title, uri }))
         const restored = restorePseudonymsInText(
           cloudResponse.text,
           piiSession.restoreMap,
@@ -510,8 +536,8 @@ export class AiEventCollectionPlanService {
             .slice(0, 7)
 
     const existingChildKeys = new Set(
-      event.childEvents
-        .map((child) => normalizeTitleKey(child.title))
+      [...event.childEvents.map((child) => child.title), ...excludedTitles]
+        .map((title) => normalizeTitleKey(title))
         .filter(Boolean),
     )
     const seenSuggestedKeys = new Set<string>()
@@ -688,6 +714,7 @@ export class AiEventCollectionPlanService {
               }
             })
             .filter((item): item is SuggestedChildEventDto => item !== null)
+            .sort((left, right) => childStartKey(left) - childStartKey(right))
             .slice(0, 10)
 
     const latencyMs = Date.now() - startedAt
@@ -712,6 +739,7 @@ export class AiEventCollectionPlanService {
     return {
       suggestedPhases,
       suggestedChildEvents,
+      sources,
       modelName,
       fallbackNotice,
       errorDetail,

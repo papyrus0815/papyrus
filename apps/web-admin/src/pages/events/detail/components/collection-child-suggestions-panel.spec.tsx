@@ -235,9 +235,9 @@ describe('CollectionChildSuggestionsPanel', () => {
     await waitFor(() => {
       expect(screen.getByText('코로노보 전투')).toBeInTheDocument()
     })
-    expect(screen.getByText(/📍 코로노보/)).toBeInTheDocument()
+    expect(screen.getByText(/· 코로노보/)).toBeInTheDocument()
     expect(
-      screen.getByText('✓ 폴란드-리투아니아 동군연합 승'),
+      screen.getByText(/폴란드-리투아니아 동군연합 승리/),
     ).toBeInTheDocument()
 
     fireEvent.click(
@@ -270,5 +270,88 @@ describe('CollectionChildSuggestionsPanel', () => {
         outcome: 'DEFEAT',
       },
     ])
+  })
+
+  it('고친 개요로 등록하고, 더 찾기는 앞의 것을 남긴 채 붙이며, 한 건이 막혀도 나머지는 등록한다', async () => {
+    const mockedAssist = assistEventCollectionPlan as jest.MockedFunction<
+      typeof assistEventCollectionPlan
+    >
+    const mockedCreateEvent = createEvent as jest.MockedFunction<
+      typeof createEvent
+    >
+    const makeResponse = (title: string) => ({
+      suggestedPhases: [],
+      suggestedChildEvents: [
+        {
+          title,
+          eventType: 'BATTLE',
+          startEra: 'AD' as const,
+          startYear: 1855,
+          startMonth: null,
+          startDay: null,
+          endEra: 'AD' as const,
+          endYear: null,
+          endMonth: null,
+          endDay: null,
+          summary: '처음 개요',
+          matchedPhaseId: null,
+          suggestedPhaseIndex: null,
+        },
+      ],
+      sources: [{ title: 'wikipedia.org', uri: 'https://example.com/a' }],
+      modelName: 'gemini-test',
+      fallbackNotice: null,
+      errorDetail: null,
+      latencyMs: 1,
+    })
+    mockedAssist
+      .mockResolvedValueOnce(makeResponse('카르스 포위전'))
+      .mockResolvedValueOnce(makeResponse('체르나야 전투'))
+    mockedCreateEvent
+      .mockResolvedValueOnce({ id: 'created-1' } as never)
+      .mockRejectedValueOnce(new Error('Event with title x already exists'))
+    const handleClose = jest.fn()
+
+    renderWithTheme(
+      <QueryClientProvider client={new QueryClient()}>
+        <CollectionChildSuggestionsPanel
+          eventId="ev-war"
+          eventTitle="크림 전쟁"
+          domain="MILITARY"
+          chapters={[]}
+          inheritedCountries={[]}
+          onClose={handleClose}
+        />
+      </QueryClientProvider>,
+    )
+
+    await screen.findByText('카르스 포위전')
+    fireEvent.click(screen.getByRole('button', { name: '고쳐 쓰기' }))
+    fireEvent.change(screen.getByRole('textbox', { name: '개요' }), {
+      target: { value: '고친 개요' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '다 고쳤어요' }))
+
+    fireEvent.click(screen.getByRole('button', { name: '더 찾기' }))
+    await screen.findByText('체르나야 전투')
+    expect(mockedAssist.mock.calls[1][0].excludeTitles).toEqual([
+      '카르스 포위전',
+    ])
+    expect(screen.getByText('고친 개요')).toBeInTheDocument()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: '선택한 2건 일괄 등록' }),
+    )
+    await screen.findByRole('alert')
+    expect(mockedCreateEvent.mock.calls[0][0].description).toBe('고친 개요')
+    expect(mockedCreateEvent).toHaveBeenCalledTimes(2)
+    expect(screen.queryByText('고친 개요')).not.toBeInTheDocument()
+    expect(handleClose).not.toHaveBeenCalled()
+
+    // 이름을 고치면 다시 골라진다
+    fireEvent.change(screen.getByRole('textbox', { name: '사건 이름' }), {
+      target: { value: '체르나야강 전투' },
+    })
+    expect(screen.getByRole('checkbox')).toBeChecked()
   })
 })

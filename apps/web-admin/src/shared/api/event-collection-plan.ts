@@ -42,6 +42,8 @@ export interface SuggestedChildEvent {
 export interface EventCollectionPlanResponse {
   suggestedPhases: SuggestedEventPhase[]
   suggestedChildEvents: SuggestedChildEvent[]
+  /** 개요를 쓸 때 참고한 웹 자료 — 비어 있으면 검색으로 확인하지 못한 것 */
+  sources?: Array<{ title: string; uri: string }>
   modelName: string
   fallbackNotice: string | null
   errorDetail: string | null
@@ -67,6 +69,8 @@ export async function assistEventCollectionPlan(input: {
   eventId: string
   mode?: EventCollectionPlanMode
   preferredModel?: string
+  /** 이미 보여 준 제안 — 더 찾을 때 다시 나오지 않게 */
+  excludeTitles?: string[]
 }): Promise<EventCollectionPlanResponse> {
   const connection = getApiConnection()
   const response = await fetch(

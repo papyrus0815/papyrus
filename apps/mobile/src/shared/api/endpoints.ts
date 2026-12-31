@@ -576,7 +576,12 @@ export const aiApi = {
       timeoutMs: 60000,
     }),
 
-  suggestChildEvents: (input: { eventId: string; preferredModel?: string }) =>
+  suggestChildEvents: (input: {
+    eventId: string
+    preferredModel?: string
+    /** 이미 보여 준 제안 — 더 찾을 때 다시 나오지 않게 */
+    excludeTitles?: string[]
+  }) =>
     httpRequest<EventCollectionPlanResponse>(
       '/ai/assist/event-collection-plan',
       {
