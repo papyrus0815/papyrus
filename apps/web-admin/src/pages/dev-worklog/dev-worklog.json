@@ -1,5 +1,54 @@
 [
   {
+    "id": "wl-20261231-002",
+    "date": "2026-12-31",
+    "title": "사건 등록 참여 인물 — 당시 군주·수반을 앞에, 당시 직위 표시, 진영 자동 배정, 검색 Enter 보호",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "초상 줄에 어린아이나 상관없는 나라의 인물이 섞이던 것을 바로잡고, 이름이 같은 인물을 당시 직위로 구별하며, 초상을 누르면 그 나라의 진영에 바로 서게 했습니다.",
+    "details": [
+      "순서: 당시 국가원수·섭정·정부수반 → 다른 직위 → 사진 있는 인물 → 이름. 15세 미만은 당시 직위가 있을 때만 세움",
+      "참여국 밖의 인물은 '같은 시기 다른 나라'로 따로 펴 보기",
+      "초상·카드·검색 결과에 당시 직위 표시(현직 / 전 / 훗날), 시작·끝 월일까지 따짐",
+      "초상·검색·인물 고르기 창으로 새로 넣은 인물은 당시 직위의 나라, 국적 순으로 참여국의 진영을 따라감. 이미 있던 인물의 진영은 건드리지 않음",
+      "검색 결과에 당시 나이를 적고, 그때 활동할 수 없던 인물은 뒤로 보내며 Enter로 바로 들어가지 않게 함"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/event-form/lib/person-lineup-model.ts",
+      "apps/web-admin/src/widgets/event-form/lib/person-lineup-model.spec.ts",
+      "apps/web-admin/src/widgets/event-form/ui/person-lineup.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/core-records-group.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/core-records-group.spec.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
+    "id": "wl-20261230-049",
+    "date": "2026-12-30",
+    "title": "사건 등록 — 참여 인물을 그해의 초상에서 고르고 인물 카드로 등록",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "검색 칸과 이름 칩이던 참여 인물 칸을, 사건 당시의 인물들이 초상으로 서 있고 누르면 인물 카드로 들어오는 화면으로 바꿨습니다.",
+    "details": [
+      "초상 줄: 참여국 인물 → 어른 → 사진 있는 인물 순, 여섯 명까지 보이고 더 보기로 열두 명",
+      "초상과 카드에 사건 당시 나이 표시(생일까지 따지고, 월·일을 모르면 '무렵')",
+      "고른 인물은 제자리에서 진영색 테두리와 체크로 표시, 다시 누르면 제외(적어 둔 글이 있으면 먼저 확인)",
+      "빈 초상 '새 인물 등록'으로 인물 바로 등록, '인물 고르기'는 검색 칸 안으로",
+      "인물을 고를 때 미배정 줄이 생기며 화면이 밀리던 것을 제자리에 고정",
+      "취임·즉위한 인물 칸도 같은 모습"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/event-form/ui/person-lineup.tsx",
+      "apps/web-admin/src/widgets/event-form/lib/person-lineup-model.ts",
+      "apps/web-admin/src/widgets/event-form/lib/side-slot-dot.ts",
+      "apps/web-admin/src/widgets/event-form/ui/core-records-group.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/basic-info-section.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-001",
     "date": "2026-12-31",
     "title": "사건 등록 참여 국가 — 지도 아래 나라 줄에서 이름으로 고르고, 지도는 고른 결과를 보여 주기",

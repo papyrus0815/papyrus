@@ -10,7 +10,7 @@
  */
 import { Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from 'react'
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   FiBriefcase,
   FiClock,
@@ -23,7 +23,7 @@ import {
   FiUsers,
   FiX,
 } from 'react-icons/fi'
-import styled, { keyframes } from 'styled-components'
+import styled from 'styled-components'
 
 import {
   type EventFacetKey,
@@ -93,33 +93,31 @@ import { PopoverMenu, type PopoverMenuEntry } from '@/shared/ui/popover-menu'
 import { PersonPickerModal, type PersonPickerContext } from '@/shared/ui/person-picker'
 import {
   comparePersons,
-  contextScore,
   headlineOffice,
   lifeSpanLabel,
-  lifeSpanOf,
   matchesQuery,
   searchHaystack,
 } from '@/shared/ui/person-picker/person-picker.lib'
 import { SelectModal, type SelectOption } from '@/shared/ui/select-modal/select-modal'
 import { notify } from '@/shared/ui/toast'
+import { confirm } from '@/shared/ui/confirm-dialog'
 import { OrganizationQuickCreateModal } from '@/widgets/organization/organization-quick-create-modal'
 import { PersonGroupCreateModal } from '@/widgets/person/person-group-create-modal/person-group-create-modal'
 
+import {
+  ageLabel,
+  couldTakePart,
+  eventMomentOf,
+  lineupPeople,
+  officeLabel,
+  sideFromNation,
+} from '../lib/person-lineup-model'
+import { SIDE_SLOT_DOT } from '../lib/side-slot-dot'
 import { IdentityMeta, IdentityText, PersonFace } from './participant-identity'
+import { PersonLineup, PersonPortrait } from './person-lineup'
 import * as SF from './sides-field.styles'
 
 /* 새로 더해진 행·칩이 내려앉는 움직임(움직임 줄이기 설정이면 끔) — basic-info-section과 같은 곡선 */
-const rowEnter = keyframes`
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-`
-
 const LazyCompanyRegisterModal = lazy(() =>
   import('@/widgets/company-form').then((m) => ({
     default: m.CompanyRegisterModal,
@@ -686,6 +684,42 @@ export function CoreRecordsGroup({
   const canImportContemporaryLeaders =
     participants.length > 0 && Boolean(startDate?.trim())
 
+  /**
+   * 새로 들어온 인물을 그 나라의 진영에 세운다('정상·수반 불러오기'와 같은 규칙).
+   * 이미 있던 인물은 건드리지 않는다 — 카드에서 손으로 바꾸거나 뺀 진영이 되살아나면 안 된다.
+   */
+  const queryClient = useQueryClient()
+  const sidesForNewPersons = (
+    persons: ReadonlyArray<PickedPerson>,
+    assignment: Record<string, SideSlot>,
+  ): Record<string, SideSlot> => {
+    if (!hasSides) return assignment
+    const known = new Set(drafts.persons.map((person) => person.personId))
+    const records = queryClient.getQueryData<PersonResponseDto[]>(['persons', 'all']) ?? []
+    const moment = eventMomentOf(startDate, personContext?.fromYear)
+    const next = { ...assignment }
+    for (const { personId } of persons) {
+      if (known.has(personId) || next[personId]) continue
+      const record = records.find((person) => person.id === personId)
+      const slot = record && sideFromNation(record, moment, drafts.sides.assignment)
+      if (slot) next[personId] = slot
+    }
+    return next
+  }
+  const changePersons = (persons: PickedPerson[]) => {
+    const current = drafts.sides.personAssignment
+    const keptIds = new Set(persons.map((item) => item.personId))
+    const kept = Object.fromEntries(
+      Object.entries(current ?? {}).filter(([personId]) => keptIds.has(personId)),
+    )
+    const next = sidesForNewPersons(persons, kept)
+    update(
+      current || Object.keys(next).length > 0
+        ? { persons, sides: { ...drafts.sides, personAssignment: next } }
+        : { persons },
+    )
+  }
+
   const importContemporaryLeaders = async () => {
     if (!startDate?.trim() || participants.length === 0 || importingContemporaryLeaders) {
       return
@@ -923,6 +957,7 @@ export function CoreRecordsGroup({
           }}
           addLabel="인물 고르기"
           personContext={personContext}
+          eventStartDate={startDate}
           playClickSound={playClickSound}
         />
       )}
@@ -1715,25 +1750,7 @@ export function CoreRecordsGroup({
           coreRecordKey="persons"
           label="참여 인물"
           people={drafts.persons}
-          onChange={(persons) => {
-            const currentPersonAssign = drafts.sides.personAssignment
-            if (currentPersonAssign) {
-              const keptIds = new Set(persons.map((item) => item.personId))
-              const nextPersonAssign: Record<string, SideSlot> = {}
-              for (const [pid, assignedSlot] of Object.entries(currentPersonAssign)) {
-                if (keptIds.has(pid)) nextPersonAssign[pid] = assignedSlot
-              }
-              update({
-                persons,
-                sides: {
-                  ...drafts.sides,
-                  personAssignment: nextPersonAssign,
-                },
-              })
-            } else {
-              update({ persons })
-            }
-          }}
+          onChange={changePersons}
           onAdd={() => {
             setPickerInitialQuery('')
             setPickerInitialCreateMode(false)
@@ -1747,6 +1764,7 @@ export function CoreRecordsGroup({
           addLabel={drafts.persons.length > 0 ? '인물 더 추가' : '인물 고르기'}
           withRole
           personContext={personContext}
+          eventStartDate={startDate}
           playClickSound={playClickSound}
           onImportContemporaryLeaders={
             canImportContemporaryLeaders
@@ -1955,6 +1973,7 @@ export function CoreRecordsGroup({
         }}
         drafts={drafts}
         update={update}
+        onPersonsChange={changePersons}
         personContext={personContext}
         defaultCountryId={defaultCountryId}
         defaultHistoricalCountryId={defaultHistoricalCountryId}
@@ -4212,6 +4231,7 @@ function PersonListField({
   addLabel,
   withRole = false,
   personContext,
+  eventStartDate,
   playClickSound,
   onImportContemporaryLeaders,
   importingContemporaryLeaders = false,
@@ -4226,6 +4246,8 @@ function PersonListField({
   addLabel: string
   withRole?: boolean
   personContext?: PersonPickerContext
+  /** 사건 시작일 — 인물의 '당시 나이'를 재는 데 쓴다 */
+  eventStartDate?: string | null
   playClickSound?: () => void
   onImportContemporaryLeaders?: () => void
   importingContemporaryLeaders?: boolean
@@ -4236,13 +4258,12 @@ function PersonListField({
   }
 }) {
   const [quickQuery, setQuickQuery] = useState('')
-  const [activeResultIndex, setActiveResultIndex] = useState(0)
+  /** 직접 짚은 검색 결과 — 짚지 않았으면(null) 그때 활동할 수 있던 첫 사람 */
+  const [pointedResultIndex, setActiveResultIndex] = useState<number | null>(null)
   const [isQuickDismissed, setIsQuickDismissed] = useState(false)
   const [focusedPersonRoleId, setFocusedPersonRoleId] = useState<string | null>(
     null,
   )
-  const [isPersonSuggestionsExpanded, setIsPersonSuggestionsExpanded] =
-    useState(false)
   const [draggingPersonId, setDraggingPersonId] = useState<string | null>(null)
   const [dragOverPersonId, setDragOverPersonId] = useState<string | null>(null)
 
@@ -4277,7 +4298,7 @@ function PersonListField({
     queryKey: ['persons', 'all'],
     queryFn: getAllPersons,
     enabled:
-      personContext?.fromYear != null ||
+      Boolean(personContext) ||
       quickQuery.trim().length >= 1 ||
       people.length > 0,
     staleTime: 5 * 60_000,
@@ -4290,25 +4311,22 @@ function PersonListField({
     return map
   }, [personsQuery.data])
 
-  const contextualPersonSuggestions = useMemo<PersonResponseDto[]>(() => {
-    if (!personContext) return []
-    const existingIds = new Set(people.map((item) => item.personId))
-    return (personsQuery.data ?? [])
-      .filter((person) => {
-        if (existingIds.has(person.id)) return false
-        const score = contextScore(person, personContext)
-        if (score <= 0) return false
-        if (personContext.fromYear != null) {
-          const span = lifeSpanOf(person)
-          if ((span.from !== null || span.to !== null) && score < 2) {
-            return false
-          }
-        }
-        return true
-      })
-      .sort(comparePersons('relevance', personContext))
-      .slice(0, 6)
-  }, [personContext, personsQuery.data, people])
+  const moment = useMemo(
+    () => eventMomentOf(eventStartDate, personContext?.fromYear),
+    [eventStartDate, personContext?.fromYear],
+  )
+  const lineup = useMemo(
+    () => lineupPeople(personsQuery.data ?? [], personContext, moment),
+    [personContext, personsQuery.data, moment],
+  )
+  const chosenIds = useMemo(
+    () => new Set(people.map((item) => item.personId)),
+    [people],
+  )
+  const sideColorOf = (personId: string) => {
+    const slot = sideAssignment?.assignedByPersonId[personId]
+    return slot ? SIDE_SLOT_DOT[slot] : null
+  }
 
   const quickPersonMatches = useMemo<PersonResponseDto[]>(() => {
     const needle = quickQuery.trim()
@@ -4321,8 +4339,18 @@ function PersonListField({
           matchesQuery(searchHaystack(person), needle),
       )
       .sort(comparePersons(personContext ? 'relevance' : 'name', personContext))
+      .sort(
+        (left, right) =>
+          Number(couldTakePart(right, moment)) - Number(couldTakePart(left, moment)),
+      )
       .slice(0, 6)
-  }, [quickQuery, personsQuery.data, people, personContext])
+  }, [quickQuery, personsQuery.data, people, personContext, moment])
+  /* 그때 어린아이였거나 없던 사람은 Enter로 바로 들어가지 않는다 — 화살표로 짚거나 눌러야 들어간다 */
+  const firstLikely = quickPersonMatches[0] && couldTakePart(quickPersonMatches[0], moment) ? 0 : -1
+  const activeResultIndex = Math.min(
+    pointedResultIndex ?? firstLikely,
+    quickPersonMatches.length - 1,
+  )
 
   const addQuickPerson = (person: PersonResponseDto) => {
     if (people.some((item) => item.personId === person.id)) return
@@ -4330,7 +4358,26 @@ function PersonListField({
     const displayName = getPersonDisplayName(person)
     onChange([...people, { personId: person.id, name: displayName }])
     setQuickQuery('')
-    setActiveResultIndex(0)
+    setActiveResultIndex(null)
+  }
+
+  /** 초상을 다시 누르면 빠진다 — 적어 둔 글이 있으면 먼저 묻는다 */
+  const toggleLineupPerson = async (person: PersonResponseDto) => {
+    const chosen = people.find((item) => item.personId === person.id)
+    if (!chosen) {
+      addQuickPerson(person)
+      return
+    }
+    if (chosen.role?.trim() || chosen.note?.trim()) {
+      const confirmed = await confirm({
+        title: `${chosen.name}을(를) 뺄까요?`,
+        message: '적어 둔 역할과 행적도 함께 지워집니다.',
+        confirmLabel: '빼기',
+      })
+      if (!confirmed) return
+    }
+    playClickSound?.()
+    onChange(people.filter((item) => item.personId !== person.id))
   }
 
   return (
@@ -4340,12 +4387,203 @@ function PersonListField({
         <RecordOptionalTag>(선택)</RecordOptionalTag>
       </S.FormLabel>
       <S.FormField>
+        <OrgActionRow>
+          <QuickSearchAnchor
+            onBlur={(blurEvent) => {
+              if (
+                !blurEvent.currentTarget.contains(
+                  blurEvent.relatedTarget as Node | null,
+                )
+              ) {
+                setIsQuickDismissed(true)
+              }
+            }}
+          >
+            <SearchLeadIcon aria-hidden>
+              <FiUser size={14} />
+            </SearchLeadIcon>
+            <PersonSearchInput
+              type="search"
+              aria-label={`${label} 빠른 검색`}
+              placeholder="인물 이름 검색 후 Enter로 즉시 추가 (예: 로베스피에르, 당통)"
+              value={quickQuery}
+              onFocus={() => setIsQuickDismissed(false)}
+              onChange={(changeEvent) => {
+                setQuickQuery(changeEvent.target.value)
+                setActiveResultIndex(null)
+                setIsQuickDismissed(false)
+              }}
+              onKeyDown={(keyEvent) => {
+                if (keyEvent.key === 'ArrowDown') {
+                  if (quickPersonMatches.length > 0) {
+                    keyEvent.preventDefault()
+                    setIsQuickDismissed(false)
+                    setActiveResultIndex(
+                      (activeResultIndex + 1) % quickPersonMatches.length,
+                    )
+                  }
+                } else if (keyEvent.key === 'ArrowUp') {
+                  if (quickPersonMatches.length > 0) {
+                    keyEvent.preventDefault()
+                    setIsQuickDismissed(false)
+                    setActiveResultIndex(
+                      activeResultIndex <= 0
+                        ? quickPersonMatches.length - 1
+                        : activeResultIndex - 1,
+                    )
+                  }
+                } else if (keyEvent.key === 'Enter') {
+                  if (quickPersonMatches.length > 0) {
+                    keyEvent.preventDefault()
+                    const target = quickPersonMatches[activeResultIndex]
+                    if (target) addQuickPerson(target)
+                  }
+                } else if (keyEvent.key === 'Escape' && quickQuery) {
+                  keyEvent.preventDefault()
+                  setQuickQuery('')
+                  setActiveResultIndex(null)
+                }
+              }}
+            />
+            {quickQuery.trim() && !isQuickDismissed && (
+              <QuickResultBox
+                role="region"
+                aria-label={`${label} 빠른 검색 결과`}
+              >
+                {quickPersonMatches.length > 0 ? (
+                  quickPersonMatches.map((personMatch, personIdx) => {
+                    const displayName = getPersonDisplayName(personMatch)
+                    const spanLabel = lifeSpanLabel(personMatch)
+                    const age = ageLabel(personMatch, moment)
+                    const likely = couldTakePart(personMatch, moment)
+                    const metaText = [
+                      age ?? (likely ? null : '당시 활동하지 않음'),
+                      spanLabel,
+                      officeLabel(personMatch, moment) ?? headlineOffice(personMatch),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                    return (
+                      <QuickResultButton
+                        key={personMatch.id}
+                        type="button"
+                        $active={personIdx === activeResultIndex}
+                        onMouseEnter={() => {
+                          if (likely) setActiveResultIndex(personIdx)
+                        }}
+                        onClick={() => addQuickPerson(personMatch)}
+                      >
+                        <QuickResultIdentity>
+                          <PersonFace
+                            size={24}
+                            src={personMatch.profileImageUrl ?? null}
+                            name={displayName}
+                          />
+                          <QuickResultName>{displayName}</QuickResultName>
+                        </QuickResultIdentity>
+                        {metaText && (
+                          <QuickResultMeta>{metaText}</QuickResultMeta>
+                        )}
+                      </QuickResultButton>
+                    )
+                  })
+                ) : (
+                  <QuickResultEmpty>
+                    {personsQuery.isFetching
+                      ? '인물 검색 중…'
+                      : `‘${quickQuery.trim()}’에 맞는 인물이 없습니다.`}
+                  </QuickResultEmpty>
+                )}
+                {quickPersonMatches.length > 0 && firstLikely < 0 && (
+                  <QuickResultEmpty>
+                    모두 그때 활동하기 어려웠던 사람입니다. Enter로는 들어가지 않으니 맞다면 눌러서 고르세요.
+                  </QuickResultEmpty>
+                )}
+                {onQuickCreate && (
+                  <QuickResultCreateButton
+                    type="button"
+                    onClick={() => {
+                      const trimmed = quickQuery.trim()
+                      playClickSound?.()
+                      setQuickQuery('')
+                      onQuickCreate(trimmed)
+                    }}
+                  >
+                    + &lsquo;{quickQuery.trim()}&rsquo; 새 인물로 빠른 등록
+                  </QuickResultCreateButton>
+                )}
+                <QuickResultCreateButton
+                  type="button"
+                  onClick={() => {
+                    playClickSound?.()
+                    setQuickQuery('')
+                    onAdd()
+                  }}
+                >
+                  🔍 전체 인물 검색 · 새 인물 등록 창 열기
+                </QuickResultCreateButton>
+              </QuickResultBox>
+            )}
+            <SearchInsideButton type="button" onClick={onAdd}>
+              <FiUsers size={13} aria-hidden />
+              {addLabel}
+            </SearchInsideButton>
+          </QuickSearchAnchor>
+        </OrgActionRow>
+        <LineupHead>
+          <strong>
+            {personContext?.fromYear != null
+              ? `${personContext.fromYear <= 0 ? `기원전 ${1 - personContext.fromYear}` : personContext.fromYear}년의 인물들`
+              : personContext?.countryIds?.length
+                ? '참여국 인물들'
+                : '인물들'}
+          </strong>
+          {!personContext && (
+            <span>기간이나 참여국을 적으면 그때의 인물들이 여기 섭니다</span>
+          )}
+          {onImportContemporaryLeaders && (
+            <LineupAction
+              type="button"
+              disabled={importingContemporaryLeaders}
+              title="참여국들의 시작일 당시 재임·재위 중인 국가원수·정부수반·군주를 한 번에 불러옵니다"
+              onClick={onImportContemporaryLeaders}
+            >
+              <FiUsers size={13} aria-hidden />
+              {importingContemporaryLeaders
+                ? '정상·수반 불러오는 중…'
+                : '참여국 당시 정상·수반 불러오기'}
+            </LineupAction>
+          )}
+        </LineupHead>
+        <PersonLineup
+          label={label}
+          people={lineup.main}
+          others={lineup.others}
+          moment={moment}
+          chosenIds={chosenIds}
+          colorOf={sideColorOf}
+          onToggle={(person) => void toggleLineupPerson(person)}
+          onCreate={
+            onQuickCreate
+              ? () => {
+                  playClickSound?.()
+                  onQuickCreate('')
+                }
+              : undefined
+          }
+          playClickSound={playClickSound}
+        />
         {people.length > 0 && (
-          <RowList>
+          <>
+          <LineupHead>
+            <strong>
+              고른 인물 {people.length}
+            </strong>
+          </LineupHead>
+          <CastGrid>
             {people.map((person) => (
-              <Row
+              <CastCard
                 key={person.personId}
-                $role={person.role}
                 $dragOver={dragOverPersonId === person.personId}
                 draggable={people.length > 1}
                 onDragStart={(dragEvent) => {
@@ -4381,8 +4619,8 @@ function PersonListField({
                   setDragOverPersonId(null)
                 }}
               >
-                <PersonRowHeader>
-                  <RowNameWrap>
+                <CastHead>
+                  <CastIdentity>
                     {people.length > 1 && (
                       <PersonDragHandle
                         aria-hidden
@@ -4394,25 +4632,34 @@ function PersonListField({
                     {(() => {
                       const record = personById.get(person.personId)
                       const lifespan = record ? personLifespanLabel(record) : ''
+                      const office = record ? officeLabel(record, moment) : null
                       const countryName = record?.country?.name ?? ''
+                      const age = record ? ageLabel(record, moment) : null
                       const flag =
                         (record?.country as { flagEmoji?: string | null } | null | undefined)
                           ?.flagEmoji ?? ''
                       return (
                         <>
-                          <PersonFace
-                            src={record?.profileImageUrl ?? null}
-                            name={person.name}
-                          />
+                          <CastPortrait
+                            style={
+                              { '--side': sideColorOf(person.personId) ?? undefined } as React.CSSProperties
+                            }
+                          >
+                            <PersonPortrait
+                              src={record?.profileImageUrl ?? null}
+                              name={person.name}
+                            />
+                          </CastPortrait>
                           <IdentityText>
                             <RowName>{person.name}</RowName>
-                            {(lifespan || countryName) && (
+                            {(lifespan || office || countryName || age) && (
                               <IdentityMeta>
                                 {lifespan && <span>{lifespan}</span>}
-                                {countryName && (
+                                {age && <span>{age}</span>}
+                                {(office || countryName) && (
                                   <span>
                                     {flag ? `${flag} ` : ''}
-                                    {countryName}
+                                    {office ?? countryName}
                                   </span>
                                 )}
                               </IdentityMeta>
@@ -4421,8 +4668,8 @@ function PersonListField({
                         </>
                       )
                     })()}
-                  </RowNameWrap>
-                  <PersonRowActions>
+                  </CastIdentity>
+                  <CastActions>
                     {sideAssignment && (
                       <InlineSideGroup
                         role="group"
@@ -4467,8 +4714,8 @@ function PersonListField({
                     >
                       <FiX size={14} />
                     </KitRemoveButton>
-                  </PersonRowActions>
-                </PersonRowHeader>
+                  </CastActions>
+                </CastHead>
                 {withRole && (
                   <RowRoleWrap
                     onBlur={(blurEvent) => {
@@ -4483,7 +4730,7 @@ function PersonListField({
                       }
                     }}
                   >
-                    <RowRoleTextarea
+                    <CastTextarea
                       aria-label={`${person.name}이(가) 한 일`}
                       placeholder="사건에서의 구체적 역할 (예: 프랑크 원정군 총지휘 · 다뉴브 친정)"
                       maxLength={100}
@@ -4574,7 +4821,7 @@ function PersonListField({
                         )}
                       </PersonRolePresetBar>
                     )}
-                    <RowRoleTextarea
+                    <CastTextarea
                       aria-label={`${person.name} 주요 행적`}
                       placeholder="주요 행적 · 구체적 경위 서술 (선택 · 사건 상세 및 인물 연보에 함께 표시)"
                       rows={Math.min(
@@ -4598,219 +4845,10 @@ function PersonListField({
                     />
                   </RowRoleWrap>
                 )}
-              </Row>
+              </CastCard>
             ))}
-          </RowList>
-        )}
-        <OrgActionRow>
-          <QuickSearchAnchor
-            onBlur={(blurEvent) => {
-              if (
-                !blurEvent.currentTarget.contains(
-                  blurEvent.relatedTarget as Node | null,
-                )
-              ) {
-                setIsQuickDismissed(true)
-              }
-            }}
-          >
-            <SearchLeadIcon aria-hidden>
-              <FiUser size={14} />
-            </SearchLeadIcon>
-            <IconQuickSearchInput
-              type="search"
-              aria-label={`${label} 빠른 검색`}
-              placeholder="인물 이름 검색 후 Enter로 즉시 추가 (예: 로베스피에르, 당통)"
-              value={quickQuery}
-              onFocus={() => setIsQuickDismissed(false)}
-              onChange={(changeEvent) => {
-                setQuickQuery(changeEvent.target.value)
-                setActiveResultIndex(0)
-                setIsQuickDismissed(false)
-              }}
-              onKeyDown={(keyEvent) => {
-                if (keyEvent.key === 'ArrowDown') {
-                  if (quickPersonMatches.length > 0) {
-                    keyEvent.preventDefault()
-                    setIsQuickDismissed(false)
-                    setActiveResultIndex(
-                      (prev) => (prev + 1) % quickPersonMatches.length,
-                    )
-                  }
-                } else if (keyEvent.key === 'ArrowUp') {
-                  if (quickPersonMatches.length > 0) {
-                    keyEvent.preventDefault()
-                    setIsQuickDismissed(false)
-                    setActiveResultIndex(
-                      (prev) =>
-                        (prev - 1 + quickPersonMatches.length) %
-                        quickPersonMatches.length,
-                    )
-                  }
-                } else if (keyEvent.key === 'Enter') {
-                  if (quickPersonMatches.length > 0) {
-                    keyEvent.preventDefault()
-                    const target =
-                      quickPersonMatches[
-                        Math.min(
-                          activeResultIndex,
-                          quickPersonMatches.length - 1,
-                        )
-                      ] ?? quickPersonMatches[0]
-                    addQuickPerson(target)
-                  }
-                } else if (keyEvent.key === 'Escape' && quickQuery) {
-                  keyEvent.preventDefault()
-                  setQuickQuery('')
-                  setActiveResultIndex(0)
-                }
-              }}
-            />
-            {quickQuery.trim() && !isQuickDismissed && (
-              <QuickResultBox
-                role="region"
-                aria-label={`${label} 빠른 검색 결과`}
-              >
-                {quickPersonMatches.length > 0 ? (
-                  quickPersonMatches.map((personMatch, personIdx) => {
-                    const displayName = getPersonDisplayName(personMatch)
-                    const spanLabel = lifeSpanLabel(personMatch)
-                    const officeLabel = headlineOffice(personMatch)
-                    const metaText = [spanLabel, officeLabel]
-                      .filter(Boolean)
-                      .join(' · ')
-                    return (
-                      <QuickResultButton
-                        key={personMatch.id}
-                        type="button"
-                        $active={personIdx === activeResultIndex}
-                        onMouseEnter={() => setActiveResultIndex(personIdx)}
-                        onClick={() => addQuickPerson(personMatch)}
-                      >
-                        <QuickResultIdentity>
-                          <PersonFace
-                            size={24}
-                            src={personMatch.profileImageUrl ?? null}
-                            name={displayName}
-                          />
-                          <QuickResultName>{displayName}</QuickResultName>
-                        </QuickResultIdentity>
-                        {metaText && (
-                          <QuickResultMeta>{metaText}</QuickResultMeta>
-                        )}
-                      </QuickResultButton>
-                    )
-                  })
-                ) : (
-                  <QuickResultEmpty>
-                    {personsQuery.isFetching
-                      ? '인물 검색 중…'
-                      : `‘${quickQuery.trim()}’에 맞는 인물이 없습니다.`}
-                  </QuickResultEmpty>
-                )}
-                {onQuickCreate && (
-                  <QuickResultCreateButton
-                    type="button"
-                    onClick={() => {
-                      const trimmed = quickQuery.trim()
-                      playClickSound?.()
-                      setQuickQuery('')
-                      onQuickCreate(trimmed)
-                    }}
-                  >
-                    + &lsquo;{quickQuery.trim()}&rsquo; 새 인물로 빠른 등록
-                  </QuickResultCreateButton>
-                )}
-                <QuickResultCreateButton
-                  type="button"
-                  onClick={() => {
-                    playClickSound?.()
-                    setQuickQuery('')
-                    onAdd()
-                  }}
-                >
-                  🔍 전체 인물 검색 · 새 인물 등록 창 열기
-                </QuickResultCreateButton>
-              </QuickResultBox>
-            )}
-          </QuickSearchAnchor>
-          <GhostAddButton type="button" onClick={onAdd}>
-            <FiPlus size={15} />
-            {addLabel}
-          </GhostAddButton>
-          {onQuickCreate && (
-            <GhostIconButton
-              type="button"
-              aria-label={`${label} 새 인물 등록`}
-              title="새 인물 등록 — 검색 목록 맨 아래 '새 인물로 빠른 등록'과 같다"
-              onClick={() => {
-                playClickSound?.()
-                onQuickCreate('')
-              }}
-            >
-              <FiUserPlus size={16} />
-            </GhostIconButton>
-          )}
-          {onImportContemporaryLeaders && (
-            <KitAddButton
-              type="button"
-              disabled={importingContemporaryLeaders}
-              title="참여국들의 시작일 당시 재임·재위 중인 국가원수·정부수반·군주를 한 번에 불러옵니다"
-              onClick={onImportContemporaryLeaders}
-            >
-              <FiUsers size={14} aria-hidden />
-              {importingContemporaryLeaders
-                ? '정상·수반 불러오는 중…'
-                : '참여국 당시 정상·수반 불러오기'}
-            </KitAddButton>
-          )}
-        </OrgActionRow>
-        {contextualPersonSuggestions.length > 0 && (
-          <PersonSuggestionBar
-            role="group"
-            aria-label={`${label} 추천`}
-          >
-            {/* 참여국이 없으면 연도만 맞춘 목록(30년 전쟁에 도쿠가와 쇼군) — 기준을 이름에 적는다 */}
-            <OrgRoleLabel>
-              {personContext?.countryIds?.length ? '참여국 인물' : '같은 시기 인물'}
-            </OrgRoleLabel>
-            {(isPersonSuggestionsExpanded
-              ? contextualPersonSuggestions
-              : contextualPersonSuggestions.slice(0, 3)
-            ).map((person) => {
-              const displayName = getPersonDisplayName(person)
-              return (
-                <PersonFaceChip
-                  key={person.id}
-                  type="button"
-                  aria-label={`추천 인물 ${displayName} 추가`}
-                  onClick={() => addQuickPerson(person)}
-                >
-                  <PersonFace size={24} src={person.profileImageUrl ?? null} name={displayName} />
-                  {displayName}
-                  <FiPlus size={12} aria-hidden />
-                </PersonFaceChip>
-              )
-            })}
-            {contextualPersonSuggestions.length > 3 && (
-              <SuggestionMoreChip
-                type="button"
-                aria-label={
-                  isPersonSuggestionsExpanded
-                    ? '추천 인물 접기'
-                    : `추천 인물 ${contextualPersonSuggestions.length - 3}건 더 보기`
-                }
-                onClick={() => {
-                  playClickSound?.()
-                  setIsPersonSuggestionsExpanded((previous) => !previous)
-                }}
-              >
-                {isPersonSuggestionsExpanded
-                  ? '접기'
-                  : `+${contextualPersonSuggestions.length - 3} 더 보기`}
-              </SuggestionMoreChip>
-            )}
-          </PersonSuggestionBar>
+          </CastGrid>
+          </>
         )}
       </S.FormField>
     </S.FormRow>
@@ -4837,6 +4875,7 @@ function RecordPickers({
   onClose,
   drafts,
   update,
+  onPersonsChange,
   personContext,
   defaultCountryId,
   defaultHistoricalCountryId,
@@ -4848,6 +4887,7 @@ function RecordPickers({
   onClose: () => void
   drafts: RegisterFacetDrafts
   update: (patch: Partial<RegisterFacetDrafts>) => void
+  onPersonsChange: (persons: PickedPerson[]) => void
   personContext?: PersonPickerContext
   defaultCountryId?: string
   defaultHistoricalCountryId?: string
@@ -4961,7 +5001,8 @@ function RecordPickers({
         excludeReason="이미 고른 인물은 목록에서 뺐습니다."
         onSelect={(personId, name) => {
           const next = [...list, { personId, name }]
-          update(kind === 'persons' ? { persons: next } : { power: next })
+          if (kind === 'persons') onPersonsChange(next)
+          else update({ power: next })
         }}
         onClose={close}
       />
@@ -5148,35 +5189,125 @@ const OrgRoleChipBtn = styled.button<{ $active: boolean }>`
   }
 `
 
-const Row = styled.div<{ $role?: string; $dragOver?: boolean }>`
-  @media (prefers-reduced-motion: no-preference) {
-    animation: ${rowEnter} 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  }
+/** 초상 줄·고른 인물 위의 작은 제목 줄 */
+const LineupHead = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  padding: 10px 2px;
-  border-radius: 0;
-  border: none;
-  border-bottom: 1px solid
-    ${({ $dragOver, theme }) =>
-      $dragOver ? theme.colors.primary : S.getC(theme).border.light};
-  background: ${({ $dragOver, theme }) =>
-    $dragOver ? `${theme.colors.primary}0d` : 'transparent'};
-  box-shadow: none;
-  transition: border-color 0.14s ease, background 0.14s ease;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-height: 28px;
+  margin-top: 6px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-size: 12px;
 
-  &:last-child {
-    border-bottom: none;
+  strong {
+    color: ${({ theme }) => theme.colors.text.primary};
+    font-size: 13px;
+    font-weight: 700;
   }
 `
 
-const RowNameWrap = styled.div`
+const LineupAction = styled.button`
   display: inline-flex;
   align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)'};
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+`
+
+const CastGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  align-items: start;
+  gap: 12px;
+`
+
+/** 고른 인물 한 사람의 카드 — 초상·이름·당시 나이 아래 그가 한 일 */
+const CastCard = styled.div<{ $dragOver?: boolean }>`
+  display: flex;
+  flex-direction: column;
   gap: 10px;
   min-width: 0;
+  padding: 12px;
+  border: 1px solid
+    ${({ $dragOver, theme }) =>
+      $dragOver ? theme.colors.primary : S.getC(theme).border.light};
+  border-radius: 14px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#ffffff'};
+`
+
+const CastHead = styled.div`
+  position: relative;
+  min-width: 0;
+`
+
+const CastIdentity = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  min-height: 84px;
+  padding-right: 52px;
+
+  /* 이름·신원이 여러 줄이어도 아래 진영 단추와 겹치지 않게 */
+  > :last-child {
+    padding-bottom: 38px;
+  }
+
+  /* 순서 손잡이는 빼기 단추 왼쪽 — 초상 앞에 서면 이름 줄이 밀린다 */
+  > span[title] {
+    position: absolute;
+    top: 8px;
+    right: 34px;
+  }
+`
+
+const CastPortrait = styled.span`
+  position: relative;
+  flex: none;
+  width: 70px;
+  height: 80px;
+  margin: 2px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 2px var(--side, ${({ theme }) => S.getC(theme).border.light});
+`
+
+/** 진영 고르기는 이름 아래, 빼기는 카드 오른쪽 위 */
+const CastActions = styled.div`
+  position: absolute;
+  inset: 0 0 0 86px;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+  > button:last-child {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
 `
 
 const PersonDragHandle = styled.span`
@@ -5308,6 +5439,12 @@ const RowRoleTextarea = styled.textarea`
   }
 `
 
+/** 카드 안 글 칸 — 안내 글이 잘리지 않게 글 길이만큼 자란다 */
+const CastTextarea = styled(RowRoleTextarea)`
+  field-sizing: content;
+  border-radius: 10px;
+`
+
 const PersonRolePresetChip = styled.button<{ $active?: boolean }>`
   height: 25px;
   padding: 0 9px;
@@ -5332,20 +5469,6 @@ const PersonRolePresetChip = styled.button<{ $active?: boolean }>`
   &:hover {
     border-color: ${({ theme }) => theme.colors.primary};
     color: ${({ theme }) => S.activeInk(theme)};
-  }
-`
-
-/** 추천 인물 — 얼굴로 알아보고 누르면 바로 들어간다 */
-const PersonFaceChip = styled(PersonRolePresetChip)`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 10px 0 4px;
-  font-size: 12px;
-
-  > svg {
-    opacity: 0.6;
   }
 `
 
@@ -6102,6 +6225,36 @@ const IconQuickSearchInput = styled(QuickSearchInput)`
   padding-left: 35px;
 `
 
+const PersonSearchInput = styled(IconQuickSearchInput)`
+  padding-right: 132px;
+`
+
+/** 검색 칸 안의 '인물 고르기' — 참여 국가 단계의 '전체 목록'과 같은 자리 */
+const SearchInsideButton = styled.button`
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 7px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)'};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
 const GhostAddButton = styled(KitAddButton)`
   && {
     height: 40px;
@@ -6130,33 +6283,3 @@ const GhostAddButton = styled(KitAddButton)`
   }
 `
 
-const GhostIconButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: ${({ theme }) => theme.colors.text.secondary};
-  cursor: pointer;
-  transition:
-    background 0.14s ease,
-    color 0.14s ease,
-    transform 0.1s ease;
-
-  &:hover {
-    background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.05)')};
-    color: ${({ theme }) => S.activeInk(theme)};
-  }
-  &:active {
-    transform: scale(0.94);
-  }
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
-    outline-offset: 1px;
-  }
-`
