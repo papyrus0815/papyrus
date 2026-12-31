@@ -19,16 +19,24 @@ export function PapyrusMark({
   open,
   face,
   blink,
+  look,
   mood = 'happy',
+  line,
 }: {
   size: number
   open?: Animated.Value
   face?: Animated.Value
   /** 눈을 뜬 정도 1 → 감음 0.1 */
   blink?: Animated.Value
+  /** 눈길 — x·y 모두 -1(왼쪽·위) ~ 1(오른쪽·아래) */
+  look?: Animated.ValueXY
   mood?: MarkMood
+  /** 색을 걷고 이 색의 선으로만 그린다 — 흰 바탕용 */
+  line?: { ink: string; cheek: string }
 }) {
   const unit = size / ART
+  const ink = line?.ink ?? BrandMark.ink
+  const outline = line ? { borderWidth: 22 * unit, borderColor: line.ink } : null
   const box = (left: number, top: number, width: number, height: number) => ({
     position: 'absolute' as const,
     left: left * unit,
@@ -59,8 +67,12 @@ export function PapyrusMark({
         box(left, 457, 62, 62),
         {
           borderRadius: 31 * unit,
-          backgroundColor: BrandMark.ink,
-          transform: [{ scaleY: blink ?? (mood === 'bye' ? 0.2 : 1) }],
+          backgroundColor: ink,
+          transform: [
+            { translateX: look ? Animated.multiply(look.x, 20 * unit) : 0 },
+            { translateY: look ? Animated.multiply(look.y, 14 * unit) : 0 },
+            { scaleY: blink ?? (mood === 'bye' ? 0.2 : 1) },
+          ],
         },
       ]}
     />
@@ -69,7 +81,7 @@ export function PapyrusMark({
     <View
       style={[
         box(left, 532, 60, 60),
-        { borderRadius: 30 * unit, backgroundColor: BrandMark.cheek },
+        { borderRadius: 30 * unit, backgroundColor: line?.cheek ?? BrandMark.cheek },
       ]}
     />
   )
@@ -80,6 +92,7 @@ export function PapyrusMark({
         {
           borderRadius: 62 * unit,
           backgroundColor: BrandMark.roll,
+          ...outline,
           transform: [{ translateY: spread(direction) }],
         },
       ]}
@@ -92,7 +105,7 @@ export function PapyrusMark({
       <View
         style={[
           box(484, 562, 56, 62),
-          { borderRadius: 28 * unit, backgroundColor: BrandMark.ink },
+          { borderRadius: 28 * unit, backgroundColor: ink },
         ]}
       />
     ) : (
@@ -105,7 +118,7 @@ export function PapyrusMark({
             marginTop: isFrown ? 0 : -62 * unit,
             borderRadius: 62 * unit,
             borderWidth: 24 * unit,
-            borderColor: BrandMark.ink,
+            borderColor: ink,
           }}
         />
       </View>
@@ -121,7 +134,8 @@ export function PapyrusMark({
         style={[
           box(292, ART / 2 - ROLL_OPEN, 440, ROLL_OPEN * 2),
           {
-            backgroundColor: BrandMark.sheet,
+            backgroundColor: line ? BrandMark.roll : BrandMark.sheet,
+            ...outline,
             transform: [{ scaleY: sheetScale }],
           },
         ]}

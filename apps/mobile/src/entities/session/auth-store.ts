@@ -13,6 +13,7 @@ import {
   removeAccessToken,
   saveAccessToken,
   saveApiHostOverride,
+  saveLastVisitor,
 } from '@/src/shared/lib/storage'
 
 export type AuthStatus = 'booting' | 'authenticated' | 'guest'
@@ -86,6 +87,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch {
       // ignore me fetch failure right after login
     }
+    await saveLastVisitor({
+      account: account.trim(),
+      name: me?.displayName || account.trim(),
+    })
 
     set({
       status: 'authenticated',

@@ -10,6 +10,7 @@ import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
 import { useAuthStore } from '@/src/entities/session/auth-store'
 import { nav } from '@/src/shared/lib/nav'
 import { ThemeProvider, useTheme } from '@/src/shared/theme/theme-provider'
+import { LightPalette } from '@/src/shared/theme/tokens'
 import { DialogHost } from '@/src/shared/ui/dialog'
 import { AppUpdateModal } from '@/src/widgets/app-update/app-update-modal'
 import { LaunchSplash } from '@/src/widgets/launch-splash/launch-splash'
@@ -57,10 +58,13 @@ function NavigationShell() {
   }, [status, segments])
 
   const isBooting = status === 'booting'
+  // 시작 화면은 늘 로고색, 로그인은 늘 흰 바탕이다
+  const needsLightBar =
+    splashing || (scheme === 'dark' && segments[0] !== 'login')
 
   return (
     <View style={[styles.flex, { backgroundColor: colors.bg.canvas }]}>
-      <StatusBar style={splashing || scheme === 'dark' ? 'light' : 'dark'} />
+      <StatusBar style={needsLightBar ? 'light' : 'dark'} />
       {isBooting ? null : <AppScreens splashing={splashing} />}
       {splashing ? <LaunchSplash ready={!isBooting} onDone={endSplash} /> : null}
     </View>
@@ -78,7 +82,13 @@ function AppScreens({ splashing }: { splashing: boolean }) {
           animation: 'slide_from_right',
         }}
       >
-        <Stack.Screen name="login" options={{ animation: 'fade' }} />
+        <Stack.Screen
+          name="login"
+          options={{
+            animation: 'fade',
+            contentStyle: { backgroundColor: LightPalette.bg.elevated },
+          }}
+        />
         <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
         <Stack.Screen name="event/[id]" />
         <Stack.Screen name="person/[id]" />

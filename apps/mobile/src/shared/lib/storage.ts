@@ -61,6 +61,20 @@ export async function saveApiHostOverride(url: string | null): Promise<void> {
   }
 }
 
+const LAST_VISITOR_KEY = 'papyrus.auth.last_visitor'
+
+/** 마지막으로 들어온 사람 — 다시 로그인할 때 아이디를 채우고 이름을 부른다. 비밀번호는 남기지 않는다 */
+export interface LastVisitor {
+  account: string
+  name: string
+}
+
+export const readLastVisitor = () =>
+  readJson<LastVisitor | null>(LAST_VISITOR_KEY, null)
+
+export const saveLastVisitor = (visitor: LastVisitor | null) =>
+  writeJson(LAST_VISITOR_KEY, visitor)
+
 export async function readJson<T>(key: string, fallback: T): Promise<T> {
   try {
     const raw = await AsyncStorage.getItem(key)

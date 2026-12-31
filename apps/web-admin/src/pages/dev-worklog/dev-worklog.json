@@ -1,5 +1,29 @@
 [
   {
+    "id": "wl-20261231-042",
+    "date": "2026-12-31",
+    "title": "모바일 앱 — 로그인을 흰 바탕에 두루마리 하나로",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "로그인을 색 없이 흰 바탕과 검정·회색만으로 비우고, 선으로 그린 큰 두루마리가 적는 글자를 따라 보게 했다. 웹 로그인은 요청에 따라 이전 디자인으로 되돌렸다.",
+    "details": [
+      "두루마리가 적는 글자를 눈으로 따라가고, 비밀번호는 눈을 감고, 틀리면 시무룩해진다",
+      "글쇠판이 올라오면 두루마리를 줄여 단추까지 한 화면에 보임",
+      "마지막으로 들어온 아이디를 채우고 이름을 부름(비밀번호는 저장하지 않음, X를 누르면 잊음)",
+      "틀렸을 때 커서가 비밀번호 칸에 남음",
+      "웹 로그인(wl-20261231-041) 되돌림 — 계정 전환 시 캐시 비우기만 유지"
+    ],
+    "files": [
+      "apps/mobile/app/login.tsx",
+      "apps/mobile/app/_layout.tsx",
+      "apps/mobile/src/shared/ui/papyrus-mark.tsx",
+      "apps/mobile/src/shared/lib/storage.ts",
+      "apps/mobile/src/entities/session/auth-store.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-040",
     "date": "2026-12-31",
     "title": "모바일 앱 — 홈을 한 흐름으로, 메뉴·빈 화면을 쉬운 말로",
