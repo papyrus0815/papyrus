@@ -1,12 +1,35 @@
 import React from 'react'
-import { Platform, StyleSheet } from 'react-native'
+import { Platform, StyleSheet, View } from 'react-native'
 import { Tabs } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { haptics } from '@/src/shared/lib/haptics'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 
+function TabPillIcon({
+  name,
+  color,
+  focused,
+  activeBg,
+}: {
+  name: keyof typeof Ionicons.glyphMap
+  color: string
+  focused: boolean
+  activeBg: string
+}) {
+  return (
+    <View
+      style={[
+        styles.iconPill,
+        focused && { backgroundColor: activeBg },
+      ]}
+    >
+      <Ionicons name={name} size={19} color={color} />
+    </View>
+  )
+}
+
 export default function TabsLayout() {
-  const { colors, scheme } = useTheme()
+  const { colors } = useTheme()
 
   return (
     <Tabs
@@ -20,17 +43,17 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.brand.primary,
         tabBarInactiveTintColor: colors.text.muted,
         tabBarStyle: {
-          // web-admin NavRail 표면(#0b0b0b) 및 라이트 헤더(#ffffff) 정합
-          backgroundColor: scheme === 'dark' ? colors.bg.rail : colors.bg.canvas,
+          backgroundColor: colors.bg.elevated,
           borderTopColor: colors.border.default,
           borderTopWidth: StyleSheet.hairlineWidth,
-          height: Platform.OS === 'ios' ? 82 : 62,
+          height: Platform.OS === 'ios' ? 84 : 64,
           paddingTop: 6,
           paddingBottom: Platform.OS === 'ios' ? 24 : 8,
         },
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
+          marginTop: 1,
         },
       }}
     >
@@ -39,10 +62,11 @@ export default function TabsLayout() {
         options={{
           title: '홈',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons
+            <TabPillIcon
               name={focused ? 'home' : 'home-outline'}
-              size={20}
               color={color}
+              focused={focused}
+              activeBg={colors.brand.primarySoft}
             />
           ),
         }}
@@ -52,10 +76,11 @@ export default function TabsLayout() {
         options={{
           title: '사건',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={focused ? 'layers' : 'layers-outline'}
-              size={20}
+            <TabPillIcon
+              name={focused ? 'book' : 'book-outline'}
               color={color}
+              focused={focused}
+              activeBg={colors.brand.primarySoft}
             />
           ),
         }}
@@ -65,10 +90,11 @@ export default function TabsLayout() {
         options={{
           title: '인물',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons
+            <TabPillIcon
               name={focused ? 'people' : 'people-outline'}
-              size={21}
               color={color}
+              focused={focused}
+              activeBg={colors.brand.primarySoft}
             />
           ),
         }}
@@ -78,10 +104,11 @@ export default function TabsLayout() {
         options={{
           title: '국가',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={focused ? 'map' : 'map-outline'}
-              size={20}
+            <TabPillIcon
+              name={focused ? 'globe' : 'globe-outline'}
               color={color}
+              focused={focused}
+              activeBg={colors.brand.primarySoft}
             />
           ),
         }}
@@ -89,12 +116,13 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: '계정',
+          title: '내 서재',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons
+            <TabPillIcon
               name={focused ? 'person-circle' : 'person-circle-outline'}
-              size={22}
               color={color}
+              focused={focused}
+              activeBg={colors.brand.primarySoft}
             />
           ),
         }}
@@ -102,3 +130,13 @@ export default function TabsLayout() {
     </Tabs>
   )
 }
+
+const styles = StyleSheet.create({
+  iconPill: {
+    width: 42,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+})

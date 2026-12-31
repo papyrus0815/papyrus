@@ -3,6 +3,7 @@ import { accountApi, authApi } from '@/src/shared/api/endpoints'
 import {
   getApiBaseUrl,
   hydrateHttpConfig,
+  normalizeApiHostUrl,
   onHttpUnauthorized,
   setHttpHostOverride,
   setHttpToken,
@@ -121,7 +122,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   updateApiHost: async (url: string | null) => {
-    const normalized = url?.trim() ? url.trim().replace(/\/$/, '') : null
+    const normalized = normalizeApiHostUrl(url)
     setHttpHostOverride(normalized)
     await saveApiHostOverride(normalized)
     set({

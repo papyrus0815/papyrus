@@ -1,5 +1,137 @@
 [
   {
+    "id": "wl-20261231-021",
+    "date": "2026-12-31",
+    "title": "모바일 사건 AI 등록 미등록 후보(인물·국가·부대) 일괄 생성·진영 반영 및 앱 전반 기능·안정성 고도화",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "모바일 사건 AI 등록 시 누락되던 미등록 인물·역사국가·군부대 후보 원클릭 일괄 생성과 인물 상세 행적·대립 진영·인과 사건·조약 자동 연결을 구현하고, 리치 텍스트 인라인 엔티티 링크 보존/클릭, 토큰 무중단 갱신, 양방향 연결 그래프, 다세대 가계도·선후대 재위, 알림 센터, 내 프로필 편집 등 앱 전반의 핵심 기능을 개선했습니다.",
+    "details": [
+      "사건 AI 등록 고도화(event/form.tsx, batch-create-candidates.ts): scope='full' 및 60초 타임아웃 적용, 인물 행적(note)·원어명·좌표·대립 진영(A~D 및 승패)·투입 부대·인과 사건·조약 자동 반영, 미등록 역사국가·인물·군부대 원클릭 병렬 AI 생성·연결 및 저장 전 증발 방지 가드 추가",
+      "데이터 무결성·인증 안정성(http.ts, text.ts, rich-content.tsx, person/form.tsx): 401 수신 시 POST /auth/refresh 기반 자동 토큰 재발급·재시도, 수정 화면에서 미변경 리치 텍스트 원본 HTML(인라인 엔티티 멘션 링크 포함) 보존 및 읽기 화면 인라인 엔티티 링크 탭 이동 지원",
+      "양방향 연결 그래프·인물 심화(entity-connections-card.tsx, native-family-tree.tsx, person/[id].tsx, dynasty/[id].tsx): GET /entity-graph/:kind/:id/connections 기반 연결 그래프를 사건·인물·국가·역사국가·왕조 상세에 연동, 다세대 가계도(방계 토글)·선후대 통치 승계(reign-adjacency)·공유하기·왕조 북마크 추가",
+      "홈 알림 센터·내 프로필 편집·AI 코파일럿 개선(index.tsx, profile.tsx, ai-copilot.tsx, bookmarks.tsx): 홈 상단 알림 센터(GET /notifications) 및 세기별 인물 집계 버그 수정, 닉네임·대표 인물 아바타·비밀번호 변경 연동, AI 코파일럿 멀티턴 기록 유지 및 6종 전체 모델 개방"
+    ],
+    "files": [
+      "apps/mobile/src/shared/api/http.ts",
+      "apps/mobile/src/shared/api/types.ts",
+      "apps/mobile/src/shared/api/endpoints.ts",
+      "apps/mobile/src/shared/lib/text.ts",
+      "apps/mobile/src/shared/ui/rich-content.tsx",
+      "apps/mobile/src/features/event-ai/batch-create-candidates.ts",
+      "apps/mobile/src/widgets/entity-graph/entity-connections-card.tsx",
+      "apps/mobile/src/widgets/family-tree/native-family-tree.tsx",
+      "apps/mobile/app/event/form.tsx",
+      "apps/mobile/app/event/[id].tsx",
+      "apps/mobile/app/person/form.tsx",
+      "apps/mobile/app/person/[id].tsx",
+      "apps/mobile/app/country/[id].tsx",
+      "apps/mobile/app/historical-country/[id].tsx",
+      "apps/mobile/app/dynasty/[id].tsx",
+      "apps/mobile/app/(tabs)/index.tsx",
+      "apps/mobile/app/(tabs)/profile.tsx",
+      "apps/mobile/app/ai-copilot.tsx",
+      "apps/mobile/app/bookmarks.tsx"
+    ],
+    "commit": null,
+    "author": "Antigravity"
+  },
+  {
+    "id": "wl-20261231-020",
+    "date": "2026-12-31",
+    "title": "모바일 앱 장식 이모지 전면 제거·미니멀 UI 리디자인 및 인물·국가·통합검색 기능 확장",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "모바일 앱 전반의 과도한 장식용 이모지를 전면 제거하고 벡터 아이콘(Ionicons)·컬러 도트·정돈된 타이포그래피 기반의 깔끔한 UI로 개편하는 한편, 인물 동시대 통치자 비교, 국가·역사국가 건국/멸망 사건 연동 및 탭 기반 상세 허브, 통합 검색 도메인 필터 등 핵심 기능을 확장했습니다.",
+    "details": [
+      "디자인 토큰·공통 UI(tokens.ts, primitives.tsx, web-rail-drawer.tsx): 장식용 DOMAIN_EMOJI를 제거하고 DOMAIN_ICONS(벡터 아이콘) 및 6px 컬러 도트로 대체, 뉴트럴 오프화이트(#F7F8FA)·인디고(#5B5FE9)·절제된 라운드(8~20px) 팔레트로 정돈",
+      "사건·카드·홈·로그인·서재 화면: 150여 개 장식 이모지를 모두 제거하고 벡터 아이콘과 플랫 1px 보더 카드로 재구성, 사건 상세 갤러리 슬라이드 반응형 너비(useWindowDimensions) 적용",
+      "인물 상세(person/[id].tsx): 4탭 구조(생애·열전 / 가계·가족 / 재위·공직 / 참여 사건)로 개편하고 활동기 기준 동시대 각국 통치자·수장 자동 비교(GET /persons/:id/contemporaries) 및 가족·국가 바로가기 추가",
+      "국가·역사국가 상세(country/[id].tsx, historical-country/[id].tsx) 및 통합 검색(search.tsx): 3탭 허브(계보·서술 / 관련 사건 전체 로드 / 인물)와 건국·멸망 사건 배너(GET /events/statehood), 통합 검색 도메인 카테고리 필터 칩 추가"
+    ],
+    "files": [
+      "apps/mobile/src/shared/theme/tokens.ts",
+      "apps/mobile/src/shared/ui/primitives.tsx",
+      "apps/mobile/src/widgets/nav-drawer/web-rail-drawer.tsx",
+      "apps/mobile/src/shared/api/types.ts",
+      "apps/mobile/src/shared/api/endpoints.ts",
+      "apps/mobile/src/entities/event/event-card.tsx",
+      "apps/mobile/src/entities/person/person-card.tsx",
+      "apps/mobile/app/(tabs)/_layout.tsx",
+      "apps/mobile/app/(tabs)/index.tsx",
+      "apps/mobile/app/(tabs)/events.tsx",
+      "apps/mobile/app/(tabs)/persons.tsx",
+      "apps/mobile/app/(tabs)/atlas.tsx",
+      "apps/mobile/app/(tabs)/profile.tsx",
+      "apps/mobile/app/login.tsx",
+      "apps/mobile/app/search.tsx",
+      "apps/mobile/app/event/[id].tsx",
+      "apps/mobile/app/event/form.tsx",
+      "apps/mobile/app/person/[id].tsx",
+      "apps/mobile/app/country/[id].tsx",
+      "apps/mobile/app/historical-country/[id].tsx",
+      "apps/mobile/scripts/share-apk.mjs"
+    ],
+    "commit": null,
+    "author": "Antigravity"
+  },
+  {
+    "id": "wl-20261231-019",
+    "date": "2026-12-31",
+    "title": "모바일 앱 사건(Event) 목록·상세·등록 기능을 웹 수준으로 대폭 확장 및 스토리북 디자인 적용",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "모바일 사건 탭·상세·등록 화면에 웹의 핵심 역사 분석 기능(카드/연표 타임라인 뷰, 세기 스트립·39종 세부유형·국가 필터, 휴지통 복구, 4탭 스토리북, 대립 진영·투입 부대·전략 분석, 묶음 전체 조망 및 단일→묶음 전환, 인과 사건 연결 CRUD, 동시대 지도자 자동 추천)을 전면 도입했습니다.",
+    "details": [
+      "사건 목록(events.tsx·event-card.tsx): 전체 로드(limit=all) 기반 세기 스트립·39종 세부 유형·국가/역사국가 피커·정렬/기록 점검 시트, 카드/연표(Timeline) 뷰 스위치, 묶음 카드 내 하위 사건 아코디언, 시리즈·사망자·인과 배지, 휴지통 복구/영구 삭제 모달 구현",
+      "사건 상세(event/[id].tsx): 4탭 스토리북(이야기 · 진영/인물 · 연표/국면 · 인과/조약)으로 개편하고 대립 진영 승패·전략·투입 부대(side-units), 묶음 전체 조망(overview) 및 단일→묶음 전환(split), 인과 사건 양방향 연결·해제(relations), 조약 서명국/조항·선전포고·즉위·헌정체제·선거·정기 시리즈 회차 이동·멀티 이미지 확대 뷰어·외부 지도 연동 추가",
+      "사건 등록/수정(event/form.tsx): 발생 시점·참여국 기준 당대 재위·재임 지도자 원클릭 탐색·추천(GET /events/contemporary-leaders) 및 파스텔 분야 인트로 카드 적용"
+    ],
+    "files": [
+      "apps/mobile/src/shared/api/types.ts",
+      "apps/mobile/src/shared/api/endpoints.ts",
+      "apps/mobile/src/entities/event/event-card.tsx",
+      "apps/mobile/app/(tabs)/events.tsx",
+      "apps/mobile/app/event/[id].tsx",
+      "apps/mobile/app/event/form.tsx"
+    ],
+    "commit": null,
+    "author": "Antigravity"
+  },
+  {
+    "id": "wl-20261231-018",
+    "date": "2026-12-31",
+    "title": "Papyrus 모바일 앱 전체 UI를 깔끔하고 귀여운 포근 크림·파스텔 디자인으로 개편",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "데스크톱 관리 콘솔 톤이던 모바일 앱(apps/mobile)을 따뜻한 크림·파스텔 라이트 기본 테마, 부드러운 라운드 카드, 파스텔 이모지 배지 중심의 깔끔하고 귀여운 포켓 역사 기록장 UI로 전면 리디자인했습니다.",
+    "details": [
+      "테마·토큰(tokens.ts·theme-provider.tsx): 포근 라이트(#FAF8F4 크림 배경·#6C63FF 페리윙클·파스텔 배지)를 기본 테마로 설정하고 밤하늘 네이비 다크 모드 및 확장된 라운드(Radii 10~28px)·9대 분야 이모지 헬퍼 추가",
+      "사건·인물 카드(event-card.tsx·person-card.tsx): 좌측 세로 상태 선을 제거하고 4면 균일 1px 보더, 파스텔 분야/역할/영향력 알약 배지, 원형 북마크 버튼 및 터치 바운스 피드백 적용",
+      "하단 탭바·서랍(_layout.tsx·web-rail-drawer.tsx): 활성 탭 파스텔 알약 하이라이트 버블 및 귀여운 아이콘·이모지 메뉴 서랍 적용(데스크톱용 ⌘K 표기 제거)",
+      "홈·로그인·탭 화면(index.tsx·login.tsx·events.tsx·persons.tsx·atlas.tsx·profile.tsx): 환영 히어로 카드, 통통한 통합 검색 버블, 2x2 파스텔 빠른 실행 그리드, 말랑한 세그먼트 탭 및 친근한 한국어 안내 문구로 개편",
+      "스마트폰 Wi-Fi 즉시 다운로드 서버 및 QR 코드 생성 스크립트(share-apk.mjs · npm run mobile:share) 추가"
+    ],
+    "files": [
+      "apps/mobile/scripts/share-apk.mjs",
+      "apps/mobile/src/shared/theme/tokens.ts",
+      "apps/mobile/src/shared/theme/theme-provider.tsx",
+      "apps/mobile/src/shared/ui/primitives.tsx",
+      "apps/mobile/src/entities/event/event-card.tsx",
+      "apps/mobile/src/entities/person/person-card.tsx",
+      "apps/mobile/src/widgets/nav-drawer/web-rail-drawer.tsx",
+      "apps/mobile/app/(tabs)/_layout.tsx",
+      "apps/mobile/app/(tabs)/index.tsx",
+      "apps/mobile/app/(tabs)/events.tsx",
+      "apps/mobile/app/(tabs)/persons.tsx",
+      "apps/mobile/app/(tabs)/atlas.tsx",
+      "apps/mobile/app/(tabs)/profile.tsx",
+      "apps/mobile/app/login.tsx"
+    ],
+    "commit": null,
+    "author": "Antigravity"
+  },
+  {
     "id": "wl-20261231-015",
     "date": "2026-12-31",
     "title": "사건 상세 개요 — 전쟁은 대진표로 시작하고, 개전 기록은 한 줄 목록으로",

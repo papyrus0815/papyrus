@@ -24,14 +24,14 @@ import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
 export default function BookmarksScreen() {
   const { colors } = useTheme()
-  const items = useBookmarkStore((s) => s.items)
-  const removeBookmark = useBookmarkStore((s) => s.removeBookmark)
+  const items = useBookmarkStore((state) => state.items)
+  const removeBookmark = useBookmarkStore((state) => state.removeBookmark)
 
   const [filterKind, setFilterKind] = useState<'ALL' | BookmarkKind>('ALL')
 
   const filtered = useMemo(() => {
     if (filterKind === 'ALL') return items
-    return items.filter((i) => i.kind === filterKind)
+    return items.filter((entry) => entry.kind === filterKind)
   }, [items, filterKind])
 
   return (
@@ -53,6 +53,7 @@ export default function BookmarksScreen() {
             { key: 'person', label: '인물' },
             { key: 'country', label: '현대국가' },
             { key: 'historicalCountry', label: '역사국가' },
+            { key: 'dynasty', label: '왕조·가문' },
           ] as const
         ).map((tab) => {
           const active = filterKind === tab.key

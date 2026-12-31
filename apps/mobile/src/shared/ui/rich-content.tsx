@@ -1,8 +1,33 @@
 import React, { useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { parseRichTextBlocks } from '@/src/shared/lib/text'
+import { haptics } from '@/src/shared/lib/haptics'
+import { nav } from '@/src/shared/lib/nav'
+import {
+  parseRichTextBlocks,
+  type RichTextSegment,
+} from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
+
+function canOpenInlineEntity(entityType?: string, entityId?: string): boolean {
+  if (!entityType || !entityId) return false
+  return (
+    entityType === 'person' ||
+    entityType === 'event' ||
+    entityType === 'country' ||
+    entityType === 'historicalCountry' ||
+    entityType === 'dynasty'
+  )
+}
+
+function openInlineEntity(entityType: string, entityId: string) {
+  haptics.light()
+  if (entityType === 'person') nav.toPersonDetail(entityId)
+  else if (entityType === 'event') nav.toEventDetail(entityId)
+  else if (entityType === 'country') nav.toCountryDetail(entityId)
+  else if (entityType === 'historicalCountry') nav.toHistoricalCountryDetail(entityId)
+  else if (entityType === 'dynasty') nav.toDynastyDetail(entityId)
+}
 
 export function RichContent({
   content,
@@ -19,58 +44,93 @@ export function RichContent({
   if (blocks.length === 0) return null
 
   const needsFold = blocks.length > maxBlocksBeforeFold
-  const visible = needsFold && !expanded ? blocks.slice(0, maxBlocksBeforeFold) : blocks
+  const visible =
+    needsFold && !expanded ? blocks.slice(0, maxBlocksBeforeFold) : blocks
+
+  const renderSegments = (segments?: RichTextSegment[], fallbackText?: string) => {
+    if (!segments || segments.length === 0) return fallbackText ?? ''
+    return segments.map((segment, segIndex) => {
+      if (canOpenInlineEntity(segment.entityType, segment.entityId)) {
+        return (
+          <Text
+            key={segIndex}
+            onPress={() =>
+              openInlineEntity(segment.entityType!, segment.entityId!)
+            }
+            style={{
+              color: colors.brand.primary,
+              fontWeight: '600',
+              textDecorationLine: 'underline',
+            }}
+          >
+            {segment.text}
+          </Text>
+        )
+      }
+      return <React.Fragment key={segIndex}>{segment.text}</React.Fragment>
+    })
+  }
 
   return (
     <View style={styles.container}>
-      {visible.map((b, idx) => {
-        if (b.type === 'heading') {
+      {visible.map((block, index) => {
+        if (block.type === 'heading') {
           return (
             <Text
-              key={idx}
+              key={index}
               style={[
                 Typography.titleMd,
-                { color: colors.text.primary, marginTop: idx > 0 ? Space.sm : 0 },
+                {
+                  color: colors.text.primary,
+                  marginTop: index > 0 ? Space.sm : 0,
+                },
               ]}
             >
-              {b.text}
+              {renderSegments(block.segments, block.text)}
             </Text>
           )
         }
-        if (b.type === 'quote') {
+        if (block.type === 'quote') {
           return (
             <View
-              key={idx}
+              key={index}
               style={[
                 styles.quoteBlock,
                 {
-                  borderLeftColor: colors.brand.primary,
+                  borderColor: colors.border.default,
                   backgroundColor: colors.bg.subtle,
                 },
               ]}
             >
               <Text style={[Typography.bodyMd, { color: colors.text.secondary }]}>
-                {b.text}
+                {renderSegments(block.segments, block.text)}
               </Text>
             </View>
           )
         }
-        if (b.type === 'bullet') {
+        if (block.type === 'bullet') {
           return (
-            <View key={idx} style={styles.bulletRow}>
-              <Text style={[Typography.bodyMd, { color: colors.brand.primary }]}>•</Text>
-              <Text style={[Typography.bodyMd, { color: colors.text.secondary, flex: 1 }]}>
-                {b.text}
+            <View key={index} style={styles.bulletRow}>
+              <Text style={[Typography.bodyMd, { color: colors.brand.primary }]}>
+                •
+              </Text>
+              <Text
+                style={[
+                  Typography.bodyMd,
+                  { color: colors.text.secondary, flex: 1 },
+                ]}
+              >
+                {renderSegments(block.segments, block.text)}
               </Text>
             </View>
           )
         }
         return (
           <Text
-            key={idx}
+            key={index}
             style={[Typography.bodyLg, { color: colors.text.secondary }]}
           >
-            {b.text}
+            {renderSegments(block.segments, block.text)}
           </Text>
         )
       })}
@@ -81,7 +141,9 @@ export function RichContent({
           style={styles.foldBtn}
         >
           <Text style={[Typography.titleSm, { color: colors.brand.primary }]}>
-            {expanded ? '접기' : `전체 읽기 (+${blocks.length - maxBlocksBeforeFold}단락)`}
+            {expanded
+              ? '접기'
+              : `전체 읽기 (+${blocks.length - maxBlocksBeforeFold}단락)`}
           </Text>
         </Pressable>
       ) : null}
@@ -94,12 +156,10 @@ const styles = StyleSheet.create({
     gap: Space.sm,
   },
   quoteBlock: {
-    borderLeftWidth: 3,
-    paddingLeft: Space.md,
+    borderWidth: 1,
+    paddingHorizontal: Space.md,
     paddingVertical: Space.sm,
-    paddingRight: Space.sm,
-    borderTopRightRadius: Radii.xs,
-    borderBottomRightRadius: Radii.xs,
+    borderRadius: Radii.sm,
   },
   bulletRow: {
     flexDirection: 'row',

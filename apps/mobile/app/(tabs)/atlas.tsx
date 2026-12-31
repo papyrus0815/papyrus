@@ -116,7 +116,7 @@ export default function AtlasTabScreen() {
     >
       <View style={styles.header}>
         <RailTriggerButton onPress={() => setDrawerOpen(true)} />
-        <Text style={[Typography.titleLg, { color: colors.text.primary, flex: 1 }]}>
+        <Text style={[Typography.titleLg, { color: colors.text.primary, fontWeight: '800', flex: 1 }]}>
           국가 · 정치체 · 왕조
         </Text>
         <HeaderIconButton
@@ -132,7 +132,7 @@ export default function AtlasTabScreen() {
           style={[
             styles.segmentBar,
             {
-              backgroundColor: colors.bg.input,
+              backgroundColor: colors.bg.subtle,
               borderColor: colors.border.default,
             },
           ]}
@@ -154,14 +154,19 @@ export default function AtlasTabScreen() {
                 }}
                 style={[
                   styles.segmentBtn,
-                  active && { backgroundColor: colors.brand.primary },
+                  active && {
+                    backgroundColor: colors.bg.elevated,
+                    borderWidth: 1,
+                    borderColor: colors.border.default,
+                  },
                 ]}
               >
                 <Text
                   style={[
-                    Typography.titleSm,
+                    Typography.caption,
                     {
-                      color: active ? colors.brand.onPrimary : colors.text.secondary,
+                      color: active ? colors.brand.primary : colors.text.secondary,
+                      fontWeight: active ? '700' : '600',
                     },
                   ]}
                 >
@@ -492,14 +497,15 @@ const styles = StyleSheet.create({
   },
   segmentBar: {
     flexDirection: 'row',
-    borderRadius: Radii.md,
+    borderRadius: Radii.pill,
     borderWidth: 1,
-    padding: 3,
+    padding: 4,
+    gap: 4,
   },
   segmentBtn: {
     flex: 1,
     height: 36,
-    borderRadius: Radii.sm,
+    borderRadius: Radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -508,9 +514,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   subChip: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 5,
-    borderRadius: Radii.xs,
+    borderRadius: Radii.pill,
     borderWidth: 1,
   },
   listContent: {

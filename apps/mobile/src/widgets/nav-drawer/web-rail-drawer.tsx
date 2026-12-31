@@ -17,10 +17,6 @@ import { useTheme } from '@/src/shared/theme/theme-provider'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
-/**
- * web-admin의 좌측 전역 내비게이션 레일(NavRail + AccountPanel)과 동일한
- * 디스코드식 슬라이드 서랍 내비게이션
- */
 export function WebRailDrawer({
   visible,
   activeRoute,
@@ -32,7 +28,7 @@ export function WebRailDrawer({
 }) {
   const { colors, scheme, setMode } = useTheme()
   const insets = useSafeAreaInsets()
-  const user = useAuthStore((s) => s.user)
+  const user = useAuthStore((state) => state.user)
 
   const goTab = (path: string) => {
     haptics.selection()
@@ -57,32 +53,38 @@ export function WebRailDrawer({
           style={[
             styles.drawerPanel,
             {
-              backgroundColor: colors.bg.rail,
+              backgroundColor: colors.bg.elevated,
               borderRightColor: colors.border.default,
-              paddingTop: Math.max(insets.top + 8, 20),
-              paddingBottom: Math.max(insets.bottom + 12, 20),
+              paddingTop: Math.max(insets.top + 12, 24),
+              paddingBottom: Math.max(insets.bottom + 14, 22),
             },
           ]}
         >
-          {/* 좌측 72px 디스코드식 아이콘 레일 + 우측 라벨 리스트 통합 서랍 */}
           <View style={styles.topRow}>
             <Pressable
               onPress={() => goTab('/(tabs)')}
               style={[
                 styles.homeMarkBox,
-                {
-                  backgroundColor: colors.brand.primary,
-                  borderRadius: activeRoute === 'home' ? 16 : 24,
-                },
+                { backgroundColor: colors.brand.primary },
               ]}
             >
-              <Text style={styles.homeMarkText}>P</Text>
+              <Text style={styles.homeMarkLetter}>P</Text>
             </Pressable>
             <View style={styles.brandTextCol}>
-              <Text style={[Typography.titleLg, { color: colors.text.primary }]}>
-                PAPYRUS
+              <Text
+                style={[
+                  Typography.titleLg,
+                  { color: colors.text.primary, fontWeight: '800' },
+                ]}
+              >
+                Papyrus
               </Text>
-              <Text style={[Typography.micro, { color: colors.text.muted }]}>
+              <Text
+                style={[
+                  Typography.micro,
+                  { color: colors.text.muted, fontWeight: '500' },
+                ]}
+              >
                 역사 지식 아카이브
               </Text>
             </View>
@@ -96,38 +98,40 @@ export function WebRailDrawer({
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.navList}
           >
-            {[
-              {
-                key: 'home',
-                label: '홈 · 대시보드',
-                icon: 'home-outline' as const,
-                onPress: () => goTab('/(tabs)'),
-              },
-              {
-                key: 'atlas',
-                label: '국가 · 역사정치체 · 왕조',
-                icon: 'map-outline' as const,
-                onPress: () => goTab('/(tabs)/atlas'),
-              },
-              {
-                key: 'events',
-                label: '사건 총람 · 연표',
-                icon: 'layers-outline' as const,
-                onPress: () => goTab('/(tabs)/events'),
-              },
-              {
-                key: 'persons',
-                label: '인물 열전 · 가계도',
-                icon: 'people-outline' as const,
-                onPress: () => goTab('/(tabs)/persons'),
-              },
-              {
-                key: 'profile',
-                label: '내 서재 · 계정 설정',
-                icon: 'bookmarks-outline' as const,
-                onPress: () => goTab('/(tabs)/profile'),
-              },
-            ].map((item) => {
+            {(
+              [
+                {
+                  key: 'home',
+                  label: '홈 대시보드',
+                  icon: 'home-outline' as const,
+                  onPress: () => goTab('/(tabs)'),
+                },
+                {
+                  key: 'events',
+                  label: '사건 아카이브',
+                  icon: 'book-outline' as const,
+                  onPress: () => goTab('/(tabs)/events'),
+                },
+                {
+                  key: 'persons',
+                  label: '인물 열전 · 가계도',
+                  icon: 'people-outline' as const,
+                  onPress: () => goTab('/(tabs)/persons'),
+                },
+                {
+                  key: 'atlas',
+                  label: '국가 · 역사정치체 · 왕조',
+                  icon: 'globe-outline' as const,
+                  onPress: () => goTab('/(tabs)/atlas'),
+                },
+                {
+                  key: 'profile',
+                  label: '내 서재 · 설정',
+                  icon: 'bookmark-outline' as const,
+                  onPress: () => goTab('/(tabs)/profile'),
+                },
+              ] as const
+            ).map((item) => {
               const active = activeRoute === item.key
               return (
                 <Pressable
@@ -139,44 +143,31 @@ export function WebRailDrawer({
                       backgroundColor: active
                         ? colors.brand.primarySoft
                         : 'transparent',
-                      borderColor: active
-                        ? colors.brand.primaryBorder
-                        : 'transparent',
                     },
                   ]}
                 >
-                  {active ? (
-                    <View
-                      style={[
-                        styles.activePip,
-                        { backgroundColor: colors.brand.primary },
-                      ]}
-                    />
-                  ) : null}
                   <View
                     style={[
                       styles.railIconCircle,
                       {
                         backgroundColor: active
                           ? colors.brand.primary
-                          : scheme === 'dark'
-                            ? 'rgba(255,255,255,0.06)'
-                            : 'rgba(0,0,0,0.05)',
-                        borderRadius: active ? 14 : 21,
+                          : colors.bg.subtle,
                       },
                     ]}
                   >
                     <Ionicons
                       name={item.icon}
-                      size={18}
-                      color={active ? '#FFFFFF' : colors.text.primary}
+                      size={17}
+                      color={active ? '#FFFFFF' : colors.text.secondary}
                     />
                   </View>
                   <Text
                     style={[
                       Typography.titleSm,
                       {
-                        color: active ? colors.text.primary : colors.text.secondary,
+                        color: active ? colors.brand.primary : colors.text.primary,
+                        fontWeight: active ? '700' : '600',
                         flex: 1,
                       },
                     ]}
@@ -194,7 +185,6 @@ export function WebRailDrawer({
               ]}
             />
 
-            {/* 빠른 유틸리티 (웹 레일 하단과 동일) */}
             <Pressable
               onPress={() => {
                 onClose()
@@ -209,13 +199,18 @@ export function WebRailDrawer({
                 ]}
               >
                 <Ionicons
-                  name="hardware-chip-outline"
-                  size={18}
+                  name="sparkles-outline"
+                  size={16}
                   color={colors.brand.primary}
                 />
               </View>
-              <Text style={[Typography.titleSm, { color: colors.text.secondary, flex: 1 }]}>
-                사료 리서치 (AI)
+              <Text
+                style={[
+                  Typography.titleSm,
+                  { color: colors.text.secondary, flex: 1 },
+                ]}
+              >
+                AI 사료 리서치
               </Text>
             </Pressable>
 
@@ -229,32 +224,23 @@ export function WebRailDrawer({
               <View
                 style={[
                   styles.railIconCircle,
-                  {
-                    backgroundColor:
-                      scheme === 'dark'
-                        ? 'rgba(255,255,255,0.06)'
-                        : 'rgba(0,0,0,0.05)',
-                  },
+                  { backgroundColor: colors.bg.subtle },
                 ]}
               >
-                <Ionicons name="search" size={18} color={colors.text.primary} />
+                <Ionicons
+                  name="search-outline"
+                  size={17}
+                  color={colors.text.secondary}
+                />
               </View>
-              <Text style={[Typography.titleSm, { color: colors.text.secondary, flex: 1 }]}>
-                통합 검색 팔레트
-              </Text>
-              <View
+              <Text
                 style={[
-                  styles.kbd,
-                  {
-                    backgroundColor: colors.bg.cardHover,
-                    borderColor: colors.border.default,
-                  },
+                  Typography.titleSm,
+                  { color: colors.text.secondary, flex: 1 },
                 ]}
               >
-                <Text style={[Typography.micro, { color: colors.text.muted }]}>
-                  ⌘K
-                </Text>
-              </View>
+                통합 검색
+              </Text>
             </Pressable>
 
             <Pressable
@@ -267,12 +253,21 @@ export function WebRailDrawer({
               <View
                 style={[
                   styles.railIconCircle,
-                  { backgroundColor: colors.brand.primarySoft },
+                  { backgroundColor: colors.bg.subtle },
                 ]}
               >
-                <Ionicons name="create-outline" size={18} color={colors.brand.primary} />
+                <Ionicons
+                  name="add-circle-outline"
+                  size={17}
+                  color={colors.text.secondary}
+                />
               </View>
-              <Text style={[Typography.titleSm, { color: colors.text.secondary, flex: 1 }]}>
+              <Text
+                style={[
+                  Typography.titleSm,
+                  { color: colors.text.secondary, flex: 1 },
+                ]}
+              >
                 새 사건 등록
               </Text>
             </Pressable>
@@ -287,12 +282,21 @@ export function WebRailDrawer({
               <View
                 style={[
                   styles.railIconCircle,
-                  { backgroundColor: colors.brand.primarySoft },
+                  { backgroundColor: colors.bg.subtle },
                 ]}
               >
-                <Ionicons name="person-add-outline" size={17} color={colors.brand.primary} />
+                <Ionicons
+                  name="person-add-outline"
+                  size={16}
+                  color={colors.text.secondary}
+                />
               </View>
-              <Text style={[Typography.titleSm, { color: colors.text.secondary, flex: 1 }]}>
+              <Text
+                style={[
+                  Typography.titleSm,
+                  { color: colors.text.secondary, flex: 1 },
+                ]}
+              >
                 새 인물 등록
               </Text>
             </Pressable>
@@ -307,34 +311,33 @@ export function WebRailDrawer({
               <View
                 style={[
                   styles.railIconCircle,
-                  {
-                    backgroundColor:
-                      scheme === 'dark'
-                        ? 'rgba(255,255,255,0.06)'
-                        : 'rgba(0,0,0,0.05)',
-                  },
+                  { backgroundColor: colors.bg.subtle },
                 ]}
               >
                 <Ionicons
                   name={scheme === 'dark' ? 'sunny-outline' : 'moon-outline'}
-                  size={18}
-                  color={colors.text.primary}
+                  size={17}
+                  color={colors.text.secondary}
                 />
               </View>
-              <Text style={[Typography.titleSm, { color: colors.text.secondary, flex: 1 }]}>
+              <Text
+                style={[
+                  Typography.titleSm,
+                  { color: colors.text.secondary, flex: 1 },
+                ]}
+              >
                 {scheme === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'}
               </Text>
             </Pressable>
           </ScrollView>
 
-          {/* 하단 디스코드식 AccountPanel */}
           <Pressable
             onPress={() => goTab('/(tabs)/profile')}
             style={[
               styles.accountPanel,
               {
-                backgroundColor: colors.bg.elevated,
-                borderColor: colors.border.glass,
+                backgroundColor: colors.bg.subtle,
+                borderColor: colors.border.default,
               },
             ]}
           >
@@ -354,10 +357,12 @@ export function WebRailDrawer({
                 numberOfLines={1}
                 style={[Typography.micro, { color: colors.text.muted }]}
               >
-                {user ? `${user.gradeCode} · ${user.totalPoints.toLocaleString()}P` : '온라인'}
+                {user
+                  ? `${user.gradeCode} · ${user.totalPoints.toLocaleString()}P`
+                  : '온라인'}
               </Text>
             </View>
-            <Ionicons name="settings-outline" size={17} color={colors.text.secondary} />
+            <Ionicons name="chevron-forward" size={16} color={colors.text.muted} />
           </Pressable>
         </View>
       </View>
@@ -377,30 +382,32 @@ const styles = StyleSheet.create({
     width: 282,
     height: '100%',
     borderRightWidth: 1,
-    paddingHorizontal: Space.md,
+    paddingHorizontal: Space.lg,
     justifyContent: 'space-between',
+    borderTopRightRadius: Radii.xl,
+    borderBottomRightRadius: Radii.xl,
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Space.md,
-    paddingHorizontal: 4,
     paddingBottom: Space.md,
   },
   homeMarkBox: {
-    width: 44,
-    height: 44,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  homeMarkText: {
+  homeMarkLetter: {
     color: '#FFFFFF',
-    fontSize: 20,
+    fontSize: 19,
     fontWeight: '800',
-    letterSpacing: -0.4,
   },
   brandTextCol: {
     flex: 1,
+    gap: 1,
   },
   divider: {
     height: 1,
@@ -408,48 +415,31 @@ const styles = StyleSheet.create({
     marginBottom: Space.sm,
   },
   navList: {
-    gap: 6,
+    gap: 4,
     paddingVertical: 4,
   },
   railRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Space.md,
-    paddingVertical: 6,
+    paddingVertical: 7,
     paddingHorizontal: 8,
     borderRadius: Radii.md,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    position: 'relative',
-  },
-  activePip: {
-    position: 'absolute',
-    left: -12,
-    width: 4,
-    height: 24,
-    borderTopRightRadius: 4,
-    borderBottomRightRadius: 4,
   },
   railIconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 36,
+    height: 36,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  kbd: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-    borderWidth: 1,
   },
   accountPanel: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingHorizontal: 10,
-    height: 56,
-    borderRadius: 14,
+    paddingHorizontal: 12,
+    height: 58,
+    borderRadius: Radii.lg,
     borderWidth: 1,
     marginTop: Space.sm,
   },

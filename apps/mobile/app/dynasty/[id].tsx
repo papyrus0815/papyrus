@@ -3,6 +3,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   View,
@@ -11,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useQuery } from '@tanstack/react-query'
+import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
 import { dynastiesApi, qk } from '@/src/shared/api/endpoints'
 import { formatStructuredDate } from '@/src/shared/lib/date'
 import { nav } from '@/src/shared/lib/nav'
@@ -19,11 +21,13 @@ import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
   AvatarThumb,
   ErrorState,
+  HeaderIconButton,
   LoadingState,
   ScreenHeader,
   SectionCard,
 } from '@/src/shared/ui/primitives'
 import { RichContent } from '@/src/shared/ui/rich-content'
+import { EntityConnectionsCard } from '@/src/widgets/entity-graph/entity-connections-card'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
 export default function DynastyDetailScreen() {
@@ -35,6 +39,11 @@ export default function DynastyDetailScreen() {
     queryFn: () => dynastiesApi.getDetail(id),
     enabled: Boolean(id),
   })
+
+  const isSaved = useBookmarkStore((state) =>
+    state.isBookmarked('dynasty', id ?? ''),
+  )
+  const toggleBookmark = useBookmarkStore((state) => state.toggleBookmark)
 
   if (dynastyQuery.isLoading) {
     return (
@@ -49,22 +58,27 @@ export default function DynastyDetailScreen() {
     return (
       <SafeAreaView style={[styles.root, { backgroundColor: colors.bg.canvas }]}>
         <ScreenHeader title="왕조 · 가문" onBack={() => nav.back()} />
-        <ErrorState error={dynastyQuery.error} onRetry={() => void dynastyQuery.refetch()} />
+        <ErrorState
+          error={dynastyQuery.error}
+          onRetry={() => void dynastyQuery.refetch()}
+        />
       </SafeAreaView>
     )
   }
 
-  const d = dynastyQuery.data
+  const dynasty = dynastyQuery.data
   const start = formatStructuredDate({
-    era: d.startEra,
-    year: d.startYear,
+    era: dynasty.startEra,
+    year: dynasty.startYear,
     precision: 'year',
   })
   const end = formatStructuredDate({
-    era: d.endEra,
-    year: d.endYear,
+    era: dynasty.endEra,
+    year: dynasty.endYear,
     precision: 'year',
   })
+  const spanLabel =
+    start || end ? `${start ?? '?'} — ${end ?? '현재'}` : undefined
 
   return (
     <SafeAreaView
@@ -72,9 +86,37 @@ export default function DynastyDetailScreen() {
       style={[styles.root, { backgroundColor: colors.bg.canvas }]}
     >
       <ScreenHeader
-        title={d.name}
-        subtitle={`구성원 ${d.memberCount}명`}
+        title={dynasty.name}
+        subtitle={`구성원 ${dynasty.memberCount}명`}
         onBack={() => nav.back()}
+        right={
+          <>
+            <HeaderIconButton
+              icon="share-outline"
+              label="공유"
+              onPress={() => {
+                void Share.share({
+                  message: `${dynasty.name}${spanLabel ? ` (${spanLabel})` : ''} · 구성원 ${dynasty.memberCount}명`,
+                })
+              }}
+            />
+            <HeaderIconButton
+              icon={isSaved ? 'bookmark' : 'bookmark-outline'}
+              active={isSaved}
+              label="북마크"
+              onPress={() => {
+                toggleBookmark({
+                  kind: 'dynasty',
+                  id: dynasty.id,
+                  title: dynasty.name,
+                  subtitle: spanLabel ?? `구성원 ${dynasty.memberCount}명`,
+                  badge: '왕조·가문',
+                  imageUrl: dynasty.crestImageUrl || dynasty.thumbnailUrl,
+                })
+              }}
+            />
+          </>
+        }
       />
 
       <ScrollView
@@ -90,68 +132,92 @@ export default function DynastyDetailScreen() {
         <View
           style={[
             styles.heroCard,
-            { backgroundColor: colors.bg.card, borderColor: colors.border.default },
+            {
+              backgroundColor: colors.bg.card,
+              borderColor: colors.border.default,
+            },
           ]}
         >
           <View style={styles.heroRow}>
             <AvatarThumb
-              uri={d.crestImageUrl || d.thumbnailUrl}
-              name={d.name}
+              uri={dynasty.crestImageUrl || dynasty.thumbnailUrl}
+              name={dynasty.name}
               size={64}
             />
             <View style={styles.flex}>
               <Text style={[Typography.titleXl, { color: colors.text.primary }]}>
-                {d.name}
+                {dynasty.name}
               </Text>
-              {start || end ? (
-                <Text style={[Typography.caption, { color: colors.text.accent, marginTop: 2 }]}>
-                  {start ?? '?'} — {end ?? '현재'}
+              {spanLabel ? (
+                <Text
+                  style={[
+                    Typography.caption,
+                    { color: colors.text.accent, marginTop: 2 },
+                  ]}
+                >
+                  {spanLabel}
                 </Text>
               ) : null}
-              {d.originPlace ? (
-                <Text style={[Typography.caption, { color: colors.text.muted, marginTop: 2 }]}>
-                  본관·발상지: {d.originPlace}
+              {dynasty.originPlace ? (
+                <Text
+                  style={[
+                    Typography.caption,
+                    { color: colors.text.muted, marginTop: 2 },
+                  ]}
+                >
+                  본관·발상지: {dynasty.originPlace}
                 </Text>
               ) : null}
             </View>
           </View>
 
-          {d.motto ? (
+          {dynasty.motto ? (
             <Text style={[Typography.bodySm, { color: colors.brand.primary }]}>
-              “{d.motto}”
+              “{dynasty.motto}”
             </Text>
           ) : null}
 
-          {d.founder ? (
+          {dynasty.founder ? (
             <Pressable
-              onPress={() => nav.toPersonDetail(d.founder!.id)}
+              onPress={() => nav.toPersonDetail(dynasty.founder!.id)}
               style={[styles.founderChip, { backgroundColor: colors.bg.subtle }]}
             >
-              <Text style={[Typography.caption, { color: colors.text.secondary }]}>
-                시조: {formatPersonDisplayName(d.founder)}
+              <Text
+                style={[Typography.caption, { color: colors.text.secondary }]}
+              >
+                시조: {formatPersonDisplayName(dynasty.founder)}
               </Text>
-              <Ionicons name="chevron-forward" size={14} color={colors.text.muted} />
+              <Ionicons
+                name="chevron-forward"
+                size={14}
+                color={colors.text.muted}
+              />
             </Pressable>
-          ) : d.founderText ? (
-            <Text style={[Typography.caption, { color: colors.text.secondary }]}>
-              시조: {d.founderText}
+          ) : dynasty.founderText ? (
+            <Text
+              style={[Typography.caption, { color: colors.text.secondary }]}
+            >
+              시조: {dynasty.founderText}
             </Text>
           ) : null}
         </View>
 
-        {d.description ? (
+        {dynasty.description ? (
           <SectionCard title="가문 설명">
-            <RichContent content={d.description} />
+            <RichContent content={dynasty.description} />
           </SectionCard>
         ) : null}
 
-        {(d.historicalRules.length > 0 || d.modernRules.length > 0) ? (
+        {dynasty.historicalRules.length > 0 ||
+        dynasty.modernRules.length > 0 ? (
           <SectionCard title="통치 국가 기록">
             <View style={styles.stack}>
-              {d.historicalRules.map((hr) => (
+              {dynasty.historicalRules.map((histRule) => (
                 <Pressable
-                  key={hr.id}
-                  onPress={() => nav.toHistoricalCountryDetail(hr.historicalCountryId)}
+                  key={histRule.id}
+                  onPress={() =>
+                    nav.toHistoricalCountryDetail(histRule.historicalCountryId)
+                  }
                   style={[
                     styles.itemRow,
                     {
@@ -161,23 +227,34 @@ export default function DynastyDetailScreen() {
                   ]}
                 >
                   <View style={styles.flex}>
-                    <Text style={[Typography.titleSm, { color: colors.text.primary }]}>
-                      {hr.historicalCountryName}
+                    <Text
+                      style={[
+                        Typography.titleSm,
+                        { color: colors.text.primary },
+                      ]}
+                    >
+                      {histRule.historicalCountryName}
                     </Text>
-                    {hr.startYear || hr.endYear ? (
-                      <Text style={[Typography.caption, { color: colors.text.accent }]}>
-                        {hr.startYear ?? '?'} — {hr.endYear ?? '?'}
+                    {histRule.startYear || histRule.endYear ? (
+                      <Text
+                        style={[Typography.caption, { color: colors.text.accent }]}
+                      >
+                        {histRule.startYear ?? '?'} — {histRule.endYear ?? '?'}
                       </Text>
                     ) : null}
                   </View>
-                  <Ionicons name="chevron-forward" size={16} color={colors.text.muted} />
+                  <Ionicons
+                    name="chevron-forward"
+                    size={16}
+                    color={colors.text.muted}
+                  />
                 </Pressable>
               ))}
 
-              {d.modernRules.map((mr) => (
+              {dynasty.modernRules.map((modRule) => (
                 <Pressable
-                  key={mr.id}
-                  onPress={() => nav.toCountryDetail(mr.countryId)}
+                  key={modRule.id}
+                  onPress={() => nav.toCountryDetail(modRule.countryId)}
                   style={[
                     styles.itemRow,
                     {
@@ -187,26 +264,35 @@ export default function DynastyDetailScreen() {
                   ]}
                 >
                   <View style={styles.flex}>
-                    <Text style={[Typography.titleSm, { color: colors.text.primary }]}>
-                      {mr.countryName}
+                    <Text
+                      style={[
+                        Typography.titleSm,
+                        { color: colors.text.primary },
+                      ]}
+                    >
+                      {modRule.countryName}
                     </Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={16} color={colors.text.muted} />
+                  <Ionicons
+                    name="chevron-forward"
+                    size={16}
+                    color={colors.text.muted}
+                  />
                 </Pressable>
               ))}
             </View>
           </SectionCard>
         ) : null}
 
-        {d.members && d.members.length > 0 ? (
-          <SectionCard title="가문 구성원" count={d.memberCount}>
+        {dynasty.members && dynasty.members.length > 0 ? (
+          <SectionCard title="가문 구성원" count={dynasty.memberCount}>
             <View style={styles.stack}>
-              {d.members.map((m) => {
-                const name = formatPersonDisplayName(m)
+              {dynasty.members.map((memberItem) => {
+                const memberName = formatPersonDisplayName(memberItem)
                 return (
                   <Pressable
-                    key={m.id}
-                    onPress={() => nav.toPersonDetail(m.id)}
+                    key={memberItem.id}
+                    onPress={() => nav.toPersonDetail(memberItem.id)}
                     style={[
                       styles.itemRow,
                       {
@@ -215,22 +301,32 @@ export default function DynastyDetailScreen() {
                       },
                     ]}
                   >
-                    <AvatarThumb uri={m.profileImageUrl} name={name} size={36} />
+                    <AvatarThumb
+                      uri={memberItem.profileImageUrl}
+                      name={memberName}
+                      size={36}
+                    />
                     <Text
                       style={[
                         Typography.titleSm,
                         { color: colors.text.primary, flex: 1 },
                       ]}
                     >
-                      {name}
+                      {memberName}
                     </Text>
-                    <Ionicons name="chevron-forward" size={16} color={colors.text.muted} />
+                    <Ionicons
+                      name="chevron-forward"
+                      size={16}
+                      color={colors.text.muted}
+                    />
                   </Pressable>
                 )
               })}
             </View>
           </SectionCard>
         ) : null}
+
+        <EntityConnectionsCard kind="dynasty" entityId={dynasty.id} />
       </ScrollView>
     </SafeAreaView>
   )

@@ -18,16 +18,35 @@ import { useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  batchCreateEventAiCandidates,
+  type FallbackCountryRef,
+  quickCreateHistoricalCountryFromAi,
+  quickCreateMilitaryUnitFromAi,
+  quickCreatePersonFromAi,
+} from '@/src/features/event-ai/batch-create-candidates'
+import {
   aiApi,
   countriesApi,
   eventsApi,
   historicalCountriesApi,
   personsApi,
   qk,
+  treatiesApi,
   uploadApi,
 } from '@/src/shared/api/endpoints'
 import { formatErrorMessage, resolveImageUrl } from '@/src/shared/api/http'
-import type { CreateEventPayload } from '@/src/shared/api/types'
+import type {
+  ContemporaryLeaderCandidate,
+  CreateEventPayload,
+  EventAssistSideOutcome,
+  EventAssistSideSlot,
+  EventFormAssistMilitaryUnit,
+  EventFormAssistParticipant,
+  EventFormAssistRelatedEvent,
+  EventFormAssistTreaty,
+  EventFormAssistUnmatchedMilitaryUnit,
+  EventFormAssistUnmatchedPerson,
+} from '@/src/shared/api/types'
 import {
   buildEventIsoString,
   formatPersonLifespan,
@@ -35,7 +54,11 @@ import {
 } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
-import { formatPersonDisplayName, stripHtmlToPlain } from '@/src/shared/lib/text'
+import {
+  formatPersonDisplayName,
+  preserveRichHtmlIfUnchanged,
+  stripHtmlToPlain,
+} from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
   EntityPickerModal,
@@ -80,6 +103,15 @@ const COUNTRY_ROLES = [
   { key: 'DISSOLVED', label: '소멸·해체' },
 ] as const
 
+const SIDE_SLOTS: EventAssistSideSlot[] = ['A', 'B', 'C', 'D']
+const SIDE_COLORS = ['#3B82F6', '#EF4444', '#F59E0B', '#10B981']
+const OUTCOME_OPTIONS: { key: EventAssistSideOutcome; label: string }[] = [
+  { key: 'VICTORY', label: '승리' },
+  { key: 'DEFEAT', label: '패배' },
+  { key: 'DRAW', label: '무승부' },
+  { key: 'WITHDRAWAL', label: '철수' },
+]
+
 interface CountryParticipantDraft {
   uid: string
   isHistorical: boolean
@@ -88,6 +120,7 @@ interface CountryParticipantDraft {
   emoji?: string | null
   role: string
   roleDescription: string
+  sideSlot?: EventAssistSideSlot | null
 }
 
 interface PersonParticipantDraft {
@@ -95,11 +128,30 @@ interface PersonParticipantDraft {
   name: string
   role: string
   note: string
+  countryId?: string | null
+  historicalCountryId?: string | null
+  sideSlot?: EventAssistSideSlot | null
+}
+
+interface DeployedUnitDraft {
+  militaryUnitId: string
+  name: string
+  countryName?: string | null
+  role?: string | null
+  note?: string | null
+  sideSlot: EventAssistSideSlot
+}
+
+interface SideSlotDraft {
+  slot: EventAssistSideSlot
+  name: string
+  outcome: EventAssistSideOutcome | null
 }
 
 interface AiUndoSnapshot {
   title: string
   subtitle: string
+  originalTitle: string
   kind: 'SINGLE' | 'COLLECTION'
   domain: EventDomainKey
   eventType: string | null
@@ -108,10 +160,24 @@ interface AiUndoSnapshot {
   endField: HistoricalDateFieldValue
   location: string
   locationNote: string
+  locationLatitude: number | null
+  locationLongitude: number | null
   description: string
   keywords: string[]
   countryParticipants: CountryParticipantDraft[]
   personParticipants: PersonParticipantDraft[]
+  sidesDraft: SideSlotDraft[]
+  deployedUnits: DeployedUnitDraft[]
+  relatedEventsDraft: EventFormAssistRelatedEvent[]
+  treatyDraft: EventFormAssistTreaty
+}
+
+function isValidSideSlot(
+  slotVal?: string | null,
+): slotVal is EventAssistSideSlot {
+  return (
+    slotVal === 'A' || slotVal === 'B' || slotVal === 'C' || slotVal === 'D'
+  )
 }
 
 function isoToFieldValue(
@@ -163,13 +229,12 @@ export default function EventFormScreen() {
     enabled: isEdit,
   })
 
-  // Step 1 분야 선택 인트로 (웹 EventRegisterModal의 DomainEntryStage 동일 개념)
   const [introStageOpen, setIntroStageOpen] = useState(
     !isEdit && !hasInitialPreset,
   )
   const [sectionTab, setSectionTab] = useState<FormSectionFilter>('all')
 
-  // AI 상태
+  // AI 초안 및 미등록 후보 상태
   const [aiPanelOpen, setAiPanelOpen] = useState(false)
   const [aiLoading, setAiLoading] = useState(false)
   const [aiOverwrite, setAiOverwrite] = useState(false)
@@ -177,6 +242,23 @@ export default function EventFormScreen() {
   const [aiUndoSnapshot, setAiUndoSnapshot] = useState<AiUndoSnapshot | null>(
     null,
   )
+
+  const [unmatchedCountries, setUnmatchedCountries] = useState<
+    EventFormAssistParticipant[]
+  >([])
+  const [unmatchedPersons, setUnmatchedPersons] = useState<
+    EventFormAssistUnmatchedPerson[]
+  >([])
+  const [unmatchedUnits, setUnmatchedUnits] = useState<
+    EventFormAssistUnmatchedMilitaryUnit[]
+  >([])
+  const [creatingCandidateKey, setCreatingCandidateKey] = useState<
+    string | null
+  >(null)
+  const [batchProgress, setBatchProgress] = useState<{
+    done: number
+    total: number
+  } | null>(null)
 
   // 폼 상태
   const [hydrated, setHydrated] = useState(!isEdit)
@@ -211,6 +293,10 @@ export default function EventFormScreen() {
 
   const [location, setLocation] = useState('')
   const [locationNote, setLocationNote] = useState('')
+  const [locationLatitude, setLocationLatitude] = useState<number | null>(null)
+  const [locationLongitude, setLocationLongitude] = useState<number | null>(
+    null,
+  )
   const [description, setDescription] = useState('')
   const [background, setBackground] = useState('')
   const [aftermath, setAftermath] = useState('')
@@ -227,12 +313,73 @@ export default function EventFormScreen() {
   const [personParticipants, setPersonParticipants] = useState<
     PersonParticipantDraft[]
   >([])
+  const [sidesDraft, setSidesDraft] = useState<SideSlotDraft[]>([])
+  const [deployedUnits, setDeployedUnits] = useState<DeployedUnitDraft[]>([])
+  const [relatedEventsDraft, setRelatedEventsDraft] = useState<
+    EventFormAssistRelatedEvent[]
+  >([])
+  const [treatyDraft, setTreatyDraft] = useState<EventFormAssistTreaty>({
+    mode: 'none',
+  })
 
   // 피커 모달 상태
   const [pickerTarget, setPickerTarget] = useState<
     null | 'modernCountry' | 'histCountry' | 'person' | 'parentEvent'
   >(null)
   const [personSearchQ, setPersonSearchQ] = useState('')
+  const [leaderCandidates, setLeaderCandidates] = useState<
+    ContemporaryLeaderCandidate[]
+  >([])
+  const [loadingLeaders, setLoadingLeaders] = useState(false)
+  const [leadersSearched, setLeadersSearched] = useState(false)
+
+  const handleFetchContemporaryLeaders = async () => {
+    const builtStart = buildEventIsoString({
+      era: startField.era,
+      yearText: startField.year,
+      monthText: startField.month,
+      dayText: startField.day,
+    })
+    if (!builtStart.iso) {
+      Alert.alert(
+        '시점 입력 필요',
+        '먼저 발생 시점(시작 연도)을 입력하면 당시 재위·재임 중이던 국가 지도자를 자동으로 탐색합니다.',
+      )
+      return
+    }
+    const builtEnd = buildEventIsoString({
+      era: endField.era,
+      yearText: endField.year,
+      monthText: endField.month,
+      dayText: endField.day,
+    })
+    const modernIds = countryParticipants
+      .filter((cp) => !cp.isHistorical)
+      .map((cp) => cp.id)
+    const histIds = countryParticipants
+      .filter((cp) => cp.isHistorical)
+      .map((cp) => cp.id)
+
+    setLoadingLeaders(true)
+    setLeadersSearched(true)
+    try {
+      const found = await eventsApi.getContemporaryLeaders({
+        date: builtStart.iso,
+        datePrecision: builtStart.precision,
+        endDate: builtEnd.iso || undefined,
+        endDatePrecision: builtEnd.precision || undefined,
+        countryIds: modernIds.length > 0 ? modernIds.join(',') : undefined,
+        historicalCountryIds:
+          histIds.length > 0 ? histIds.join(',') : undefined,
+      })
+      setLeaderCandidates(found)
+      haptics.selection()
+    } catch (err) {
+      Alert.alert('지도자 조회 실패', formatErrorMessage(err))
+    } finally {
+      setLoadingLeaders(false)
+    }
+  }
 
   const personSearchQuery = useQuery({
     queryKey: qk.persons.search(personSearchQ),
@@ -243,7 +390,9 @@ export default function EventFormScreen() {
   // 초기 국가 프리셋 적용 (신규 등록 시)
   useEffect(() => {
     if (isEdit || !params.countryId || !countriesQuery.data) return
-    const found = countriesQuery.data.find((c) => c.id === params.countryId)
+    const found = countriesQuery.data.find(
+      (countryItem) => countryItem.id === params.countryId,
+    )
     if (found && countryParticipants.length === 0) {
       setCountryParticipants([
         {
@@ -257,7 +406,12 @@ export default function EventFormScreen() {
         },
       ])
     }
-  }, [isEdit, params.countryId, countriesQuery.data, countryParticipants.length])
+  }, [
+    isEdit,
+    params.countryId,
+    countriesQuery.data,
+    countryParticipants.length,
+  ])
 
   // 수정 모드 초기값 복원
   useEffect(() => {
@@ -284,54 +438,114 @@ export default function EventFormScreen() {
 
     setLocation(ev.location ?? '')
     setLocationNote(ev.locationNote ?? '')
+    setLocationLatitude(
+      ev.locationLatitude != null && Number.isFinite(Number(ev.locationLatitude))
+        ? Number(ev.locationLatitude)
+        : null,
+    )
+    setLocationLongitude(
+      ev.locationLongitude != null &&
+        Number.isFinite(Number(ev.locationLongitude))
+        ? Number(ev.locationLongitude)
+        : null,
+    )
     setDescription(stripHtmlToPlain(ev.description))
     setBackground(stripHtmlToPlain(ev.background))
     setAftermath(stripHtmlToPlain(ev.aftermath))
 
     setSections(
-      (ev.eventSections ?? []).map((s) => ({
-        id: s.id,
-        title: s.title,
-        content: stripHtmlToPlain(s.content),
+      (ev.eventSections ?? []).map((secItem) => ({
+        id: secItem.id,
+        title: secItem.title,
+        content: stripHtmlToPlain(secItem.content),
       })),
     )
     setKeywords(ev.keywords ?? [])
 
+    // 기존 진영 복원
+    const existingSides = ev.sides ?? []
+    const sideIdToSlot = new Map<string, EventAssistSideSlot>()
+    if (existingSides.length > 0) {
+      const restoredSides: SideSlotDraft[] = existingSides
+        .slice(0, 4)
+        .map((sideRow, idx) => {
+          const slot = SIDE_SLOTS[idx] ?? 'A'
+          sideIdToSlot.set(sideRow.id, slot)
+          const validOutcome = OUTCOME_OPTIONS.some(
+            (opt) => opt.key === sideRow.outcome,
+          )
+            ? (sideRow.outcome as EventAssistSideOutcome)
+            : null
+          return {
+            slot,
+            name: sideRow.name,
+            outcome: validOutcome,
+          }
+        })
+      setSidesDraft(restoredSides)
+    }
+
     setCountryParticipants([
-      ...(ev.relatedCountries ?? []).map((c) => ({
-        uid: `c-${c.id}`,
+      ...(ev.relatedCountries ?? []).map((countryRow) => ({
+        uid: `c-${countryRow.id}`,
         isHistorical: false,
-        id: c.id,
-        name: c.name,
-        emoji: c.flagEmoji,
-        role: c.role ?? 'PARTICIPANT',
-        roleDescription: c.roleDescription ?? '',
+        id: countryRow.id,
+        name: countryRow.name,
+        emoji: countryRow.flagEmoji,
+        role: countryRow.role ?? 'PARTICIPANT',
+        roleDescription: countryRow.roleDescription ?? '',
+        sideSlot: countryRow.sideId
+          ? (sideIdToSlot.get(countryRow.sideId) ?? null)
+          : null,
       })),
-      ...(ev.relatedHistoricalCountries ?? []).map((hc) => ({
-        uid: `hc-${hc.id}`,
+      ...(ev.relatedHistoricalCountries ?? []).map((histRow) => ({
+        uid: `hc-${histRow.id}`,
         isHistorical: true,
-        id: hc.id,
-        name: hc.name,
+        id: histRow.id,
+        name: histRow.name,
         emoji: null,
-        role: hc.role ?? 'PARTICIPANT',
-        roleDescription: hc.roleDescription ?? '',
+        role: histRow.role ?? 'PARTICIPANT',
+        roleDescription: histRow.roleDescription ?? '',
+        sideSlot: histRow.sideId
+          ? (sideIdToSlot.get(histRow.sideId) ?? null)
+          : null,
       })),
     ])
 
     setPersonParticipants(
-      (ev.relatedPersons ?? []).map((rp) => ({
-        personId: rp.personId,
-        name: rp.person ? formatPersonDisplayName(rp.person) : '인물',
-        role: rp.role ?? '',
-        note: rp.note ?? '',
+      (ev.relatedPersons ?? []).map((personRow) => ({
+        personId: personRow.personId,
+        name: personRow.person
+          ? formatPersonDisplayName(personRow.person)
+          : '인물',
+        role: personRow.role ?? '',
+        note: personRow.note ?? '',
+        countryId: personRow.countryId ?? null,
+        historicalCountryId: personRow.historicalCountryId ?? null,
+        sideSlot: personRow.sideId
+          ? (sideIdToSlot.get(personRow.sideId) ?? null)
+          : null,
       })),
     )
 
     setHydrated(true)
   }, [isEdit, hydrated, detailQuery.data])
 
+  const resolveFallbackCountryForSlot = (
+    slot?: EventAssistSideSlot | null,
+  ): FallbackCountryRef | null => {
+    const bySlot = slot
+      ? countryParticipants.find((cp) => cp.sideSlot === slot)
+      : undefined
+    const target = bySlot ?? countryParticipants[0]
+    if (!target) return null
+    return target.isHistorical
+      ? { countryId: null, historicalCountryId: target.id }
+      : { countryId: target.id, historicalCountryId: null }
+  }
+
   /**
-   * AI 사건 초안 실행 (POST /ai/assist/event-form — web-admin runEventAiAssist 동기화)
+   * AI 사건 초안 실행 (POST /ai/assist/event-form — scope: 'full' 동기화)
    */
   const runEventAiAssist = async (
     promptText: string,
@@ -344,16 +558,33 @@ export default function EventFormScreen() {
     setAiLoading(true)
     try {
       const modelToUse = preferredModel || (await getPreferredAiModel())
+      const parentTitle = parentEventId
+        ? parentCandidatesQuery.data?.find(
+            (candEv) => candEv.id === parentEventId,
+          )?.title || detailQuery.data?.parentEvent?.title
+        : null
+      const participantHints = countryParticipants
+        .map((cp) => cp.name)
+        .filter(Boolean)
+
       const res = await aiApi.assistEventForm({
         promptOrText: trimmed,
+        scope: 'full',
         currentTitle: title.trim() || undefined,
         currentDomain: domain || undefined,
+        currentEventType: eventType || undefined,
+        parentEventContext: parentTitle
+          ? { id: parentEventId ?? undefined, title: parentTitle }
+          : null,
+        participantHints:
+          participantHints.length > 0 ? participantHints : undefined,
         preferredModel: modelToUse,
       })
 
       setAiUndoSnapshot({
         title,
         subtitle,
+        originalTitle,
         kind,
         domain,
         eventType,
@@ -362,10 +593,16 @@ export default function EventFormScreen() {
         endField: { ...endField },
         location,
         locationNote,
+        locationLatitude,
+        locationLongitude,
         description,
         keywords: [...keywords],
-        countryParticipants: [...countryParticipants],
-        personParticipants: [...personParticipants],
+        countryParticipants: countryParticipants.map((cp) => ({ ...cp })),
+        personParticipants: personParticipants.map((pp) => ({ ...pp })),
+        sidesDraft: sidesDraft.map((sd) => ({ ...sd })),
+        deployedUnits: deployedUnits.map((du) => ({ ...du })),
+        relatedEventsDraft: [...relatedEventsDraft],
+        treatyDraft,
       })
 
       const shouldOverwrite = options?.keepExisting ? false : aiOverwrite
@@ -377,6 +614,10 @@ export default function EventFormScreen() {
       }
       if (res.subtitle && (shouldOverwrite || !subtitle.trim())) {
         setSubtitle(res.subtitle)
+        filledCount += 1
+      }
+      if (res.originalTitle && (shouldOverwrite || !originalTitle.trim())) {
+        setOriginalTitle(res.originalTitle)
         filledCount += 1
       }
       if (res.description && (shouldOverwrite || !description.trim())) {
@@ -398,6 +639,15 @@ export default function EventFormScreen() {
       if (res.locationNote && (shouldOverwrite || !locationNote.trim())) {
         setLocationNote(res.locationNote)
         filledCount += 1
+      }
+      if (
+        res.locationLatitude != null &&
+        res.locationLongitude != null &&
+        (shouldOverwrite ||
+          (locationLatitude == null && locationLongitude == null))
+      ) {
+        setLocationLatitude(res.locationLatitude)
+        setLocationLongitude(res.locationLongitude)
       }
       if (
         res.keywords &&
@@ -425,10 +675,59 @@ export default function EventFormScreen() {
         filledCount += 1
       }
 
-      // 참여국 매칭 (ID 우선 → 이름 매칭 폴백)
+      // 진영(Sides A/B/C/D) 추출
+      const hasSideSignal = Boolean(
+        res.sides?.sideAName?.trim() ||
+          res.sides?.sideBName?.trim() ||
+          res.sides?.sideAOutcome ||
+          res.sides?.sideBOutcome ||
+          (res.participants ?? []).some((part) => isValidSideSlot(part.side)) ||
+          (res.persons ?? []).some((per) => isValidSideSlot(per.side)) ||
+          (res.unmatchedPersons ?? []).some((up) => isValidSideSlot(up.side)),
+      )
+
+      if (hasSideSignal && (shouldOverwrite || sidesDraft.length === 0)) {
+        const nextSides: SideSlotDraft[] = [
+          {
+            slot: 'A',
+            name: res.sides?.sideAName?.trim() || '1진영 (A)',
+            outcome: res.sides?.sideAOutcome ?? null,
+          },
+          {
+            slot: 'B',
+            name: res.sides?.sideBName?.trim() || '2진영 (B)',
+            outcome: res.sides?.sideBOutcome ?? null,
+          },
+        ]
+        if (
+          res.sides?.sideCName?.trim() ||
+          (res.participants ?? []).some((part) => part.side === 'C')
+        ) {
+          nextSides.push({
+            slot: 'C',
+            name: res.sides?.sideCName?.trim() || '3진영 (C)',
+            outcome: res.sides?.sideCOutcome ?? null,
+          })
+        }
+        if (
+          res.sides?.sideDName?.trim() ||
+          (res.participants ?? []).some((part) => part.side === 'D')
+        ) {
+          nextSides.push({
+            slot: 'D',
+            name: res.sides?.sideDName?.trim() || '4진영 (D)',
+            outcome: res.sides?.sideDOutcome ?? null,
+          })
+        }
+        setSidesDraft(nextSides)
+        filledCount += 1
+      }
+
+      // 참여국 매칭 + 미등록 참여국 분리 보존
       const modList = countriesQuery.data ?? []
       const histList = histCountriesQuery.data ?? []
       const mappedCountries: CountryParticipantDraft[] = []
+      const pendingUnmatchedCountries: EventFormAssistParticipant[] = []
       const seenUids = new Set<string>()
 
       for (const part of res.participants ?? []) {
@@ -437,31 +736,55 @@ export default function EventFormScreen() {
         let resolvedName = part.name
         let emoji: string | null | undefined = null
 
+        if (histId && !histList.some((histItem) => histItem.id === histId)) {
+          histId = null
+        }
+        if (modId && !modList.some((modItem) => modItem.id === modId)) {
+          modId = null
+        }
+
         if (histId) {
-          const hFound = histList.find((h) => h.id === histId)
-          if (hFound) resolvedName = hFound.name
+          const histFound = histList.find((histItem) => histItem.id === histId)
+          if (histFound) resolvedName = histFound.name
         } else if (modId) {
-          const mFound = modList.find((m) => m.id === modId)
-          if (mFound) {
-            resolvedName = mFound.name
-            emoji = mFound.flagEmoji
+          const modFound = modList.find((modItem) => modItem.id === modId)
+          if (modFound) {
+            resolvedName = modFound.name
+            emoji = modFound.flagEmoji
           }
         } else if (part.name) {
-          const hByName = histList.find((h) => h.name === part.name)
-          if (hByName) {
-            histId = hByName.id
-            resolvedName = hByName.name
+          const histByName = histList.find(
+            (histItem) => histItem.name === part.name,
+          )
+          if (histByName) {
+            histId = histByName.id
+            resolvedName = histByName.name
           } else {
-            const mByName = modList.find((m) => m.name === part.name)
-            if (mByName) {
-              modId = mByName.id
-              resolvedName = mByName.name
-              emoji = mByName.flagEmoji
+            const modByName = modList.find(
+              (modItem) => modItem.name === part.name,
+            )
+            if (modByName) {
+              modId = modByName.id
+              resolvedName = modByName.name
+              emoji = modByName.flagEmoji
             }
           }
         }
 
-        if (!histId && !modId) continue
+        if (!histId && !modId) {
+          if (
+            part.name &&
+            !pendingUnmatchedCountries.some((item) => item.name === part.name)
+          ) {
+            pendingUnmatchedCountries.push({
+              ...part,
+              matchedCountryId: null,
+              matchedHistoricalCountryId: null,
+            })
+          }
+          continue
+        }
+
         const uid = histId ? `hc-${histId}` : `c-${modId}`
         if (seenUids.has(uid)) continue
         seenUids.add(uid)
@@ -473,49 +796,145 @@ export default function EventFormScreen() {
           emoji,
           role: part.role || 'PARTICIPANT',
           roleDescription: part.roleDescription ?? '',
+          sideSlot: isValidSideSlot(part.side) ? part.side : null,
         })
       }
 
+      setUnmatchedCountries(pendingUnmatchedCountries)
+
+      let effectiveCountries = countryParticipants
       if (mappedCountries.length > 0) {
         if (shouldOverwrite || countryParticipants.length === 0) {
+          effectiveCountries = mappedCountries
           setCountryParticipants(mappedCountries)
           filledCount += 1
         } else {
-          const existingSet = new Set(countryParticipants.map((x) => x.uid))
-          const additions = mappedCountries.filter((x) => !existingSet.has(x.uid))
+          const existingSet = new Set(
+            countryParticipants.map((row) => row.uid),
+          )
+          const additions = mappedCountries.filter(
+            (row) => !existingSet.has(row.uid),
+          )
           if (additions.length > 0) {
-            setCountryParticipants([...countryParticipants, ...additions])
+            effectiveCountries = [...countryParticipants, ...additions]
+            setCountryParticipants(effectiveCountries)
             filledCount += 1
           }
         }
       }
 
-      // 참여 인물 매칭
+      // 참여 인물 매칭 (행적 note + 진영 side + 기존 목록 병합!)
+      const countrySideByUid = new Map<string, EventAssistSideSlot>()
+      for (const countryRow of effectiveCountries) {
+        if (countryRow.sideSlot) {
+          countrySideByUid.set(countryRow.uid, countryRow.sideSlot)
+        }
+      }
+
       if (res.persons && res.persons.length > 0) {
         const mappedPersons: PersonParticipantDraft[] = res.persons
-          .filter((p) => Boolean(p.personId))
-          .map((p) => ({
-            personId: p.personId,
-            name: p.name,
-            role: p.role ?? '',
-            note: '',
-          }))
+          .filter((personEntry) => Boolean(personEntry.personId))
+          .map((personEntry) => {
+            const inferredSide = isValidSideSlot(personEntry.side)
+              ? personEntry.side
+              : personEntry.historicalCountryId
+                ? (countrySideByUid.get(
+                    `hc-${personEntry.historicalCountryId}`,
+                  ) ?? null)
+                : personEntry.countryId
+                  ? (countrySideByUid.get(`c-${personEntry.countryId}`) ?? null)
+                  : null
+
+            return {
+              personId: personEntry.personId,
+              name: personEntry.name,
+              role: personEntry.role ?? '',
+              note: personEntry.note ?? '',
+              countryId: personEntry.countryId,
+              historicalCountryId: personEntry.historicalCountryId,
+              sideSlot: inferredSide,
+            }
+          })
+
         if (mappedPersons.length > 0) {
           if (shouldOverwrite || personParticipants.length === 0) {
             setPersonParticipants(mappedPersons)
             filledCount += 1
+          } else {
+            const existingIds = new Set(
+              personParticipants.map((row) => row.personId),
+            )
+            const freshPersons = mappedPersons.filter(
+              (row) => !existingIds.has(row.personId),
+            )
+            if (freshPersons.length > 0) {
+              setPersonParticipants([...personParticipants, ...freshPersons])
+              filledCount += 1
+            }
           }
         }
       }
 
-      // 분야 선택 인트로가 열려 있었다면 본 폼으로 즉시 전환
+      // 미등록 인물 후보 보존!
+      setUnmatchedPersons(res.unmatchedPersons ?? [])
+
+      // 군부대 매칭 + 미등록 군부대 후보 보존
+      if (res.militaryUnits && res.militaryUnits.length > 0) {
+        const mappedUnits: DeployedUnitDraft[] = res.militaryUnits.map(
+          (unitItem: EventFormAssistMilitaryUnit) => {
+            const inferredSide: EventAssistSideSlot = isValidSideSlot(
+              unitItem.side,
+            )
+              ? unitItem.side
+              : (unitItem.historicalCountryId
+                  ? countrySideByUid.get(`hc-${unitItem.historicalCountryId}`)
+                  : unitItem.countryId
+                    ? countrySideByUid.get(`c-${unitItem.countryId}`)
+                    : undefined) ?? 'A'
+            return {
+              militaryUnitId: unitItem.militaryUnitId,
+              name: unitItem.name,
+              countryName: unitItem.countryName,
+              role: unitItem.role,
+              note: unitItem.note,
+              sideSlot: inferredSide,
+            }
+          },
+        )
+        setDeployedUnits((prev) => {
+          if (shouldOverwrite || prev.length === 0) return mappedUnits
+          const seenUnitIds = new Set(prev.map((row) => row.militaryUnitId))
+          return [
+            ...prev,
+            ...mappedUnits.filter((row) => !seenUnitIds.has(row.militaryUnitId)),
+          ]
+        })
+      }
+      setUnmatchedUnits(res.unmatchedMilitaryUnits ?? [])
+
+      // 연관 인과 사건 초안 보존
+      if (!isEdit && res.relatedEvents && res.relatedEvents.length > 0) {
+        setRelatedEventsDraft(res.relatedEvents)
+      }
+
+      // 조약 초안 보존
+      if (!isEdit && res.treaty && res.treaty.mode !== 'none') {
+        setTreatyDraft(res.treaty)
+      }
+
       if (introStageOpen) {
         setIntroStageOpen(false)
       }
 
+      const unmatchedTotal =
+        pendingUnmatchedCountries.length +
+        (res.unmatchedPersons?.length ?? 0) +
+        (res.unmatchedMilitaryUnits?.length ?? 0)
       const sec = (res.latencyMs / 1000).toFixed(1)
       setAiSummaryNote(
-        `${filledCount}개 항목 자동 채움 완료 (${res.modelName} · ${sec}초)`,
+        `${filledCount}개 항목 자동 채움 완료 (${res.modelName} · ${sec}초)${
+          unmatchedTotal > 0 ? ` · 미등록 후보 ${unmatchedTotal}건 발견` : ''
+        }`,
       )
       setDirty(true)
       haptics.success()
@@ -535,6 +954,7 @@ export default function EventFormScreen() {
     if (!aiUndoSnapshot) return
     setTitle(aiUndoSnapshot.title)
     setSubtitle(aiUndoSnapshot.subtitle)
+    setOriginalTitle(aiUndoSnapshot.originalTitle)
     setKind(aiUndoSnapshot.kind)
     setDomain(aiUndoSnapshot.domain)
     setEventType(aiUndoSnapshot.eventType)
@@ -543,13 +963,274 @@ export default function EventFormScreen() {
     setEndField(aiUndoSnapshot.endField)
     setLocation(aiUndoSnapshot.location)
     setLocationNote(aiUndoSnapshot.locationNote)
+    setLocationLatitude(aiUndoSnapshot.locationLatitude)
+    setLocationLongitude(aiUndoSnapshot.locationLongitude)
     setDescription(aiUndoSnapshot.description)
     setKeywords(aiUndoSnapshot.keywords)
     setCountryParticipants(aiUndoSnapshot.countryParticipants)
     setPersonParticipants(aiUndoSnapshot.personParticipants)
+    setSidesDraft(aiUndoSnapshot.sidesDraft)
+    setDeployedUnits(aiUndoSnapshot.deployedUnits)
+    setRelatedEventsDraft(aiUndoSnapshot.relatedEventsDraft)
+    setTreatyDraft(aiUndoSnapshot.treatyDraft)
+    setUnmatchedCountries([])
+    setUnmatchedPersons([])
+    setUnmatchedUnits([])
     setAiUndoSnapshot(null)
     setAiSummaryNote('이전 값으로 복원되었습니다.')
     haptics.selection()
+  }
+
+  const handleBatchCreateAllUnmatched = async (): Promise<boolean> => {
+    if (batchProgress) return false
+    const total =
+      unmatchedCountries.length +
+      unmatchedPersons.length +
+      unmatchedUnits.length
+    if (total === 0) return true
+
+    haptics.medium()
+    setBatchProgress({ done: 0, total })
+    try {
+      const result = await batchCreateEventAiCandidates({
+        eventTitle: title,
+        unmatchedCountries,
+        unmatchedPersons,
+        unmatchedUnits,
+        resolveFallbackCountryForSlot,
+        onProgress: (done, countTotal) =>
+          setBatchProgress({ done, total: countTotal }),
+        onCountryCreated: (cand, created) => {
+          const uid = `hc-${created.id}`
+          setCountryParticipants((prev) =>
+            prev.some((row) => row.uid === uid)
+              ? prev
+              : [
+                  ...prev,
+                  {
+                    uid,
+                    isHistorical: true,
+                    id: created.id,
+                    name: created.name,
+                    role: cand.role || 'PARTICIPANT',
+                    roleDescription: cand.roleDescription ?? '',
+                    sideSlot: isValidSideSlot(cand.side) ? cand.side : null,
+                  },
+                ],
+          )
+          setUnmatchedCountries((prev) =>
+            prev.filter((item) => item.name !== cand.name),
+          )
+        },
+        onPersonCreated: (cand, created) => {
+          setPersonParticipants((prev) =>
+            prev.some((row) => row.personId === created.personId)
+              ? prev
+              : [
+                  ...prev,
+                  {
+                    personId: created.personId,
+                    name: created.displayName,
+                    role: cand.role ?? '',
+                    note: cand.note ?? '',
+                    countryId: created.countryId,
+                    historicalCountryId: created.historicalCountryId,
+                    sideSlot: isValidSideSlot(cand.side) ? cand.side : null,
+                  },
+                ],
+          )
+          setUnmatchedPersons((prev) =>
+            prev.filter((item) => item.name !== cand.name),
+          )
+        },
+        onUnitCreated: (cand, created) => {
+          setDeployedUnits((prev) =>
+            prev.some((row) => row.militaryUnitId === created.militaryUnitId)
+              ? prev
+              : [
+                  ...prev,
+                  {
+                    militaryUnitId: created.militaryUnitId,
+                    name: created.name,
+                    countryName: cand.countryName,
+                    role: cand.role,
+                    note: cand.note,
+                    sideSlot: isValidSideSlot(cand.side) ? cand.side : 'A',
+                  },
+                ],
+          )
+          setUnmatchedUnits((prev) =>
+            prev.filter((item) => item.name !== cand.name),
+          )
+        },
+      })
+
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: qk.historicalCountries.all,
+        }),
+        queryClient.invalidateQueries({ queryKey: qk.persons.all }),
+      ])
+      setDirty(true)
+      haptics.success()
+
+      if (result.failedCount > 0) {
+        Alert.alert(
+          '일부 후보 생성 안내',
+          `${result.createdCount}건 생성·연결 완료, ${result.failedCount}건은 추가 정보가 필요해 건너뛰었습니다.`,
+        )
+      }
+      return true
+    } catch (err) {
+      haptics.error()
+      Alert.alert('일괄 생성 실패', formatErrorMessage(err))
+      return false
+    } finally {
+      setBatchProgress(null)
+    }
+  }
+
+  const handleSingleCreateCountry = async (
+    candidate: EventFormAssistParticipant,
+  ) => {
+    const key = `country:${candidate.name}`
+    if (creatingCandidateKey) return
+    setCreatingCandidateKey(key)
+    try {
+      const created = await quickCreateHistoricalCountryFromAi({
+        candidate,
+        eventTitle: title,
+      })
+      const uid = `hc-${created.id}`
+      setCountryParticipants((prev) =>
+        prev.some((row) => row.uid === uid)
+          ? prev
+          : [
+              ...prev,
+              {
+                uid,
+                isHistorical: true,
+                id: created.id,
+                name: created.name,
+                role: candidate.role || 'PARTICIPANT',
+                roleDescription: candidate.roleDescription ?? '',
+                sideSlot: isValidSideSlot(candidate.side)
+                  ? candidate.side
+                  : null,
+              },
+            ],
+      )
+      setUnmatchedCountries((prev) =>
+        prev.filter((item) => item.name !== candidate.name),
+      )
+      await queryClient.invalidateQueries({
+        queryKey: qk.historicalCountries.all,
+      })
+      setDirty(true)
+      haptics.success()
+    } catch (err) {
+      haptics.error()
+      Alert.alert('역사국가 생성 실패', formatErrorMessage(err))
+    } finally {
+      setCreatingCandidateKey(null)
+    }
+  }
+
+  const handleSingleCreatePerson = async (
+    candidate: EventFormAssistUnmatchedPerson,
+  ) => {
+    const key = `person:${candidate.name}`
+    if (creatingCandidateKey) return
+    setCreatingCandidateKey(key)
+    try {
+      const created = await quickCreatePersonFromAi({
+        candidate,
+        eventTitle: title,
+        fallbackCountry: resolveFallbackCountryForSlot(candidate.side),
+      })
+      setPersonParticipants((prev) =>
+        prev.some((row) => row.personId === created.personId)
+          ? prev
+          : [
+              ...prev,
+              {
+                personId: created.personId,
+                name: created.displayName,
+                role: candidate.role ?? '',
+                note: candidate.note ?? '',
+                countryId: created.countryId,
+                historicalCountryId: created.historicalCountryId,
+                sideSlot: isValidSideSlot(candidate.side)
+                  ? candidate.side
+                  : null,
+              },
+            ],
+      )
+      setUnmatchedPersons((prev) =>
+        prev.filter((item) => item.name !== candidate.name),
+      )
+      await queryClient.invalidateQueries({ queryKey: qk.persons.all })
+      setDirty(true)
+      haptics.success()
+    } catch (err) {
+      haptics.error()
+      Alert.alert('인물 AI 생성 실패', formatErrorMessage(err))
+    } finally {
+      setCreatingCandidateKey(null)
+    }
+  }
+
+  const handleSingleCreateUnit = async (
+    candidate: EventFormAssistUnmatchedMilitaryUnit,
+  ) => {
+    const key = `unit:${candidate.name}`
+    if (creatingCandidateKey) return
+    const fallbackCountry = resolveFallbackCountryForSlot(candidate.side)
+    if (
+      !candidate.matchedCountryId &&
+      !candidate.matchedHistoricalCountryId &&
+      !fallbackCountry
+    ) {
+      Alert.alert(
+        '소속 국가 필요',
+        '먼저 참여 국가를 추가하거나 생성한 뒤 군부대를 생성해 주세요.',
+      )
+      return
+    }
+    setCreatingCandidateKey(key)
+    try {
+      const created = await quickCreateMilitaryUnitFromAi({
+        candidate,
+        fallbackCountry,
+      })
+      setDeployedUnits((prev) =>
+        prev.some((row) => row.militaryUnitId === created.militaryUnitId)
+          ? prev
+          : [
+              ...prev,
+              {
+                militaryUnitId: created.militaryUnitId,
+                name: created.name,
+                countryName: candidate.countryName,
+                role: candidate.role,
+                note: candidate.note,
+                sideSlot: isValidSideSlot(candidate.side)
+                  ? candidate.side
+                  : 'A',
+              },
+            ],
+      )
+      setUnmatchedUnits((prev) =>
+        prev.filter((item) => item.name !== candidate.name),
+      )
+      setDirty(true)
+      haptics.success()
+    } catch (err) {
+      haptics.error()
+      Alert.alert('군부대 생성 실패', formatErrorMessage(err))
+    } finally {
+      setCreatingCandidateKey(null)
+    }
   }
 
   const handleResetForm = () => {
@@ -571,6 +1252,8 @@ export default function EventFormScreen() {
           setEndField({ era: 'AD', year: '', month: '', day: '' })
           setLocation('')
           setLocationNote('')
+          setLocationLatitude(null)
+          setLocationLongitude(null)
           setDescription('')
           setBackground('')
           setAftermath('')
@@ -578,6 +1261,13 @@ export default function EventFormScreen() {
           setKeywords([])
           setCountryParticipants([])
           setPersonParticipants([])
+          setSidesDraft([])
+          setDeployedUnits([])
+          setRelatedEventsDraft([])
+          setTreatyDraft({ mode: 'none' })
+          setUnmatchedCountries([])
+          setUnmatchedPersons([])
+          setUnmatchedUnits([])
           setAiSummaryNote(null)
           setAiUndoSnapshot(null)
           setDirty(false)
@@ -598,32 +1288,34 @@ export default function EventFormScreen() {
 
   const modernOptions: PickerOption[] = useMemo(
     () =>
-      (countriesQuery.data ?? []).map((c) => ({
-        id: c.id,
-        label: c.name,
-        subtitle: c.capital ? `수도 ${c.capital}` : c.fullName,
-        emoji: c.flagEmoji,
+      (countriesQuery.data ?? []).map((countryRow) => ({
+        id: countryRow.id,
+        label: countryRow.name,
+        subtitle: countryRow.capital
+          ? `수도 ${countryRow.capital}`
+          : countryRow.fullName,
+        emoji: countryRow.flagEmoji,
       })),
     [countriesQuery.data],
   )
 
   const histOptions: PickerOption[] = useMemo(
     () =>
-      (histCountriesQuery.data ?? []).map((hc) => ({
-        id: hc.id,
-        label: hc.name,
-        subtitle: hc.enName,
+      (histCountriesQuery.data ?? []).map((histRow) => ({
+        id: histRow.id,
+        label: histRow.name,
+        subtitle: histRow.enName,
       })),
     [histCountriesQuery.data],
   )
 
   const personOptions: PickerOption[] = useMemo(
     () =>
-      (personSearchQuery.data ?? []).map((p) => ({
-        id: p.id,
-        label: formatPersonDisplayName(p),
-        subtitle: formatPersonLifespan(p),
-        imageUrl: p.profileImageUrl,
+      (personSearchQuery.data ?? []).map((personRow) => ({
+        id: personRow.id,
+        label: formatPersonDisplayName(personRow),
+        subtitle: formatPersonLifespan(personRow),
+        imageUrl: personRow.profileImageUrl,
       })),
     [personSearchQuery.data],
   )
@@ -631,12 +1323,12 @@ export default function EventFormScreen() {
   const parentOptions: PickerOption[] = useMemo(
     () =>
       (parentCandidatesQuery.data ?? [])
-        .filter((e) => e.id !== editId)
-        .map((e) => ({
-          id: e.id,
-          label: e.title,
-          subtitle: e.subtitle,
-          badge: EVENT_DOMAINS[e.domain]?.label,
+        .filter((evRow) => evRow.id !== editId)
+        .map((evRow) => ({
+          id: evRow.id,
+          label: evRow.title,
+          subtitle: evRow.subtitle,
+          badge: EVENT_DOMAINS[evRow.domain]?.label,
         })),
     [parentCandidatesQuery.data, editId],
   )
@@ -644,8 +1336,8 @@ export default function EventFormScreen() {
   const parentLabel = useMemo(() => {
     if (!parentEventId) return '최상위 사건 (없음)'
     const found =
-      parentCandidatesQuery.data?.find((e) => e.id === parentEventId)?.title ||
-      detailQuery.data?.parentEvent?.title
+      parentCandidatesQuery.data?.find((evRow) => evRow.id === parentEventId)
+        ?.title || detailQuery.data?.parentEvent?.title
     return found ?? '선택된 상위 사건'
   }, [parentEventId, parentCandidatesQuery.data, detailQuery.data])
 
@@ -712,6 +1404,40 @@ export default function EventFormScreen() {
         dayText: endField.day,
       })
 
+      const origEv = detailQuery.data
+      const resolvedDescription = isEdit
+        ? (preserveRichHtmlIfUnchanged(origEv?.description, description) ??
+          undefined)
+        : description.trim() || undefined
+      const resolvedBackground = isEdit
+        ? (preserveRichHtmlIfUnchanged(origEv?.background, background) ??
+          undefined)
+        : background.trim() || undefined
+      const resolvedAftermath = isEdit
+        ? (preserveRichHtmlIfUnchanged(origEv?.aftermath, aftermath) ??
+          undefined)
+        : aftermath.trim() || undefined
+
+      const preservedImages = (() => {
+        if (!coverUrl) return undefined
+        if (isEdit && origEv?.eventImages && origEv.eventImages.length > 1) {
+          const rest = origEv.eventImages
+            .filter((img) => img.imageUrl !== coverUrl)
+            .map((img, idx) => ({
+              imageUrl: img.imageUrl,
+              caption: img.caption ?? undefined,
+              source: img.source ?? undefined,
+              isPrimary: false,
+              order: idx + 1,
+            }))
+          return [
+            { imageUrl: coverUrl, isPrimary: true, order: 0 },
+            ...rest,
+          ]
+        }
+        return [{ imageUrl: coverUrl, isPrimary: true, order: 0 }]
+      })()
+
       const payload: CreateEventPayload = {
         title: title.trim(),
         subtitle: subtitle.trim() || null,
@@ -727,21 +1453,32 @@ export default function EventFormScreen() {
         endDatePrecision: builtEnd.precision,
         location: location.trim() || undefined,
         locationNote: locationNote.trim() || null,
-        description: description.trim() || undefined,
-        background: background.trim() || undefined,
-        aftermath: aftermath.trim() || undefined,
+        locationLatitude: locationLatitude ?? undefined,
+        locationLongitude: locationLongitude ?? undefined,
+        description: resolvedDescription,
+        background: resolvedBackground,
+        aftermath: resolvedAftermath,
         keywords,
-        eventImages: coverUrl
-          ? [{ imageUrl: coverUrl, isPrimary: true, order: 0 }]
-          : undefined,
+        eventImages: preservedImages,
         eventSections: sections
-          .filter((s) => s.title.trim() || s.content.trim())
-          .map((s, idx) => ({
-            id: s.id,
-            title: s.title.trim() || `단락 ${idx + 1}`,
-            content: s.content.trim(),
-            order: idx,
-          })),
+          .filter((secRow) => secRow.title.trim() || secRow.content.trim())
+          .map((secRow, idx) => {
+            const origSec =
+              isEdit && secRow.id
+                ? origEv?.eventSections?.find(
+                    (existingSec) => existingSec.id === secRow.id,
+                  )
+                : undefined
+            return {
+              id: secRow.id,
+              title: secRow.title.trim() || `단락 ${idx + 1}`,
+              content:
+                (origSec
+                  ? preserveRichHtmlIfUnchanged(origSec.content, secRow.content)
+                  : secRow.content.trim()) ?? '',
+              order: idx,
+            }
+          }),
         relatedCountries: countryParticipants.map((cp) => ({
           countryId: cp.isHistorical ? undefined : cp.id,
           historicalCountryId: cp.isHistorical ? cp.id : undefined,
@@ -752,13 +1489,148 @@ export default function EventFormScreen() {
           personId: pp.personId,
           role: pp.role.trim() || undefined,
           note: pp.note.trim() || undefined,
+          countryId: pp.countryId ?? undefined,
+          historicalCountryId: pp.historicalCountryId ?? undefined,
         })),
       }
 
-      if (isEdit && editId) {
-        return eventsApi.update(editId, payload)
+      const saved =
+        isEdit && editId
+          ? await eventsApi.update(editId, payload)
+          : await eventsApi.create(payload)
+
+      // 진영(Sides) 및 참여 주체 진영 배정 + 투입 군부대 동기화
+      const activeSides = sidesDraft.filter((sd) => sd.name.trim().length > 0)
+      if (activeSides.length >= 2 || deployedUnits.length > 0) {
+        const sidesToSync: SideSlotDraft[] =
+          activeSides.length >= 2
+            ? activeSides
+            : [
+                { slot: 'A', name: '1진영 (A)', outcome: null },
+                { slot: 'B', name: '2진영 (B)', outcome: null },
+              ]
+        try {
+          const syncedSides = await eventsApi.syncSides(
+            saved.id,
+            sidesToSync.map((sd, idx) => ({
+              name: sd.name.trim(),
+              level: 'COALITION',
+              color: SIDE_COLORS[idx] ?? SIDE_COLORS[0],
+              outcome: sd.outcome ?? undefined,
+            })),
+          )
+          const slotToSideId = new Map<EventAssistSideSlot, string>()
+          sidesToSync.forEach((sd, idx) => {
+            const sideId = syncedSides[idx]?.id
+            if (sideId) slotToSideId.set(sd.slot, sideId)
+          })
+
+          const hasCountrySide = countryParticipants.some((cp) =>
+            Boolean(cp.sideSlot && slotToSideId.has(cp.sideSlot)),
+          )
+          const hasPersonSide = personParticipants.some((pp) =>
+            Boolean(pp.sideSlot && slotToSideId.has(pp.sideSlot)),
+          )
+
+          if (hasCountrySide || hasPersonSide) {
+            await eventsApi.update(saved.id, {
+              ...(hasCountrySide
+                ? {
+                    relatedCountries: countryParticipants.map((cp) => ({
+                      countryId: cp.isHistorical ? undefined : cp.id,
+                      historicalCountryId: cp.isHistorical ? cp.id : undefined,
+                      role: cp.role,
+                      roleDescription: cp.roleDescription.trim() || null,
+                      sideId: cp.sideSlot
+                        ? (slotToSideId.get(cp.sideSlot) ?? null)
+                        : null,
+                    })),
+                  }
+                : {}),
+              ...(hasPersonSide
+                ? {
+                    relatedPersons: personParticipants.map((pp) => ({
+                      personId: pp.personId,
+                      role: pp.role.trim() || undefined,
+                      note: pp.note.trim() || undefined,
+                      countryId: pp.countryId ?? undefined,
+                      historicalCountryId: pp.historicalCountryId ?? undefined,
+                      sideId: pp.sideSlot
+                        ? (slotToSideId.get(pp.sideSlot) ?? null)
+                        : null,
+                    })),
+                  }
+                : {}),
+            })
+          }
+
+          if (!isEdit && deployedUnits.length > 0) {
+            for (const [unitIdx, unitDraft] of deployedUnits.entries()) {
+              const targetSideId =
+                slotToSideId.get(unitDraft.sideSlot) ?? syncedSides[0]?.id
+              if (!targetSideId) continue
+              await eventsApi
+                .addSideUnit(saved.id, targetSideId, {
+                  militaryUnitId: unitDraft.militaryUnitId,
+                  role: unitDraft.role ?? undefined,
+                  note: unitDraft.note ?? undefined,
+                  order: unitIdx,
+                })
+                .catch(() => undefined)
+            }
+          }
+        } catch {
+          // 진영 부가 저장 실패 시 본 사건 저장은 유지
+        }
       }
-      return eventsApi.create(payload)
+
+      // 신규 생성 시 AI가 찾은 연관 인과 사건 및 조약 자동 연결
+      if (!isEdit) {
+        if (relatedEventsDraft.length > 0) {
+          for (const relItem of relatedEventsDraft) {
+            if (relItem.relatedEventId === parentEventId) continue
+            await eventsApi
+              .createRelation(saved.id, {
+                relatedEventId: relItem.relatedEventId,
+                relationType: relItem.relationType,
+                direction: relItem.direction,
+                description: relItem.description || null,
+              })
+              .catch(() => undefined)
+          }
+        }
+
+        if (treatyDraft.mode === 'link') {
+          await treatiesApi
+            .linkEvent(treatyDraft.treatyId, {
+              eventId: saved.id,
+              linkType: 'SIGNING',
+            })
+            .catch(() => undefined)
+        } else if (treatyDraft.mode === 'create' && treatyDraft.name.trim()) {
+          await treatiesApi
+            .create({
+              name: treatyDraft.name.trim(),
+              signDate: builtStart.iso || new Date().toISOString(),
+              location: location.trim() || null,
+              summary: treatyDraft.summary?.trim() || null,
+              signatories: countryParticipants.map((cp) => ({
+                countryId: cp.isHistorical ? null : cp.id,
+                historicalCountryId: cp.isHistorical ? cp.id : null,
+                participationType: 'PARTY',
+              })),
+            })
+            .then((createdTreaty) =>
+              treatiesApi.linkEvent(createdTreaty.id, {
+                eventId: saved.id,
+                linkType: 'SIGNING',
+              }),
+            )
+            .catch(() => undefined)
+        }
+      }
+
+      return saved
     },
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: qk.events.all })
@@ -776,6 +1648,41 @@ export default function EventFormScreen() {
     },
   })
 
+  const handleSubmitPress = () => {
+    if (!title.trim()) {
+      Alert.alert('필수 입력', '사건명을 입력해 주세요.')
+      return
+    }
+    const pendingCount =
+      unmatchedCountries.length +
+      unmatchedPersons.length +
+      unmatchedUnits.length
+    if (!isEdit && pendingCount > 0) {
+      Alert.alert(
+        `미등록 후보 ${pendingCount}건 남음`,
+        'AI가 찾은 인물·국가·군부대 후보가 아직 생성되지 않았습니다. 함께 AI로 생성해 사건에 연결하고 등록할까요?',
+        [
+          { text: '취소', style: 'cancel' },
+          {
+            text: '현재 항목만 등록',
+            onPress: () => saveMutation.mutate(),
+          },
+          {
+            text: '함께 생성 후 등록',
+            onPress: () => {
+              void (async () => {
+                const ok = await handleBatchCreateAllUnmatched()
+                if (ok) saveMutation.mutate()
+              })()
+            },
+          },
+        ],
+      )
+      return
+    }
+    saveMutation.mutate()
+  }
+
   const handleClose = () => {
     if (!dirty) {
       nav.back()
@@ -789,7 +1696,9 @@ export default function EventFormScreen() {
 
   if (isEdit && detailQuery.isLoading) {
     return (
-      <SafeAreaView style={[styles.root, { backgroundColor: colors.bg.canvas }]}>
+      <SafeAreaView
+        style={[styles.root, { backgroundColor: colors.bg.canvas }]}
+      >
         <ScreenHeader title="사건 수정" backIcon="close" onBack={handleClose} />
         <LoadingState />
       </SafeAreaView>
@@ -798,15 +1707,21 @@ export default function EventFormScreen() {
 
   const resolvedCover = resolveImageUrl(coverUrl)
   const showBasic = sectionTab === 'all' || sectionTab === 'basic'
-  const showParticipants = sectionTab === 'all' || sectionTab === 'participants'
+  const showParticipants =
+    sectionTab === 'all' || sectionTab === 'participants'
   const showContext = sectionTab === 'all' || sectionTab === 'context'
+  const totalUnmatchedCount =
+    unmatchedCountries.length + unmatchedPersons.length + unmatchedUnits.length
+  const activeSlotOptions =
+    sidesDraft.length >= 2
+      ? sidesDraft.map((sd) => sd.slot)
+      : (['A', 'B'] as EventAssistSideSlot[])
 
   return (
     <SafeAreaView
       edges={['top', 'bottom']}
       style={[styles.root, { backgroundColor: colors.bg.canvas }]}
     >
-      {/* 헤더: 제목 + ⚡ AI 초안 버튼 */}
       <ScreenHeader
         title={
           isEdit
@@ -823,7 +1738,7 @@ export default function EventFormScreen() {
             loading={aiLoading}
             onPress={() => {
               setIntroStageOpen(false)
-              setAiPanelOpen((v) => !v)
+              setAiPanelOpen((prev) => !prev)
             }}
           />
         }
@@ -833,13 +1748,11 @@ export default function EventFormScreen() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {/* === STEP 1: web-admin DomainEntryStage (분야 & 세부 선택 인트로) === */}
         {introStageOpen ? (
           <ScrollView
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
           >
-            {/* AI로 한 번에 시작하기 배너 */}
             <Pressable
               onPress={() => {
                 haptics.medium()
@@ -866,8 +1779,13 @@ export default function EventFormScreen() {
                 <Text style={[Typography.titleSm, { color: colors.text.primary }]}>
                   AI 초안 도우미로 바로 채우기
                 </Text>
-                <Text style={[Typography.caption, { color: colors.text.secondary, marginTop: 2 }]}>
-                  사건명이나 원문을 넣으면 분야·연대·참여국·개요를 자동 작성합니다
+                <Text
+                  style={[
+                    Typography.caption,
+                    { color: colors.text.secondary, marginTop: 2 },
+                  ]}
+                >
+                  사건명만 넣어도 연대·참여국·진영·핵심 인물·행적까지 자동 구성합니다
                 </Text>
               </View>
               <Ionicons
@@ -882,16 +1800,16 @@ export default function EventFormScreen() {
             </Text>
 
             <View style={styles.domainIntroGrid}>
-              {EVENT_DOMAIN_ORDER.map((dk) => {
-                const def = EVENT_DOMAINS[dk]
-                const barColor = getDomainBarColor(dk, scheme)
-                const selected = domain === dk
+              {EVENT_DOMAIN_ORDER.map((domKey) => {
+                const def = EVENT_DOMAINS[domKey]
+                const barColor = getDomainBarColor(domKey, scheme)
+                const selected = domain === domKey
                 return (
                   <Pressable
-                    key={dk}
+                    key={domKey}
                     onPress={() => {
                       haptics.selection()
-                      setDomain(dk)
+                      setDomain(domKey)
                       setEventType(null)
                     }}
                     style={[
@@ -913,7 +1831,7 @@ export default function EventFormScreen() {
                       <Text
                         style={[
                           Typography.titleMd,
-                          { color: colors.text.primary },
+                          { color: colors.text.primary, fontWeight: '700' },
                         ]}
                       >
                         {def.label}
@@ -933,15 +1851,16 @@ export default function EventFormScreen() {
               })}
             </View>
 
-            {/* 선택된 분야의 추천 세부 유형 빠른 진입 */}
-            <SectionCard title={`${EVENT_DOMAINS[domain].label} › 세부 유형 선택 (선택)`}>
+            <SectionCard
+              title={`${EVENT_DOMAINS[domain].label} › 세부 유형 선택 (선택)`}
+            >
               <View style={styles.chipWrap}>
-                {(DOMAIN_RECOMMENDED_TYPES[domain] ?? []).map((tk) => (
+                {(DOMAIN_RECOMMENDED_TYPES[domain] ?? []).map((typeKey) => (
                   <Pressable
-                    key={tk}
+                    key={typeKey}
                     onPress={() => {
                       haptics.light()
-                      setEventType(tk)
+                      setEventType(typeKey)
                       setIntroStageOpen(false)
                     }}
                     style={[
@@ -952,8 +1871,10 @@ export default function EventFormScreen() {
                       },
                     ]}
                   >
-                    <Text style={[Typography.caption, { color: colors.text.primary }]}>
-                      {EVENT_TYPE_LABELS[tk] ?? tk}
+                    <Text
+                      style={[Typography.caption, { color: colors.text.primary }]}
+                    >
+                      {EVENT_TYPE_LABELS[typeKey] ?? typeKey}
                     </Text>
                     <Ionicons
                       name="arrow-forward"
@@ -966,9 +1887,7 @@ export default function EventFormScreen() {
             </SectionCard>
           </ScrollView>
         ) : (
-          /* === STEP 2: 본 양식 + AI 초안 패널 + 구획 네비게이션 === */
           <>
-            {/* 상단 선택된 분야 요약 + 구획 필터 바 */}
             <View
               style={[
                 styles.subNavStrip,
@@ -999,7 +1918,14 @@ export default function EventFormScreen() {
                   [
                     { key: 'all', label: '전체' },
                     { key: 'basic', label: '기본 정보' },
-                    { key: 'participants', label: `참여 주체 (${countryParticipants.length + personParticipants.length})` },
+                    {
+                      key: 'participants',
+                      label: `참여·진영 (${
+                        countryParticipants.length +
+                        personParticipants.length +
+                        totalUnmatchedCount
+                      })`,
+                    },
                     { key: 'context', label: '서술·맥락' },
                   ] as const
                 ).map((tab) => {
@@ -1045,7 +1971,6 @@ export default function EventFormScreen() {
               contentContainerStyle={styles.scrollContent}
               keyboardShouldPersistTaps="handled"
             >
-              {/* AI 사건 초안 도우미 패널 */}
               <AiFormAssistPanel
                 visible={aiPanelOpen}
                 loading={aiLoading}
@@ -1060,19 +1985,570 @@ export default function EventFormScreen() {
                 onUndo={aiUndoSnapshot ? handleUndoAi : undefined}
               />
 
+              {/* AI가 찾은 미등록 후보 (국가 · 인물 · 군부대) 원클릭 생성 카드 — 4면 1px 플랫 보더 준수 */}
+              {totalUnmatchedCount > 0 ? (
+                <SectionCard
+                  title="AI가 찾은 미등록 후보"
+                  count={totalUnmatchedCount}
+                  rightAction={
+                    <Pressable
+                      disabled={Boolean(batchProgress || creatingCandidateKey)}
+                      onPress={() => void handleBatchCreateAllUnmatched()}
+                      style={[
+                        styles.batchCreateBtn,
+                        {
+                          backgroundColor: colors.brand.primary,
+                          opacity:
+                            batchProgress || creatingCandidateKey ? 0.6 : 1,
+                        },
+                      ]}
+                    >
+                      {batchProgress ? (
+                        <>
+                          <ActivityIndicator size="small" color="#FFFFFF" />
+                          <Text style={styles.batchCreateBtnText}>
+                            생성 중 {batchProgress.done}/{batchProgress.total}
+                          </Text>
+                        </>
+                      ) : (
+                        <>
+                          <Ionicons name="sparkles" size={12} color="#FFFFFF" />
+                          <Text style={styles.batchCreateBtnText}>
+                            전체 AI 생성·연결
+                          </Text>
+                        </>
+                      )}
+                    </Pressable>
+                  }
+                >
+                  <View style={styles.formStack}>
+                    <Text
+                      style={[
+                        Typography.caption,
+                        { color: colors.text.secondary },
+                      ]}
+                    >
+                      아카이브에 아직 등재되지 않은 핵심 인물·역사국가·군부대입니다. 한 번에 AI로 약력·생몰·연대를 채워 생성하고 본 사건에 즉시 연결합니다.
+                    </Text>
+
+                    {/* 미등록 국가 후보 */}
+                    {unmatchedCountries.map((countryCand) => {
+                      const rowBusy =
+                        creatingCandidateKey === `country:${countryCand.name}`
+                      return (
+                        <View
+                          key={`uc-${countryCand.name}`}
+                          style={[
+                            styles.candidateCard,
+                            {
+                              backgroundColor: colors.bg.subtle,
+                              borderColor: colors.border.default,
+                            },
+                          ]}
+                        >
+                          <View style={styles.rowBetween}>
+                            <View style={styles.candidateTitleRow}>
+                              <View
+                                style={[
+                                  styles.kindBadge,
+                                  { backgroundColor: colors.brand.primarySoft },
+                                ]}
+                              >
+                                <Text
+                                  style={[
+                                    Typography.micro,
+                                    { color: colors.brand.primary },
+                                  ]}
+                                >
+                                  국가{countryCand.side ? ` · ${countryCand.side}진영` : ''}
+                                </Text>
+                              </View>
+                              <Text
+                                style={[
+                                  Typography.titleSm,
+                                  { color: colors.text.primary },
+                                ]}
+                              >
+                                {countryCand.name}
+                              </Text>
+                            </View>
+                            <Pressable
+                              onPress={() =>
+                                setUnmatchedCountries((prev) =>
+                                  prev.filter(
+                                    (item) => item.name !== countryCand.name,
+                                  ),
+                                )
+                              }
+                              hitSlop={8}
+                            >
+                              <Ionicons
+                                name="close"
+                                size={16}
+                                color={colors.text.muted}
+                              />
+                            </Pressable>
+                          </View>
+
+                          {countryCand.roleDescription ? (
+                            <Text
+                              style={[
+                                Typography.caption,
+                                { color: colors.text.secondary },
+                              ]}
+                            >
+                              {countryCand.roleDescription}
+                            </Text>
+                          ) : null}
+
+                          {countryCand.possibleMatches &&
+                          countryCand.possibleMatches.length > 0 ? (
+                            <View style={styles.chipWrap}>
+                              {countryCand.possibleMatches.map((matchItem) => (
+                                <Pressable
+                                  key={matchItem.id}
+                                  onPress={() => {
+                                    const uid = matchItem.isHistorical
+                                      ? `hc-${matchItem.id}`
+                                      : `c-${matchItem.id}`
+                                    setCountryParticipants((prev) =>
+                                      prev.some((row) => row.uid === uid)
+                                        ? prev
+                                        : [
+                                            ...prev,
+                                            {
+                                              uid,
+                                              isHistorical:
+                                                matchItem.isHistorical,
+                                              id: matchItem.id,
+                                              name: matchItem.name,
+                                              role:
+                                                countryCand.role ||
+                                                'PARTICIPANT',
+                                              roleDescription:
+                                                countryCand.roleDescription ??
+                                                '',
+                                              sideSlot: isValidSideSlot(
+                                                countryCand.side,
+                                              )
+                                                ? countryCand.side
+                                                : null,
+                                            },
+                                          ],
+                                    )
+                                    setUnmatchedCountries((prev) =>
+                                      prev.filter(
+                                        (item) =>
+                                          item.name !== countryCand.name,
+                                      ),
+                                    )
+                                    setDirty(true)
+                                    haptics.selection()
+                                  }}
+                                  style={[
+                                    styles.chip,
+                                    {
+                                      backgroundColor: colors.bg.elevated,
+                                      borderColor: colors.brand.primaryBorder,
+                                    },
+                                  ]}
+                                >
+                                  <Ionicons
+                                    name="link-outline"
+                                    size={12}
+                                    color={colors.brand.primary}
+                                  />
+                                  <Text
+                                    style={[
+                                      Typography.micro,
+                                      { color: colors.brand.primary },
+                                    ]}
+                                  >
+                                    기존 「{matchItem.name}」 연결
+                                  </Text>
+                                </Pressable>
+                              ))}
+                            </View>
+                          ) : null}
+
+                          <Pressable
+                            disabled={Boolean(rowBusy || batchProgress)}
+                            onPress={() =>
+                              void handleSingleCreateCountry(countryCand)
+                            }
+                            style={[
+                              styles.singleCreateBtn,
+                              {
+                                backgroundColor: colors.bg.elevated,
+                                borderColor: colors.border.default,
+                              },
+                            ]}
+                          >
+                            {rowBusy ? (
+                              <ActivityIndicator
+                                size="small"
+                                color={colors.brand.primary}
+                              />
+                            ) : (
+                              <>
+                                <Ionicons
+                                  name="add-circle-outline"
+                                  size={14}
+                                  color={colors.brand.primary}
+                                />
+                                <Text
+                                  style={[
+                                    Typography.caption,
+                                    {
+                                      color: colors.brand.primary,
+                                      fontWeight: '600',
+                                    },
+                                  ]}
+                                >
+                                  AI로 역사국가 생성 후 연결
+                                </Text>
+                              </>
+                            )}
+                          </Pressable>
+                        </View>
+                      )
+                    })}
+
+                    {/* 미등록 인물 후보 */}
+                    {unmatchedPersons.map((personCand) => {
+                      const rowBusy =
+                        creatingCandidateKey === `person:${personCand.name}`
+                      return (
+                        <View
+                          key={`up-${personCand.name}`}
+                          style={[
+                            styles.candidateCard,
+                            {
+                              backgroundColor: colors.bg.subtle,
+                              borderColor: colors.border.default,
+                            },
+                          ]}
+                        >
+                          <View style={styles.rowBetween}>
+                            <View style={styles.candidateTitleRow}>
+                              <View
+                                style={[
+                                  styles.kindBadge,
+                                  { backgroundColor: colors.brand.primarySoft },
+                                ]}
+                              >
+                                <Text
+                                  style={[
+                                    Typography.micro,
+                                    { color: colors.brand.primary },
+                                  ]}
+                                >
+                                  인물{personCand.side ? ` · ${personCand.side}진영` : ''}
+                                </Text>
+                              </View>
+                              <Text
+                                style={[
+                                  Typography.titleSm,
+                                  { color: colors.text.primary },
+                                ]}
+                              >
+                                {personCand.name}
+                                {personCand.originalName
+                                  ? ` (${personCand.originalName})`
+                                  : ''}
+                              </Text>
+                            </View>
+                            <Pressable
+                              onPress={() =>
+                                setUnmatchedPersons((prev) =>
+                                  prev.filter(
+                                    (item) => item.name !== personCand.name,
+                                  ),
+                                )
+                              }
+                              hitSlop={8}
+                            >
+                              <Ionicons
+                                name="close"
+                                size={16}
+                                color={colors.text.muted}
+                              />
+                            </Pressable>
+                          </View>
+
+                          {personCand.role ? (
+                            <Text
+                              style={[
+                                Typography.caption,
+                                {
+                                  color: colors.text.primary,
+                                  fontWeight: '600',
+                                },
+                              ]}
+                            >
+                              역할: {personCand.role}
+                            </Text>
+                          ) : null}
+
+                          {personCand.note ? (
+                            <Text
+                              style={[
+                                Typography.caption,
+                                { color: colors.text.secondary },
+                              ]}
+                            >
+                              {personCand.note}
+                            </Text>
+                          ) : null}
+
+                          {personCand.possibleMatches &&
+                          personCand.possibleMatches.length > 0 ? (
+                            <View style={styles.chipWrap}>
+                              {personCand.possibleMatches.map((matchPerson) => (
+                                <Pressable
+                                  key={matchPerson.personId}
+                                  onPress={() => {
+                                    setPersonParticipants((prev) =>
+                                      prev.some(
+                                        (row) =>
+                                          row.personId === matchPerson.personId,
+                                      )
+                                        ? prev
+                                        : [
+                                            ...prev,
+                                            {
+                                              personId: matchPerson.personId,
+                                              name: matchPerson.name,
+                                              role: personCand.role ?? '',
+                                              note: personCand.note ?? '',
+                                              countryId: matchPerson.countryId,
+                                              historicalCountryId:
+                                                matchPerson.historicalCountryId,
+                                              sideSlot: isValidSideSlot(
+                                                personCand.side,
+                                              )
+                                                ? personCand.side
+                                                : null,
+                                            },
+                                          ],
+                                    )
+                                    setUnmatchedPersons((prev) =>
+                                      prev.filter(
+                                        (item) => item.name !== personCand.name,
+                                      ),
+                                    )
+                                    setDirty(true)
+                                    haptics.selection()
+                                  }}
+                                  style={[
+                                    styles.chip,
+                                    {
+                                      backgroundColor: colors.bg.elevated,
+                                      borderColor: colors.brand.primaryBorder,
+                                    },
+                                  ]}
+                                >
+                                  <Ionicons
+                                    name="link-outline"
+                                    size={12}
+                                    color={colors.brand.primary}
+                                  />
+                                  <Text
+                                    style={[
+                                      Typography.micro,
+                                      { color: colors.brand.primary },
+                                    ]}
+                                  >
+                                    기존 「{matchPerson.name}
+                                    {matchPerson.lifeLabel
+                                      ? ` · ${matchPerson.lifeLabel}`
+                                      : ''}
+                                    」 연결
+                                  </Text>
+                                </Pressable>
+                              ))}
+                            </View>
+                          ) : null}
+
+                          <Pressable
+                            disabled={Boolean(rowBusy || batchProgress)}
+                            onPress={() =>
+                              void handleSingleCreatePerson(personCand)
+                            }
+                            style={[
+                              styles.singleCreateBtn,
+                              {
+                                backgroundColor: colors.bg.elevated,
+                                borderColor: colors.border.default,
+                              },
+                            ]}
+                          >
+                            {rowBusy ? (
+                              <ActivityIndicator
+                                size="small"
+                                color={colors.brand.primary}
+                              />
+                            ) : (
+                              <>
+                                <Ionicons
+                                  name="person-add-outline"
+                                  size={14}
+                                  color={colors.brand.primary}
+                                />
+                                <Text
+                                  style={[
+                                    Typography.caption,
+                                    {
+                                      color: colors.brand.primary,
+                                      fontWeight: '600',
+                                    },
+                                  ]}
+                                >
+                                  AI로 인물 생성 후 사건에 추가
+                                </Text>
+                              </>
+                            )}
+                          </Pressable>
+                        </View>
+                      )
+                    })}
+
+                    {/* 미등록 군부대 후보 */}
+                    {unmatchedUnits.map((unitCand) => {
+                      const rowBusy =
+                        creatingCandidateKey === `unit:${unitCand.name}`
+                      return (
+                        <View
+                          key={`uu-${unitCand.name}`}
+                          style={[
+                            styles.candidateCard,
+                            {
+                              backgroundColor: colors.bg.subtle,
+                              borderColor: colors.border.default,
+                            },
+                          ]}
+                        >
+                          <View style={styles.rowBetween}>
+                            <View style={styles.candidateTitleRow}>
+                              <View
+                                style={[
+                                  styles.kindBadge,
+                                  { backgroundColor: colors.brand.primarySoft },
+                                ]}
+                              >
+                                <Text
+                                  style={[
+                                    Typography.micro,
+                                    { color: colors.brand.primary },
+                                  ]}
+                                >
+                                  군부대{unitCand.side ? ` · ${unitCand.side}진영` : ''}
+                                </Text>
+                              </View>
+                              <Text
+                                style={[
+                                  Typography.titleSm,
+                                  { color: colors.text.primary },
+                                ]}
+                              >
+                                {unitCand.name}
+                                {unitCand.countryName
+                                  ? ` (${unitCand.countryName})`
+                                  : ''}
+                              </Text>
+                            </View>
+                            <Pressable
+                              onPress={() =>
+                                setUnmatchedUnits((prev) =>
+                                  prev.filter(
+                                    (item) => item.name !== unitCand.name,
+                                  ),
+                                )
+                              }
+                              hitSlop={8}
+                            >
+                              <Ionicons
+                                name="close"
+                                size={16}
+                                color={colors.text.muted}
+                              />
+                            </Pressable>
+                          </View>
+
+                          {unitCand.note ? (
+                            <Text
+                              style={[
+                                Typography.caption,
+                                { color: colors.text.secondary },
+                              ]}
+                            >
+                              {unitCand.note}
+                            </Text>
+                          ) : null}
+
+                          <Pressable
+                            disabled={Boolean(rowBusy || batchProgress)}
+                            onPress={() =>
+                              void handleSingleCreateUnit(unitCand)
+                            }
+                            style={[
+                              styles.singleCreateBtn,
+                              {
+                                backgroundColor: colors.bg.elevated,
+                                borderColor: colors.border.default,
+                              },
+                            ]}
+                          >
+                            {rowBusy ? (
+                              <ActivityIndicator
+                                size="small"
+                                color={colors.brand.primary}
+                              />
+                            ) : (
+                              <>
+                                <Ionicons
+                                  name="shield-outline"
+                                  size={14}
+                                  color={colors.brand.primary}
+                                />
+                                <Text
+                                  style={[
+                                    Typography.caption,
+                                    {
+                                      color: colors.brand.primary,
+                                      fontWeight: '600',
+                                    },
+                                  ]}
+                                >
+                                  군부대 생성 후 진영에 투입
+                                </Text>
+                              </>
+                            )}
+                          </Pressable>
+                        </View>
+                      )
+                    })}
+                  </View>
+                </SectionCard>
+              ) : null}
+
               {showBasic ? (
                 <>
-                  {/* 기본 정보 · 분류 */}
                   <SectionCard title="기본 정보 · 분류">
                     <View style={styles.formStack}>
                       <View>
-                        <Text style={[Typography.caption, { color: colors.text.secondary }]}>
+                        <Text
+                          style={[
+                            Typography.caption,
+                            { color: colors.text.secondary },
+                          ]}
+                        >
                           사건명 (필수) *
                         </Text>
                         <TextInput
                           value={title}
-                          onChangeText={(t) => {
-                            setTitle(t)
+                          onChangeText={(nextVal) => {
+                            setTitle(nextVal)
                             setDirty(true)
                           }}
                           placeholder="예: 임진왜란, 베스트팔렌 조약, 살수대첩"
@@ -1087,7 +2563,6 @@ export default function EventFormScreen() {
                           ]}
                         />
 
-                        {/* 사건명 기반 원클릭 AI 자동 채우기 (web-admin AiInlineQuickFillButton) */}
                         <AiInlineQuickFillButton
                           visible={!aiPanelOpen && title.trim().length >= 2}
                           loading={aiLoading}
@@ -1101,13 +2576,18 @@ export default function EventFormScreen() {
                       </View>
 
                       <View>
-                        <Text style={[Typography.caption, { color: colors.text.secondary }]}>
+                        <Text
+                          style={[
+                            Typography.caption,
+                            { color: colors.text.secondary },
+                          ]}
+                        >
                           부제 · 이칭 · 핵심 의의
                         </Text>
                         <TextInput
                           value={subtitle}
-                          onChangeText={(t) => {
-                            setSubtitle(t)
+                          onChangeText={(nextVal) => {
+                            setSubtitle(nextVal)
                             setDirty(true)
                           }}
                           placeholder="한 줄 요약 또는 작전명"
@@ -1124,13 +2604,18 @@ export default function EventFormScreen() {
                       </View>
 
                       <View>
-                        <Text style={[Typography.caption, { color: colors.text.secondary }]}>
+                        <Text
+                          style={[
+                            Typography.caption,
+                            { color: colors.text.secondary },
+                          ]}
+                        >
                           원어·한자 사건명
                         </Text>
                         <TextInput
                           value={originalTitle}
-                          onChangeText={(t) => {
-                            setOriginalTitle(t)
+                          onChangeText={(nextVal) => {
+                            setOriginalTitle(nextVal)
                             setDirty(true)
                           }}
                           placeholder="예: 壬辰倭亂 / Peace of Westphalia"
@@ -1146,23 +2631,30 @@ export default function EventFormScreen() {
                         />
                       </View>
 
-                      {/* 사건 형태 */}
-                      <Text style={[Typography.caption, { color: colors.text.secondary }]}>
+                      <Text
+                        style={[
+                          Typography.caption,
+                          { color: colors.text.secondary },
+                        ]}
+                      >
                         사건 구조
                       </Text>
                       <View style={styles.chipWrap}>
                         {(
                           [
                             { key: 'SINGLE', label: '단일 사건' },
-                            { key: 'COLLECTION', label: '묶음 사건 (전쟁·연속사건)' },
+                            {
+                              key: 'COLLECTION',
+                              label: '묶음 사건 (전쟁·연속사건)',
+                            },
                           ] as const
-                        ).map((k) => {
-                          const active = kind === k.key
+                        ).map((kindOpt) => {
+                          const active = kind === kindOpt.key
                           return (
                             <Pressable
-                              key={k.key}
+                              key={kindOpt.key}
                               onPress={() => {
-                                setKind(k.key)
+                                setKind(kindOpt.key)
                                 setDirty(true)
                               }}
                               style={[
@@ -1187,28 +2679,32 @@ export default function EventFormScreen() {
                                   },
                                 ]}
                               >
-                                {k.label}
+                                {kindOpt.label}
                               </Text>
                             </Pressable>
                           )
                         })}
                       </View>
 
-                      {/* 분야 */}
-                      <Text style={[Typography.caption, { color: colors.text.secondary }]}>
+                      <Text
+                        style={[
+                          Typography.caption,
+                          { color: colors.text.secondary },
+                        ]}
+                      >
                         분야 (1단계)
                       </Text>
                       <View style={styles.chipWrap}>
-                        {EVENT_DOMAIN_ORDER.map((dk) => {
-                          const def = EVENT_DOMAINS[dk]
-                          const barColor = getDomainBarColor(dk, scheme)
-                          const active = domain === dk
+                        {EVENT_DOMAIN_ORDER.map((domKey) => {
+                          const def = EVENT_DOMAINS[domKey]
+                          const barColor = getDomainBarColor(domKey, scheme)
+                          const active = domain === domKey
                           return (
                             <Pressable
-                              key={dk}
+                              key={domKey}
                               onPress={() => {
                                 haptics.selection()
-                                setDomain(dk)
+                                setDomain(domKey)
                                 setDirty(true)
                               }}
                               style={[
@@ -1245,26 +2741,37 @@ export default function EventFormScreen() {
                         })}
                       </View>
 
-                      {/* 세부 분야 */}
                       <View style={styles.rowBetween}>
-                        <Text style={[Typography.caption, { color: colors.text.secondary }]}>
+                        <Text
+                          style={[
+                            Typography.caption,
+                            { color: colors.text.secondary },
+                          ]}
+                        >
                           세부 유형 (2단계 · 선택)
                         </Text>
-                        <Pressable onPress={() => setShowAllTypes((v) => !v)}>
-                          <Text style={[Typography.micro, { color: colors.brand.primary }]}>
+                        <Pressable
+                          onPress={() => setShowAllTypes((prev) => !prev)}
+                        >
+                          <Text
+                            style={[
+                              Typography.micro,
+                              { color: colors.brand.primary },
+                            ]}
+                          >
                             {showAllTypes ? '추천만 보기' : '전체 39종 보기'}
                           </Text>
                         </Pressable>
                       </View>
                       <View style={styles.chipWrap}>
-                        {displayedTypeKeys.map((tk) => {
-                          const active = eventType === tk
+                        {displayedTypeKeys.map((typeKey) => {
+                          const active = eventType === typeKey
                           return (
                             <Pressable
-                              key={tk}
+                              key={typeKey}
                               onPress={() => {
                                 haptics.selection()
-                                setEventType(active ? null : tk)
+                                setEventType(active ? null : typeKey)
                                 setDirty(true)
                               }}
                               style={[
@@ -1289,7 +2796,7 @@ export default function EventFormScreen() {
                                   },
                                 ]}
                               >
-                                {EVENT_TYPE_LABELS[tk] ?? tk}
+                                {EVENT_TYPE_LABELS[typeKey] ?? typeKey}
                               </Text>
                             </Pressable>
                           )
@@ -1298,7 +2805,6 @@ export default function EventFormScreen() {
                     </View>
                   </SectionCard>
 
-                  {/* 시점 · 장소 */}
                   <SectionCard title="발생 시점 · 장소">
                     <View style={styles.formStack}>
                       <HistoricalDateInput
@@ -1312,8 +2818,8 @@ export default function EventFormScreen() {
 
                       <TextInput
                         value={startDateOriginal}
-                        onChangeText={(t) => {
-                          setStartDateOriginal(t)
+                        onChangeText={(nextVal) => {
+                          setStartDateOriginal(nextVal)
                           setDirty(true)
                         }}
                         placeholder="당대 역법·연호 원문 (예: 선조 25년 4월 13일)"
@@ -1339,8 +2845,8 @@ export default function EventFormScreen() {
 
                       <TextInput
                         value={location}
-                        onChangeText={(t) => {
-                          setLocation(t)
+                        onChangeText={(nextVal) => {
+                          setLocation(nextVal)
                           setDirty(true)
                         }}
                         placeholder="발생 장소 (예: 한산도 앞바다)"
@@ -1357,8 +2863,8 @@ export default function EventFormScreen() {
 
                       <TextInput
                         value={locationNote}
-                        onChangeText={(t) => {
-                          setLocationNote(t)
+                        onChangeText={(nextVal) => {
+                          setLocationNote(nextVal)
                           setDirty(true)
                         }}
                         placeholder="위치 보충 설명 (예: 현 경상남도 통영시 한산면)"
@@ -1379,19 +2885,225 @@ export default function EventFormScreen() {
 
               {showParticipants ? (
                 <>
+                  {/* 대립 진영 (Sides) */}
+                  <SectionCard
+                    title="대립 · 협상 진영"
+                    count={sidesDraft.length || undefined}
+                    rightAction={
+                      sidesDraft.length === 0 ? (
+                        <Pressable
+                          onPress={() => {
+                            haptics.selection()
+                            setSidesDraft([
+                              { slot: 'A', name: '1진영 (A)', outcome: null },
+                              { slot: 'B', name: '2진영 (B)', outcome: null },
+                            ])
+                            setDirty(true)
+                          }}
+                        >
+                          <Text
+                            style={[
+                              Typography.caption,
+                              { color: colors.brand.primary },
+                            ]}
+                          >
+                            + 진영 구성
+                          </Text>
+                        </Pressable>
+                      ) : sidesDraft.length < 4 ? (
+                        <Pressable
+                          onPress={() => {
+                            const nextSlot = SIDE_SLOTS[sidesDraft.length]
+                            if (!nextSlot) return
+                            setSidesDraft((prev) => [
+                              ...prev,
+                              {
+                                slot: nextSlot,
+                                name: `${sidesDraft.length + 1}진영 (${nextSlot})`,
+                                outcome: null,
+                              },
+                            ])
+                            setDirty(true)
+                          }}
+                        >
+                          <Text
+                            style={[
+                              Typography.caption,
+                              { color: colors.brand.primary },
+                            ]}
+                          >
+                            + 다자 진영 추가
+                          </Text>
+                        </Pressable>
+                      ) : null
+                    }
+                  >
+                    {sidesDraft.length === 0 ? (
+                      <Text
+                        style={[Typography.caption, { color: colors.text.muted }]}
+                      >
+                        전쟁·전투·외교 분쟁 사건이면 AI 초안이 진영과 승패를 자동으로 채우며, 수동으로 추가할 수도 있습니다.
+                      </Text>
+                    ) : (
+                      <View style={styles.formStack}>
+                        {sidesDraft.map((sideRow, idx) => (
+                          <View
+                            key={sideRow.slot}
+                            style={[
+                              styles.subBox,
+                              {
+                                backgroundColor: colors.bg.cardHover,
+                                borderColor: colors.border.default,
+                              },
+                            ]}
+                          >
+                            <View style={styles.rowBetween}>
+                              <View style={styles.candidateTitleRow}>
+                                <View
+                                  style={[
+                                    styles.dot,
+                                    {
+                                      backgroundColor:
+                                        SIDE_COLORS[idx] ?? SIDE_COLORS[0],
+                                    },
+                                  ]}
+                                />
+                                <Text
+                                  style={[
+                                    Typography.titleSm,
+                                    { color: colors.text.primary },
+                                  ]}
+                                >
+                                  {sideRow.slot} 진영
+                                </Text>
+                              </View>
+                              {sidesDraft.length <= 2 && idx === 0 ? (
+                                <Pressable
+                                  onPress={() => {
+                                    setSidesDraft([])
+                                    setDirty(true)
+                                  }}
+                                >
+                                  <Text
+                                    style={[
+                                      Typography.micro,
+                                      { color: colors.status.danger },
+                                    ]}
+                                  >
+                                    진영 해제
+                                  </Text>
+                                </Pressable>
+                              ) : idx >= 2 ? (
+                                <Pressable
+                                  onPress={() => {
+                                    setSidesDraft((prev) =>
+                                      prev.filter((_, itemIdx) => itemIdx !== idx),
+                                    )
+                                    setDirty(true)
+                                  }}
+                                >
+                                  <Ionicons
+                                    name="trash-outline"
+                                    size={15}
+                                    color={colors.status.danger}
+                                  />
+                                </Pressable>
+                              ) : null}
+                            </View>
+
+                            <TextInput
+                              value={sideRow.name}
+                              onChangeText={(nextVal) => {
+                                const copy = [...sidesDraft]
+                                copy[idx] = { ...copy[idx], name: nextVal }
+                                setSidesDraft(copy)
+                                setDirty(true)
+                              }}
+                              placeholder="진영명 (예: 조명 연합군, 동맹군)"
+                              placeholderTextColor={colors.text.muted}
+                              style={[
+                                styles.input,
+                                {
+                                  backgroundColor: colors.bg.input,
+                                  borderColor: colors.border.default,
+                                  color: colors.text.primary,
+                                },
+                              ]}
+                            />
+
+                            <View style={styles.chipWrap}>
+                              {OUTCOME_OPTIONS.map((outOpt) => {
+                                const active = sideRow.outcome === outOpt.key
+                                return (
+                                  <Pressable
+                                    key={outOpt.key}
+                                    onPress={() => {
+                                      const copy = [...sidesDraft]
+                                      copy[idx] = {
+                                        ...copy[idx],
+                                        outcome: active ? null : outOpt.key,
+                                      }
+                                      setSidesDraft(copy)
+                                      setDirty(true)
+                                    }}
+                                    style={[
+                                      styles.miniRoleChip,
+                                      {
+                                        backgroundColor: active
+                                          ? colors.brand.primary
+                                          : colors.bg.subtle,
+                                      },
+                                    ]}
+                                  >
+                                    <Text
+                                      style={[
+                                        Typography.micro,
+                                        {
+                                          color: active
+                                            ? '#FFFFFF'
+                                            : colors.text.secondary,
+                                        },
+                                      ]}
+                                    >
+                                      {outOpt.label}
+                                    </Text>
+                                  </Pressable>
+                                )
+                              })}
+                            </View>
+                          </View>
+                        ))}
+                      </View>
+                    )}
+                  </SectionCard>
+
                   {/* 참여 국가 */}
                   <SectionCard
                     title="참여 국가 · 정치체"
                     count={countryParticipants.length}
                     rightAction={
                       <View style={styles.inlineBtns}>
-                        <Pressable onPress={() => setPickerTarget('modernCountry')}>
-                          <Text style={[Typography.caption, { color: colors.brand.primary }]}>
+                        <Pressable
+                          onPress={() => setPickerTarget('modernCountry')}
+                        >
+                          <Text
+                            style={[
+                              Typography.caption,
+                              { color: colors.brand.primary },
+                            ]}
+                          >
                             + 현대국
                           </Text>
                         </Pressable>
-                        <Pressable onPress={() => setPickerTarget('histCountry')}>
-                          <Text style={[Typography.caption, { color: colors.brand.primary }]}>
+                        <Pressable
+                          onPress={() => setPickerTarget('histCountry')}
+                        >
+                          <Text
+                            style={[
+                              Typography.caption,
+                              { color: colors.brand.primary },
+                            ]}
+                          >
                             + 역사국
                           </Text>
                         </Pressable>
@@ -1411,7 +3123,12 @@ export default function EventFormScreen() {
                           ]}
                         >
                           <View style={styles.rowBetween}>
-                            <Text style={[Typography.titleSm, { color: colors.text.primary }]}>
+                            <Text
+                              style={[
+                                Typography.titleSm,
+                                { color: colors.text.primary },
+                              ]}
+                            >
                               {cp.emoji ? `${cp.emoji} ` : ''}
                               {cp.name}
                               {cp.isHistorical ? ' (역사)' : ''}
@@ -1419,7 +3136,7 @@ export default function EventFormScreen() {
                             <Pressable
                               onPress={() => {
                                 setCountryParticipants((prev) =>
-                                  prev.filter((_, i) => i !== idx),
+                                  prev.filter((_, rowIdx) => rowIdx !== idx),
                                 )
                                 setDirty(true)
                               }}
@@ -1432,23 +3149,83 @@ export default function EventFormScreen() {
                             </Pressable>
                           </View>
 
-                          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                          {sidesDraft.length >= 2 ? (
                             <View style={styles.inlineBtns}>
-                              {COUNTRY_ROLES.map((r) => {
-                                const active = cp.role === r.key
+                              <Text
+                                style={[
+                                  Typography.micro,
+                                  { color: colors.text.muted },
+                                ]}
+                              >
+                                소속 진영:
+                              </Text>
+                              {activeSlotOptions.map((slotOpt) => {
+                                const active = cp.sideSlot === slotOpt
                                 return (
                                   <Pressable
-                                    key={r.key}
+                                    key={slotOpt}
                                     onPress={() => {
                                       const copy = [...countryParticipants]
-                                      copy[idx] = { ...copy[idx], role: r.key }
+                                      copy[idx] = {
+                                        ...copy[idx],
+                                        sideSlot: active ? null : slotOpt,
+                                      }
+                                      setCountryParticipants(copy)
+                                      setDirty(true)
+                                    }}
+                                    style={[
+                                      styles.miniRoleChip,
+                                      {
+                                        backgroundColor: active
+                                          ? colors.brand.primary
+                                          : colors.bg.subtle,
+                                      },
+                                    ]}
+                                  >
+                                    <Text
+                                      style={[
+                                        Typography.micro,
+                                        {
+                                          color: active
+                                            ? '#FFFFFF'
+                                            : colors.text.secondary,
+                                        },
+                                      ]}
+                                    >
+                                      {slotOpt}진영
+                                    </Text>
+                                  </Pressable>
+                                )
+                              })}
+                            </View>
+                          ) : null}
+
+                          <ScrollView
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                          >
+                            <View style={styles.inlineBtns}>
+                              {COUNTRY_ROLES.map((roleOpt) => {
+                                const active = cp.role === roleOpt.key
+                                return (
+                                  <Pressable
+                                    key={roleOpt.key}
+                                    onPress={() => {
+                                      const copy = [...countryParticipants]
+                                      copy[idx] = {
+                                        ...copy[idx],
+                                        role: roleOpt.key,
+                                      }
                                       setCountryParticipants(copy)
                                       setDirty(true)
                                     }}
                                     style={[
                                       styles.miniRoleChip,
                                       active
-                                        ? { backgroundColor: colors.brand.primary }
+                                        ? {
+                                            backgroundColor:
+                                              colors.brand.primary,
+                                          }
                                         : {
                                             backgroundColor: colors.bg.subtle,
                                           },
@@ -1464,7 +3241,7 @@ export default function EventFormScreen() {
                                         },
                                       ]}
                                     >
-                                      {r.label}
+                                      {roleOpt.label}
                                     </Text>
                                   </Pressable>
                                 )
@@ -1474,9 +3251,12 @@ export default function EventFormScreen() {
 
                           <TextInput
                             value={cp.roleDescription}
-                            onChangeText={(t) => {
+                            onChangeText={(nextVal) => {
                               const copy = [...countryParticipants]
-                              copy[idx] = { ...copy[idx], roleDescription: t }
+                              copy[idx] = {
+                                ...copy[idx],
+                                roleDescription: nextVal,
+                              }
                               setCountryParticipants(copy)
                               setDirty(true)
                             }}
@@ -1495,8 +3275,13 @@ export default function EventFormScreen() {
                       ))}
 
                       {countryParticipants.length === 0 ? (
-                        <Text style={[Typography.caption, { color: colors.text.muted }]}>
-                          상단 + 현대국 / + 역사국 버튼 또는 ⚡ AI 초안으로 자동 연결할 수 있습니다.
+                        <Text
+                          style={[
+                            Typography.caption,
+                            { color: colors.text.muted },
+                          ]}
+                        >
+                          상단 + 현대국 / + 역사국 버튼 또는 AI 초안으로 자동 연결할 수 있습니다.
                         </Text>
                       ) : null}
                     </View>
@@ -1507,19 +3292,170 @@ export default function EventFormScreen() {
                     title="참여 인물"
                     count={personParticipants.length}
                     rightAction={
-                      <Pressable
-                        onPress={() => {
-                          setPersonSearchQ('')
-                          setPickerTarget('person')
-                        }}
-                      >
-                        <Text style={[Typography.caption, { color: colors.brand.primary }]}>
-                          + 인물 연결
-                        </Text>
-                      </Pressable>
+                      <View style={styles.inlineBtns}>
+                        <Pressable
+                          disabled={loadingLeaders}
+                          onPress={() => void handleFetchContemporaryLeaders()}
+                        >
+                          <Text
+                            style={[
+                              Typography.caption,
+                              { color: colors.brand.gold, fontWeight: '700' },
+                            ]}
+                          >
+                            {loadingLeaders ? '탐색 중…' : '당시 지도자 찾기'}
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          onPress={() => {
+                            setPersonSearchQ('')
+                            setPickerTarget('person')
+                          }}
+                        >
+                          <Text
+                            style={[
+                              Typography.caption,
+                              { color: colors.brand.primary, fontWeight: '700' },
+                            ]}
+                          >
+                            + 인물 연결
+                          </Text>
+                        </Pressable>
+                      </View>
                     }
                   >
                     <View style={styles.formStack}>
+                      {leadersSearched ? (
+                        <View
+                          style={[
+                            styles.subBox,
+                            {
+                              backgroundColor: colors.bg.subtle,
+                              borderColor: colors.border.default,
+                            },
+                          ]}
+                        >
+                          <View style={styles.rowBetween}>
+                            <Text
+                              style={[
+                                Typography.micro,
+                                {
+                                  color: colors.text.primary,
+                                  fontWeight: '700',
+                                },
+                              ]}
+                            >
+                              시점·참여국 기준 당대 지도자 (
+                              {leaderCandidates.length})
+                            </Text>
+                            <Pressable
+                              onPress={() => {
+                                setLeadersSearched(false)
+                                setLeaderCandidates([])
+                              }}
+                            >
+                              <Text
+                                style={[
+                                  Typography.micro,
+                                  { color: colors.text.muted },
+                                ]}
+                              >
+                                닫기
+                              </Text>
+                            </Pressable>
+                          </View>
+
+                          {loadingLeaders ? (
+                            <ActivityIndicator
+                              size="small"
+                              color={colors.brand.primary}
+                            />
+                          ) : leaderCandidates.length === 0 ? (
+                            <Text
+                              style={[
+                                Typography.micro,
+                                { color: colors.text.muted, fontWeight: '400' },
+                              ]}
+                            >
+                              해당 연도·참여국에 재위/재임 기록이 있는 인물을 찾지 못했습니다.
+                            </Text>
+                          ) : (
+                            <View style={styles.chipWrap}>
+                              {leaderCandidates.map((leader) => {
+                                const alreadyAdded = personParticipants.some(
+                                  (existing) =>
+                                    existing.personId === leader.personId,
+                                )
+                                return (
+                                  <Pressable
+                                    key={`${leader.personId}-${leader.title}`}
+                                    disabled={alreadyAdded}
+                                    onPress={() => {
+                                      haptics.selection()
+                                      setPersonParticipants((prev) => [
+                                        ...prev,
+                                        {
+                                          personId: leader.personId,
+                                          name: leader.personName,
+                                          role:
+                                            leader.suggestedRole ||
+                                            leader.title,
+                                          note: '',
+                                          countryId: leader.countryId,
+                                          historicalCountryId:
+                                            leader.historicalCountryId,
+                                        },
+                                      ])
+                                      setDirty(true)
+                                    }}
+                                    style={[
+                                      styles.chip,
+                                      {
+                                        backgroundColor: alreadyAdded
+                                          ? colors.brand.primarySoft
+                                          : colors.bg.elevated,
+                                        borderColor: alreadyAdded
+                                          ? colors.brand.primaryBorder
+                                          : colors.border.default,
+                                        opacity: alreadyAdded ? 0.65 : 1,
+                                      },
+                                    ]}
+                                  >
+                                    <Ionicons
+                                      name={
+                                        leader.isMonarchical
+                                          ? 'ribbon-outline'
+                                          : 'briefcase-outline'
+                                      }
+                                      size={12}
+                                      color={
+                                        alreadyAdded
+                                          ? colors.brand.primary
+                                          : colors.text.secondary
+                                      }
+                                    />
+                                    <Text
+                                      style={[
+                                        Typography.micro,
+                                        {
+                                          color: alreadyAdded
+                                            ? colors.brand.primary
+                                            : colors.text.primary,
+                                        },
+                                      ]}
+                                    >
+                                      {leader.personName} · {leader.countryName}{' '}
+                                      ({leader.title}){' '}
+                                      {alreadyAdded ? '추가됨' : '+'}
+                                    </Text>
+                                  </Pressable>
+                                )
+                              })}
+                            </View>
+                          )}
+                        </View>
+                      ) : null}
+
                       {personParticipants.map((pp, idx) => (
                         <View
                           key={pp.personId}
@@ -1532,13 +3468,18 @@ export default function EventFormScreen() {
                           ]}
                         >
                           <View style={styles.rowBetween}>
-                            <Text style={[Typography.titleSm, { color: colors.text.primary }]}>
+                            <Text
+                              style={[
+                                Typography.titleSm,
+                                { color: colors.text.primary },
+                              ]}
+                            >
                               {pp.name}
                             </Text>
                             <Pressable
                               onPress={() => {
                                 setPersonParticipants((prev) =>
-                                  prev.filter((_, i) => i !== idx),
+                                  prev.filter((_, rowIdx) => rowIdx !== idx),
                                 )
                                 setDirty(true)
                               }}
@@ -1551,15 +3492,66 @@ export default function EventFormScreen() {
                             </Pressable>
                           </View>
 
+                          {sidesDraft.length >= 2 ? (
+                            <View style={styles.inlineBtns}>
+                              <Text
+                                style={[
+                                  Typography.micro,
+                                  { color: colors.text.muted },
+                                ]}
+                              >
+                                소속 진영:
+                              </Text>
+                              {activeSlotOptions.map((slotOpt) => {
+                                const active = pp.sideSlot === slotOpt
+                                return (
+                                  <Pressable
+                                    key={slotOpt}
+                                    onPress={() => {
+                                      const copy = [...personParticipants]
+                                      copy[idx] = {
+                                        ...copy[idx],
+                                        sideSlot: active ? null : slotOpt,
+                                      }
+                                      setPersonParticipants(copy)
+                                      setDirty(true)
+                                    }}
+                                    style={[
+                                      styles.miniRoleChip,
+                                      {
+                                        backgroundColor: active
+                                          ? colors.brand.primary
+                                          : colors.bg.subtle,
+                                      },
+                                    ]}
+                                  >
+                                    <Text
+                                      style={[
+                                        Typography.micro,
+                                        {
+                                          color: active
+                                            ? '#FFFFFF'
+                                            : colors.text.secondary,
+                                        },
+                                      ]}
+                                    >
+                                      {slotOpt}진영
+                                    </Text>
+                                  </Pressable>
+                                )
+                              })}
+                            </View>
+                          ) : null}
+
                           <TextInput
                             value={pp.role}
-                            onChangeText={(t) => {
+                            onChangeText={(nextVal) => {
                               const copy = [...personParticipants]
-                              copy[idx] = { ...copy[idx], role: t }
+                              copy[idx] = { ...copy[idx], role: nextVal }
                               setPersonParticipants(copy)
                               setDirty(true)
                             }}
-                            placeholder="역할 (예: 삼도수군통제사, 협상 대표)"
+                            placeholder="역할 (예: 삼도수군통제사 · 조선 수군 지휘)"
                             placeholderTextColor={colors.text.muted}
                             style={[
                               styles.input,
@@ -1573,16 +3565,17 @@ export default function EventFormScreen() {
 
                           <TextInput
                             value={pp.note}
-                            onChangeText={(t) => {
+                            onChangeText={(nextVal) => {
                               const copy = [...personParticipants]
-                              copy[idx] = { ...copy[idx], note: t }
+                              copy[idx] = { ...copy[idx], note: nextVal }
                               setPersonParticipants(copy)
                               setDirty(true)
                             }}
-                            placeholder="인물 시점 서술 메모 (선택)"
+                            placeholder="사건 내 구체적 행적 메모 (선택)"
                             placeholderTextColor={colors.text.muted}
+                            multiline
                             style={[
-                              styles.input,
+                              styles.noteInput,
                               {
                                 backgroundColor: colors.bg.input,
                                 borderColor: colors.border.default,
@@ -1593,28 +3586,205 @@ export default function EventFormScreen() {
                         </View>
                       ))}
                       {personParticipants.length === 0 ? (
-                        <Text style={[Typography.caption, { color: colors.text.muted }]}>
+                        <Text
+                          style={[
+                            Typography.caption,
+                            { color: colors.text.muted },
+                          ]}
+                        >
                           연결된 인물이 없습니다.
                         </Text>
                       ) : null}
                     </View>
                   </SectionCard>
+
+                  {/* 투입 군부대 (AI 또는 생성 연결분) */}
+                  {deployedUnits.length > 0 ? (
+                    <SectionCard
+                      title="투입 군부대"
+                      count={deployedUnits.length}
+                    >
+                      <View style={styles.formStack}>
+                        {deployedUnits.map((unitRow, idx) => (
+                          <View
+                            key={unitRow.militaryUnitId}
+                            style={[
+                              styles.subBox,
+                              {
+                                backgroundColor: colors.bg.cardHover,
+                                borderColor: colors.border.default,
+                              },
+                            ]}
+                          >
+                            <View style={styles.rowBetween}>
+                              <Text
+                                style={[
+                                  Typography.titleSm,
+                                  { color: colors.text.primary },
+                                ]}
+                              >
+                                {unitRow.name}
+                                {unitRow.countryName
+                                  ? ` · ${unitRow.countryName}`
+                                  : ''}
+                              </Text>
+                              <Pressable
+                                onPress={() =>
+                                  setDeployedUnits((prev) =>
+                                    prev.filter((_, rowIdx) => rowIdx !== idx),
+                                  )
+                                }
+                              >
+                                <Ionicons
+                                  name="trash-outline"
+                                  size={15}
+                                  color={colors.status.danger}
+                                />
+                              </Pressable>
+                            </View>
+                            {unitRow.note ? (
+                              <Text
+                                style={[
+                                  Typography.caption,
+                                  { color: colors.text.secondary },
+                                ]}
+                              >
+                                {unitRow.sideSlot}진영 · {unitRow.note}
+                              </Text>
+                            ) : null}
+                          </View>
+                        ))}
+                      </View>
+                    </SectionCard>
+                  ) : null}
                 </>
               ) : null}
 
               {showContext ? (
                 <>
-                  {/* 서사 본문 · 단락 · 키워드 */}
+                  {/* AI가 매칭한 인과 사건 & 조약 미리보기 */}
+                  {!isEdit &&
+                  (relatedEventsDraft.length > 0 ||
+                    treatyDraft.mode !== 'none') ? (
+                    <SectionCard title="연관 사건 · 조약 자동 연결">
+                      <View style={styles.formStack}>
+                        {treatyDraft.mode !== 'none' ? (
+                          <View
+                            style={[
+                              styles.subBox,
+                              {
+                                backgroundColor: colors.bg.subtle,
+                                borderColor: colors.border.default,
+                              },
+                            ]}
+                          >
+                            <View style={styles.rowBetween}>
+                              <Text
+                                style={[
+                                  Typography.titleSm,
+                                  { color: colors.text.primary },
+                                ]}
+                              >
+                                조약:{' '}
+                                {treatyDraft.mode === 'link'
+                                  ? treatyDraft.treatyName
+                                  : treatyDraft.name}
+                              </Text>
+                              <Pressable
+                                onPress={() => setTreatyDraft({ mode: 'none' })}
+                              >
+                                <Ionicons
+                                  name="close"
+                                  size={16}
+                                  color={colors.text.muted}
+                                />
+                              </Pressable>
+                            </View>
+                            <Text
+                              style={[
+                                Typography.micro,
+                                { color: colors.brand.primary },
+                              ]}
+                            >
+                              {treatyDraft.mode === 'link'
+                                ? '기존 조약에 체결 사건으로 연결됩니다'
+                                : '사건 등록 시 새 조약을 함께 생성·연결합니다'}
+                            </Text>
+                          </View>
+                        ) : null}
+
+                        {relatedEventsDraft.map((relEv) => (
+                          <View
+                            key={relEv.relatedEventId}
+                            style={[
+                              styles.subBox,
+                              {
+                                backgroundColor: colors.bg.subtle,
+                                borderColor: colors.border.default,
+                              },
+                            ]}
+                          >
+                            <View style={styles.rowBetween}>
+                              <Text
+                                style={[
+                                  Typography.titleSm,
+                                  { color: colors.text.primary, flex: 1 },
+                                ]}
+                              >
+                                {relEv.title}
+                              </Text>
+                              <Pressable
+                                onPress={() =>
+                                  setRelatedEventsDraft((prev) =>
+                                    prev.filter(
+                                      (item) =>
+                                        item.relatedEventId !==
+                                        relEv.relatedEventId,
+                                    ),
+                                  )
+                                }
+                              >
+                                <Ionicons
+                                  name="close"
+                                  size={16}
+                                  color={colors.text.muted}
+                                />
+                              </Pressable>
+                            </View>
+                            {relEv.description ? (
+                              <Text
+                                style={[
+                                  Typography.caption,
+                                  { color: colors.text.secondary },
+                                ]}
+                              >
+                                {relEv.description}
+                              </Text>
+                            ) : null}
+                          </View>
+                        ))}
+                      </View>
+                    </SectionCard>
+                  ) : null}
+
                   <SectionCard
                     title="역사 서술 · 단락"
                     rightAction={
                       <Pressable
                         onPress={() => {
-                          setSections((prev) => [...prev, { title: '', content: '' }])
+                          setSections((prev) => [
+                            ...prev,
+                            { title: '', content: '' },
+                          ])
                           setDirty(true)
                         }}
                       >
-                        <Text style={[Typography.caption, { color: colors.brand.primary }]}>
+                        <Text
+                          style={[
+                            Typography.caption,
+                            { color: colors.brand.primary },
+                          ]}
+                        >
                           + 전개 단락 추가
                         </Text>
                       </Pressable>
@@ -1622,13 +3792,18 @@ export default function EventFormScreen() {
                   >
                     <View style={styles.formStack}>
                       <View>
-                        <Text style={[Typography.caption, { color: colors.text.secondary }]}>
+                        <Text
+                          style={[
+                            Typography.caption,
+                            { color: colors.text.secondary },
+                          ]}
+                        >
                           개요 설명
                         </Text>
                         <TextInput
                           value={description}
-                          onChangeText={(t) => {
-                            setDescription(t)
+                          onChangeText={(nextVal) => {
+                            setDescription(nextVal)
                             setDirty(true)
                           }}
                           placeholder="사건의 핵심 전말을 서술하세요…"
@@ -1648,13 +3823,18 @@ export default function EventFormScreen() {
                       </View>
 
                       <View>
-                        <Text style={[Typography.caption, { color: colors.text.secondary }]}>
+                        <Text
+                          style={[
+                            Typography.caption,
+                            { color: colors.text.secondary },
+                          ]}
+                        >
                           배경 (선택)
                         </Text>
                         <TextInput
                           value={background}
-                          onChangeText={(t) => {
-                            setBackground(t)
+                          onChangeText={(nextVal) => {
+                            setBackground(nextVal)
                             setDirty(true)
                           }}
                           placeholder="사건이 일어나게 된 역사적 배경…"
@@ -1673,9 +3853,9 @@ export default function EventFormScreen() {
                         />
                       </View>
 
-                      {sections.map((sec, idx) => (
+                      {sections.map((secRow, idx) => (
                         <View
-                          key={sec.id ?? `evsec-${idx}`}
+                          key={secRow.id ?? `evsec-${idx}`}
                           style={[
                             styles.subBox,
                             {
@@ -1685,12 +3865,19 @@ export default function EventFormScreen() {
                           ]}
                         >
                           <View style={styles.rowBetween}>
-                            <Text style={[Typography.caption, { color: colors.brand.primary }]}>
+                            <Text
+                              style={[
+                                Typography.caption,
+                                { color: colors.brand.primary },
+                              ]}
+                            >
                               전개 단락 #{idx + 1}
                             </Text>
                             <Pressable
                               onPress={() => {
-                                setSections((prev) => prev.filter((_, i) => i !== idx))
+                                setSections((prev) =>
+                                  prev.filter((_, rowIdx) => rowIdx !== idx),
+                                )
                                 setDirty(true)
                               }}
                             >
@@ -1702,10 +3889,10 @@ export default function EventFormScreen() {
                             </Pressable>
                           </View>
                           <TextInput
-                            value={sec.title}
-                            onChangeText={(t) => {
+                            value={secRow.title}
+                            onChangeText={(nextVal) => {
                               const copy = [...sections]
-                              copy[idx] = { ...copy[idx], title: t }
+                              copy[idx] = { ...copy[idx], title: nextVal }
                               setSections(copy)
                               setDirty(true)
                             }}
@@ -1721,10 +3908,10 @@ export default function EventFormScreen() {
                             ]}
                           />
                           <TextInput
-                            value={sec.content}
-                            onChangeText={(t) => {
+                            value={secRow.content}
+                            onChangeText={(nextVal) => {
                               const copy = [...sections]
-                              copy[idx] = { ...copy[idx], content: t }
+                              copy[idx] = { ...copy[idx], content: nextVal }
                               setSections(copy)
                               setDirty(true)
                             }}
@@ -1745,13 +3932,18 @@ export default function EventFormScreen() {
                       ))}
 
                       <View>
-                        <Text style={[Typography.caption, { color: colors.text.secondary }]}>
+                        <Text
+                          style={[
+                            Typography.caption,
+                            { color: colors.text.secondary },
+                          ]}
+                        >
                           여파 및 역사적 영향 (선택)
                         </Text>
                         <TextInput
                           value={aftermath}
-                          onChangeText={(t) => {
-                            setAftermath(t)
+                          onChangeText={(nextVal) => {
+                            setAftermath(nextVal)
                             setDirty(true)
                           }}
                           placeholder="사건 이후의 결과와 영향…"
@@ -1772,7 +3964,6 @@ export default function EventFormScreen() {
                     </View>
                   </SectionCard>
 
-                  {/* 상위 사건 · 키워드 · 대표 이미지 */}
                   <SectionCard title="계층 맥락 · 키워드 · 이미지">
                     <View style={styles.formStack}>
                       <Pressable
@@ -1785,7 +3976,12 @@ export default function EventFormScreen() {
                           },
                         ]}
                       >
-                        <Text style={[Typography.caption, { color: colors.text.muted }]}>
+                        <Text
+                          style={[
+                            Typography.caption,
+                            { color: colors.text.muted },
+                          ]}
+                        >
                           상위 사건
                         </Text>
                         <View style={styles.selectorValueRow}>
@@ -1798,13 +3994,21 @@ export default function EventFormScreen() {
                           >
                             {parentLabel}
                           </Text>
-                          <Ionicons name="chevron-down" size={16} color={colors.text.muted} />
+                          <Ionicons
+                            name="chevron-down"
+                            size={16}
+                            color={colors.text.muted}
+                          />
                         </View>
                       </Pressable>
 
-                      {/* 키워드 */}
                       <View>
-                        <Text style={[Typography.caption, { color: colors.text.secondary }]}>
+                        <Text
+                          style={[
+                            Typography.caption,
+                            { color: colors.text.secondary },
+                          ]}
+                        >
                           키워드 태그
                         </Text>
                         <View style={styles.kwInputRow}>
@@ -1832,7 +4036,12 @@ export default function EventFormScreen() {
                               { backgroundColor: colors.brand.primarySoft },
                             ]}
                           >
-                            <Text style={[Typography.caption, { color: colors.brand.primary }]}>
+                            <Text
+                              style={[
+                                Typography.caption,
+                                { color: colors.brand.primary },
+                              ]}
+                            >
                               추가
                             </Text>
                           </Pressable>
@@ -1843,7 +4052,9 @@ export default function EventFormScreen() {
                               <Pressable
                                 key={kw}
                                 onPress={() => {
-                                  setKeywords((prev) => prev.filter((x) => x !== kw))
+                                  setKeywords((prev) =>
+                                    prev.filter((item) => item !== kw),
+                                  )
                                   setDirty(true)
                                 }}
                                 style={[
@@ -1855,7 +4066,10 @@ export default function EventFormScreen() {
                                 ]}
                               >
                                 <Text
-                                  style={[Typography.caption, { color: colors.text.secondary }]}
+                                  style={[
+                                    Typography.caption,
+                                    { color: colors.text.secondary },
+                                  ]}
                                 >
                                   #{kw} ×
                                 </Text>
@@ -1865,7 +4079,6 @@ export default function EventFormScreen() {
                         ) : null}
                       </View>
 
-                      {/* 대표 이미지 */}
                       {resolvedCover ? (
                         <View style={styles.coverPreviewWrap}>
                           <Image
@@ -1881,7 +4094,12 @@ export default function EventFormScreen() {
                                 { backgroundColor: colors.bg.subtle },
                               ]}
                             >
-                              <Text style={[Typography.caption, { color: colors.text.primary }]}>
+                              <Text
+                                style={[
+                                  Typography.caption,
+                                  { color: colors.text.primary },
+                                ]}
+                              >
                                 변경
                               </Text>
                             </Pressable>
@@ -1895,7 +4113,12 @@ export default function EventFormScreen() {
                                 { backgroundColor: colors.status.dangerSoft },
                               ]}
                             >
-                              <Text style={[Typography.caption, { color: colors.status.danger }]}>
+                              <Text
+                                style={[
+                                  Typography.caption,
+                                  { color: colors.status.danger },
+                                ]}
+                              >
                                 삭제
                               </Text>
                             </Pressable>
@@ -1922,7 +4145,12 @@ export default function EventFormScreen() {
                                 size={20}
                                 color={colors.brand.primary}
                               />
-                              <Text style={[Typography.caption, { color: colors.text.secondary }]}>
+                              <Text
+                                style={[
+                                  Typography.caption,
+                                  { color: colors.text.secondary },
+                                ]}
+                              >
                                 대표 이미지 업로드 (선택)
                               </Text>
                             </>
@@ -1937,7 +4165,6 @@ export default function EventFormScreen() {
           </>
         )}
 
-        {/* === web-admin PersonRegisterModalStickyFooter 동기화 (하단 고정 액션 바) === */}
         <View
           style={[
             styles.stickyFooter,
@@ -1956,7 +4183,9 @@ export default function EventFormScreen() {
                   { borderColor: colors.border.default },
                 ]}
               >
-                <Text style={[Typography.titleSm, { color: colors.text.secondary }]}>
+                <Text
+                  style={[Typography.titleSm, { color: colors.text.secondary }]}
+                >
                   취소
                 </Text>
               </Pressable>
@@ -1987,7 +4216,9 @@ export default function EventFormScreen() {
                     { borderColor: colors.border.default },
                   ]}
                 >
-                  <Text style={[Typography.titleSm, { color: colors.text.primary }]}>
+                  <Text
+                    style={[Typography.titleSm, { color: colors.text.primary }]}
+                  >
                     취소
                   </Text>
                 </Pressable>
@@ -2000,7 +4231,9 @@ export default function EventFormScreen() {
                       { borderColor: colors.border.default },
                     ]}
                   >
-                    <Text style={[Typography.caption, { color: colors.text.muted }]}>
+                    <Text
+                      style={[Typography.caption, { color: colors.text.muted }]}
+                    >
                       초기화
                     </Text>
                   </Pressable>
@@ -2008,17 +4241,22 @@ export default function EventFormScreen() {
               </View>
 
               <Pressable
-                disabled={saveMutation.isPending}
-                onPress={() => saveMutation.mutate()}
+                disabled={saveMutation.isPending || Boolean(batchProgress)}
+                onPress={handleSubmitPress}
                 style={({ pressed }) => [
                   styles.footerPrimaryBtn,
                   {
                     backgroundColor: colors.brand.primary,
-                    opacity: saveMutation.isPending ? 0.55 : pressed ? 0.88 : 1,
+                    opacity:
+                      saveMutation.isPending || batchProgress
+                        ? 0.55
+                        : pressed
+                          ? 0.88
+                          : 1,
                   },
                 ]}
               >
-                {saveMutation.isPending ? (
+                {saveMutation.isPending || batchProgress ? (
                   <ActivityIndicator size="small" color="#FFFFFF" />
                 ) : (
                   <>
@@ -2034,7 +4272,6 @@ export default function EventFormScreen() {
         </View>
       </KeyboardAvoidingView>
 
-      {/* 피커 모달 */}
       <EntityPickerModal
         visible={pickerTarget === 'modernCountry'}
         title="참여 현대 국가 추가"
@@ -2042,7 +4279,11 @@ export default function EventFormScreen() {
         allowClear={false}
         onSelect={(opt) => {
           if (!opt) return
-          if (!countryParticipants.some((x) => !x.isHistorical && x.id === opt.id)) {
+          if (
+            !countryParticipants.some(
+              (row) => !row.isHistorical && row.id === opt.id,
+            )
+          ) {
             setCountryParticipants((prev) => [
               ...prev,
               {
@@ -2068,7 +4309,11 @@ export default function EventFormScreen() {
         allowClear={false}
         onSelect={(opt) => {
           if (!opt) return
-          if (!countryParticipants.some((x) => x.isHistorical && x.id === opt.id)) {
+          if (
+            !countryParticipants.some(
+              (row) => row.isHistorical && row.id === opt.id,
+            )
+          ) {
             setCountryParticipants((prev) => [
               ...prev,
               {
@@ -2095,7 +4340,7 @@ export default function EventFormScreen() {
         onSearchQueryChange={setPersonSearchQ}
         onSelect={(opt) => {
           if (!opt) return
-          if (!personParticipants.some((x) => x.personId === opt.id)) {
+          if (!personParticipants.some((row) => row.personId === opt.id)) {
             setPersonParticipants((prev) => [
               ...prev,
               { personId: opt.id, name: opt.label, role: '', note: '' },
@@ -2162,6 +4407,45 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  batchCreateBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: Radii.pill,
+  },
+  batchCreateBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  candidateCard: {
+    padding: 12,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+    gap: 8,
+  },
+  candidateTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  kindBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: Radii.pill,
+  },
+  singleCreateBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 36,
+    borderRadius: Radii.sm,
+    borderWidth: 1,
+  },
   domainIntroGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -2222,6 +4506,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     fontSize: 14,
     marginTop: 5,
+  },
+  noteInput: {
+    minHeight: 58,
+    borderRadius: Radii.sm,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 13.5,
+    lineHeight: 19,
   },
   textArea: {
     minHeight: 96,

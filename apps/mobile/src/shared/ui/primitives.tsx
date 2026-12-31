@@ -26,7 +26,7 @@ import {
 } from '@/src/shared/theme/tokens'
 
 /**
- * web-admin 좌측 레일의 P 로고 서랍 호출 버튼
+ * 정갈한 전역 메뉴 호출 버튼
  */
 export function RailTriggerButton({ onPress }: { onPress: () => void }) {
   const { colors } = useTheme()
@@ -44,7 +44,7 @@ export function RailTriggerButton({ onPress }: { onPress: () => void }) {
         {
           backgroundColor: colors.bg.elevated,
           borderColor: colors.border.default,
-          opacity: pressed ? 0.78 : 1,
+          transform: [{ scale: pressed ? 0.95 : 1 }],
         },
       ]}
     >
@@ -56,7 +56,7 @@ export function RailTriggerButton({ onPress }: { onPress: () => void }) {
       >
         <Text style={styles.pBadgeText}>P</Text>
       </View>
-      <Ionicons name="menu-outline" size={17} color={colors.text.secondary} />
+      <Ionicons name="menu-outline" size={16} color={colors.text.secondary} />
     </Pressable>
   )
 }
@@ -256,13 +256,13 @@ export function DomainBadge({
 }) {
   const { scheme } = useTheme()
   const def = getDomainVisual(domain)
-  const barColor = getDomainBarColor(domain, scheme)
+  const dotColor = getDomainBarColor(domain, scheme)
   const bg = scheme === 'dark' ? def.darkBg : def.lightBg
   const fg = scheme === 'dark' ? def.darkText : def.lightText
 
   return (
     <View style={[styles.domainPill, { backgroundColor: bg }]}>
-      <View style={[styles.domainDot, { backgroundColor: barColor }]} />
+      <View style={[styles.domainDot, { backgroundColor: dotColor }]} />
       <Text style={[Typography.micro, { color: fg }]}>
         {compact ? def.label : formatDomainPathLabel(domain, type)}
       </Text>
@@ -611,8 +611,10 @@ export function FloatingCreateButton({
         end={{ x: 1, y: 1 }}
         style={styles.fabGradient}
       >
-        <Ionicons name="add" size={19} color="#FFFFFF" />
-        <Text style={[Typography.titleSm, { color: '#FFFFFF' }]}>{label}</Text>
+        <Ionicons name="add" size={18} color="#FFFFFF" />
+        <Text style={[Typography.titleSm, { color: '#FFFFFF', fontWeight: '700' }]}>
+          {label}
+        </Text>
       </LinearGradient>
     </Pressable>
   )
@@ -623,11 +625,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 36,
-    paddingLeft: 4,
-    paddingRight: 9,
+    height: 38,
+    paddingLeft: 5,
+    paddingRight: 11,
     borderRadius: Radii.pill,
     borderWidth: 1,
+    shadowColor: '#1E2238',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 1,
   },
   pBadge: {
     width: 26,
@@ -638,7 +645,7 @@ const styles = StyleSheet.create({
   },
   pBadgeText: {
     color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '800',
   },
   headerWrap: {
@@ -646,7 +653,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Space.lg,
-    paddingVertical: 10,
+    paddingVertical: 11,
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: Space.sm,
   },
@@ -662,11 +669,11 @@ const styles = StyleSheet.create({
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
   iconBtn: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
     borderRadius: Radii.pill,
     borderWidth: 1,
     alignItems: 'center',
@@ -675,7 +682,12 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: Radii.lg,
     borderWidth: 1,
-    padding: Space.lg,
+    padding: Space.lg + 2,
+    shadowColor: '#1E2238',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 1,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -686,11 +698,11 @@ const styles = StyleSheet.create({
   cardTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 7,
   },
   countPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 2.5,
     borderRadius: Radii.pill,
     borderWidth: 1,
   },
@@ -698,8 +710,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: Radii.pill,
     gap: 5,
   },
@@ -717,20 +729,25 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    height: 40,
+    height: 44,
     borderRadius: Radii.pill,
     borderWidth: 1,
-    paddingHorizontal: 14,
+    paddingHorizontal: 15,
     gap: 8,
+    shadowColor: '#1E2238',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 6,
+    elevation: 1,
   },
   searchInput: {
     flex: 1,
-    fontSize: 13.5,
+    fontSize: 14,
     paddingVertical: 0,
   },
   filterBtn: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: Radii.pill,
     borderWidth: 1,
     alignItems: 'center',

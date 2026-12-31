@@ -1,6 +1,6 @@
 /**
  * 이름 표기 규칙(동양식 성+이름 vs 서양식 이름+중간이름+성) 및
- * TipTap HTML 본문을 네이티브 단락 블록으로 안전하게 변환하는 유틸리티
+ * TipTap HTML 본문(인라인 엔티티 멘션 링크 포함)을 네이티브 단락 블록으로 변환·보존하는 유틸리티
  */
 
 export function formatPersonDisplayName(person: {
@@ -23,7 +23,6 @@ export function formatPersonDisplayName(person: {
     return [name, middle, surname].filter(Boolean).join(' ')
   }
 
-  // 동양식: 한 글자/두 글자 한글·한자 성이면 붙여 쓰고, 긴 성이나 공백 포함이면 띄어 씀
   const isCompactEastern =
     !middle &&
     surname.length <= 2 &&
@@ -36,9 +35,16 @@ export function formatPersonDisplayName(person: {
   return [surname, middle, name].filter(Boolean).join(' ')
 }
 
+export interface RichTextSegment {
+  text: string
+  entityType?: string
+  entityId?: string
+}
+
 export interface RichTextBlock {
   type: 'heading' | 'bullet' | 'quote' | 'paragraph'
   text: string
+  segments?: RichTextSegment[]
 }
 
 const ENTITY_MAP: Record<string, string> = {
@@ -56,11 +62,11 @@ const ENTITY_MAP: Record<string, string> = {
 
 function decodeHtmlEntities(input: string): string {
   return input
-    .replace(/&(nbsp|amp|lt|gt|quot|#39|apos|mdash|ndash|hellip);/gi, (m) => {
-      return ENTITY_MAP[m.toLowerCase()] ?? m
+    .replace(/&(nbsp|amp|lt|gt|quot|#39|apos|mdash|ndash|hellip);/gi, (matchStr) => {
+      return ENTITY_MAP[matchStr.toLowerCase()] ?? matchStr
     })
-    .replace(/&#(\d+);/g, (_, num) => {
-      const code = parseInt(num, 10)
+    .replace(/&#(\d+);/g, (_, numText: string) => {
+      const code = parseInt(numText, 10)
       return Number.isFinite(code) ? String.fromCharCode(code) : ''
     })
 }
@@ -77,19 +83,118 @@ export function stripHtmlToPlain(html?: string | null): string {
     .trim()
 }
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+export function plainTextToParagraphHtml(text: string): string {
+  const trimmed = text.trim()
+  if (!trimmed) return ''
+  return trimmed
+    .split(/\n{2,}|\r\n\r\n/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean)
+    .map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, '<br>')}</p>`)
+    .join('')
+}
+
+/**
+ * 모바일 멀티라인 입력창에서 본문 텍스트를 건드리지 않았다면
+ * 웹 TipTap이 만든 원본 HTML(인라인 엔티티 링크·제목·목록·인용구)을 100% 보존합니다.
+ */
+export function preserveRichHtmlIfUnchanged(
+  originalHtml: string | null | undefined,
+  editedPlainText: string,
+): string | null {
+  const trimmedEdit = editedPlainText.trim()
+  if (!trimmedEdit) return null
+
+  if (originalHtml && stripHtmlToPlain(originalHtml) === trimmedEdit) {
+    return originalHtml
+  }
+
+  if (originalHtml && /<[a-z][\s\S]*>/i.test(originalHtml)) {
+    return plainTextToParagraphHtml(trimmedEdit)
+  }
+
+  return trimmedEdit
+}
+
+const ENTITY_TOKEN_REGEX = /@@EL:([a-zA-Z]+):([^@]+)@@([\s\S]*?)@@\/EL@@/g
+
+function extractEntityLinkTokens(rawHtml: string): string {
+  return rawHtml.replace(
+    /<(span|a)\b([^>]*)>([\s\S]*?)<\/\1>/gi,
+    (fullMatch, _tagName: string, attrString: string, innerHtml: string) => {
+      const typeMatch = /data-entity-type=["']([^"']+)["']/i.exec(attrString)
+      const idMatch = /data-entity-id=["']([^"']+)["']/i.exec(attrString)
+      if (!typeMatch || !idMatch) return fullMatch
+      const cleanInner = innerHtml.replace(/<[^>]+>/g, '').trim()
+      if (!cleanInner) return ''
+      return `@@EL:${typeMatch[1]}:${idMatch[1]}@@${cleanInner}@@/EL@@`
+    },
+  )
+}
+
+function parseInlineSegments(tokenizedLine: string): {
+  plainText: string
+  segments: RichTextSegment[]
+} {
+  const segments: RichTextSegment[] = []
+  let lastIndex = 0
+  let matchResult: RegExpExecArray | null = null
+  const matcher = new RegExp(ENTITY_TOKEN_REGEX.source, 'g')
+
+  while ((matchResult = matcher.exec(tokenizedLine)) !== null) {
+    if (matchResult.index > lastIndex) {
+      const beforeText = tokenizedLine.slice(lastIndex, matchResult.index)
+      if (beforeText) segments.push({ text: beforeText })
+    }
+    const entityType = matchResult[1]
+    const entityId = matchResult[2]
+    const labelText = matchResult[3]
+    if (labelText) {
+      segments.push({
+        text: labelText,
+        entityType,
+        entityId,
+      })
+    }
+    lastIndex = matchResult.index + matchResult[0].length
+  }
+
+  if (lastIndex < tokenizedLine.length) {
+    const trailing = tokenizedLine.slice(lastIndex)
+    if (trailing) segments.push({ text: trailing })
+  }
+
+  const plainText = segments.map((seg) => seg.text).join('').trim()
+  return {
+    plainText,
+    segments: segments.length > 0 ? segments : [{ text: plainText }],
+  }
+}
+
 export function parseRichTextBlocks(raw?: string | null): RichTextBlock[] {
   if (!raw || !raw.trim()) return []
 
-  // HTML 태그가 없는 일반 텍스트인 경우
   if (!/<[a-z][\s\S]*>/i.test(raw)) {
     return raw
       .split(/\n{2,}|\r\n{2,}/)
       .map((line) => line.trim())
       .filter(Boolean)
-      .map((text) => ({ type: 'paragraph' as const, text }))
+      .map((text) => ({
+        type: 'paragraph' as const,
+        text,
+        segments: [{ text }],
+      }))
   }
 
-  const normalized = raw
+  const withEntityTokens = extractEntityLinkTokens(raw)
+  const normalized = withEntityTokens
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<h[1-4][^>]*>([\s\S]*?)<\/h[1-4]>/gi, '\n@@H@@$1\n')
     .replace(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/gi, '\n@@Q@@$1\n')
@@ -99,26 +204,33 @@ export function parseRichTextBlocks(raw?: string | null): RichTextBlock[] {
 
   const lines = decodeHtmlEntities(normalized)
     .split(/\n+/)
-    .map((l) => l.trim())
+    .map((line) => line.trim())
     .filter(Boolean)
 
-  return lines.map((line): RichTextBlock => {
-    if (line.startsWith('@@H@@')) {
-      return { type: 'heading', text: line.slice(5).trim() }
-    }
-    if (line.startsWith('@@Q@@')) {
-      return { type: 'quote', text: line.slice(5).trim() }
-    }
-    if (line.startsWith('@@B@@')) {
-      return { type: 'bullet', text: line.slice(5).trim() }
-    }
-    return { type: 'paragraph', text: line }
-  }).filter((b) => b.text.length > 0)
+  return lines
+    .map((line): RichTextBlock => {
+      let blockType: RichTextBlock['type'] = 'paragraph'
+      let bodyLine = line
+      if (line.startsWith('@@H@@')) {
+        blockType = 'heading'
+        bodyLine = line.slice(5).trim()
+      } else if (line.startsWith('@@Q@@')) {
+        blockType = 'quote'
+        bodyLine = line.slice(5).trim()
+      } else if (line.startsWith('@@B@@')) {
+        blockType = 'bullet'
+        bodyLine = line.slice(5).trim()
+      }
+      const { plainText, segments } = parseInlineSegments(bodyLine)
+      return {
+        type: blockType,
+        text: plainText,
+        segments,
+      }
+    })
+    .filter((block) => block.text.length > 0)
 }
 
-/**
- * 인물 이니셜 추출
- */
 export function getInitials(displayName: string): string {
   const clean = displayName.trim()
   if (!clean) return '?'

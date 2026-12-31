@@ -37,7 +37,7 @@ export async function setPreferredAiModel(modelId: string): Promise<void> {
 }
 
 /**
- * web-admin AiAssistHeaderButton 동기화 (모달 헤더의 '⚡ AI 초안' 버튼)
+ * web-admin AiAssistHeaderButton 동기화 (모달 헤더의 AI 초안 버튼)
  */
 export function AiAssistHeaderButton({
   active,

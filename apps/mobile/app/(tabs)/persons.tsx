@@ -127,18 +127,18 @@ export default function PersonsTabScreen() {
         <View style={styles.headerRow}>
           <RailTriggerButton onPress={() => setDrawerOpen(true)} />
           <View style={{ flex: 1, marginLeft: 8 }}>
-            <Text style={[Typography.titleLg, { color: colors.text.primary }]}>
-              인물 연표
+            <Text style={[Typography.titleLg, { color: colors.text.primary, fontWeight: '800' }]}>
+              인물 열전
             </Text>
-            <Text style={[Typography.micro, { color: colors.text.muted, fontWeight: '400' }]}>
-              {processedPersons.length.toLocaleString()}명 · 길게 눌러 편집
+            <Text style={[Typography.micro, { color: colors.text.muted, fontWeight: '500' }]}>
+              {processedPersons.length.toLocaleString()}명 · 길게 눌러 수정
             </Text>
           </View>
 
           <Pressable
             onPress={() => {
               haptics.selection()
-              setGroupByCentury((v) => !v)
+              setGroupByCentury((prev) => !prev)
             }}
             style={[
               styles.modeToggle,

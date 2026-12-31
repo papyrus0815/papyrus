@@ -10,7 +10,7 @@ import {
   type ThemeMode,
 } from './tokens'
 
-const THEME_STORAGE_KEY = 'papyrus.mobile.theme_mode'
+const THEME_STORAGE_KEY = 'papyrus.mobile.theme_mode.v2'
 
 interface ThemeStoreState {
   mode: ThemeMode
@@ -20,7 +20,7 @@ interface ThemeStoreState {
 }
 
 export const useThemeStore = create<ThemeStoreState>((set) => ({
-  mode: 'dark',
+  mode: 'light',
   hydrated: false,
   setMode: (mode) => {
     set({ mode })
@@ -48,17 +48,17 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  colors: DarkPalette,
-  scheme: 'dark',
-  mode: 'dark',
+  colors: LightPalette,
+  scheme: 'light',
+  mode: 'light',
   setMode: () => {},
 })
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme()
-  const mode = useThemeStore((s) => s.mode)
-  const setMode = useThemeStore((s) => s.setMode)
-  const hydrate = useThemeStore((s) => s.hydrate)
+  const mode = useThemeStore((state) => state.mode)
+  const setMode = useThemeStore((state) => state.setMode)
+  const hydrate = useThemeStore((state) => state.hydrate)
 
   useEffect(() => {
     void hydrate()

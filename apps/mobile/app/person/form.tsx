@@ -30,7 +30,11 @@ import type { CreatePersonPayload, DateInfoPayload } from '@/src/shared/api/type
 import { formatPersonLifespan } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
-import { formatPersonDisplayName, stripHtmlToPlain } from '@/src/shared/lib/text'
+import {
+  formatPersonDisplayName,
+  preserveRichHtmlIfUnchanged,
+  stripHtmlToPlain,
+} from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
   EntityPickerModal,
@@ -429,23 +433,38 @@ export default function PersonFormScreen() {
         fatherId: fatherRef?.id ?? null,
         motherId: motherRef?.id ?? null,
         influence: validInf,
-        biography: biography.trim() || null,
+        biography: isEdit
+          ? preserveRichHtmlIfUnchanged(detailQuery.data?.biography, biography)
+          : biography.trim() || null,
         nicknames: nicknames
-          .filter((n) => n.nickname.trim())
-          .map((n, idx) => ({
-            nickname: n.nickname.trim(),
-            type: n.type,
+          .filter((nickItem) => nickItem.nickname.trim())
+          .map((nickItem, idx) => ({
+            nickname: nickItem.nickname.trim(),
+            type: nickItem.type,
             priority: idx,
-            reason: n.reason.trim() || null,
+            reason: nickItem.reason.trim() || null,
           })),
         sections: sections
-          .filter((s) => s.title.trim() || s.content.trim())
-          .map((s, idx) => ({
-            id: s.id,
-            title: s.title.trim() || `단락 ${idx + 1}`,
-            content: s.content.trim(),
-            order: idx,
-          })),
+          .filter((secItem) => secItem.title.trim() || secItem.content.trim())
+          .map((secItem, idx) => {
+            const origSection = isEdit && secItem.id
+              ? detailQuery.data?.biographySections?.find(
+                  (existingSec) => existingSec.id === secItem.id,
+                )
+              : undefined
+            return {
+              id: secItem.id,
+              title: secItem.title.trim() || `단락 ${idx + 1}`,
+              content:
+                (origSection
+                  ? preserveRichHtmlIfUnchanged(
+                      origSection.content,
+                      secItem.content,
+                    )
+                  : secItem.content.trim()) ?? '',
+              order: idx,
+            }
+          }),
       }
 
       if (isEdit && editId) {

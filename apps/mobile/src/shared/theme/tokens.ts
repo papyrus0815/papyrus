@@ -64,102 +64,102 @@ export interface ColorPalette {
 export const DarkPalette: ColorPalette = {
   scheme: 'dark',
   bg: {
-    rail: '#0B0B0B',
-    canvas: '#171717',
-    elevated: '#181818',
-    card: '#1D1D1F',
-    cardHover: '#212121',
-    subtle: '#262629',
-    input: 'rgba(255, 255, 255, 0.06)',
-    overlay: 'rgba(0, 0, 0, 0.62)',
-    floating: 'rgba(24, 24, 27, 0.96)',
+    rail: '#0F1118',
+    canvas: '#12141D',
+    elevated: '#1A1D29',
+    card: '#1A1D29',
+    cardHover: '#222636',
+    subtle: '#242838',
+    input: '#171A25',
+    overlay: 'rgba(8, 10, 16, 0.66)',
+    floating: 'rgba(26, 29, 41, 0.96)',
   },
   border: {
-    hairline: '#222225',
-    default: '#2A2A2E',
-    glass: 'rgba(255, 255, 255, 0.10)',
-    strong: '#38383E',
-    accent: 'rgba(99, 106, 242, 0.45)',
-    focus: '#818CF8',
+    hairline: '#232736',
+    default: '#2B3042',
+    glass: 'rgba(255, 255, 255, 0.08)',
+    strong: '#3A4159',
+    accent: 'rgba(124, 130, 255, 0.42)',
+    focus: '#8B90FF',
   },
   text: {
-    primary: '#F5F5F5',
-    secondary: '#A1A1AA',
-    muted: '#909099',
-    inverse: '#171717',
-    accent: '#A5B4FC',
+    primary: '#F3F5F9',
+    secondary: '#B2B8CC',
+    muted: '#7E869E',
+    inverse: '#12141D',
+    accent: '#B4B8FF',
     danger: '#F87171',
     success: '#4ADE80',
   },
   brand: {
-    primary: '#636AF2',
-    hover: '#4F57E8',
-    secondary: '#9F7AEA',
-    cyan: '#32ADE6',
-    primarySoft: 'rgba(99, 106, 242, 0.18)',
-    primaryBorder: 'rgba(99, 106, 242, 0.42)',
+    primary: '#7A80FF',
+    hover: '#686EF5',
+    secondary: '#9381FF',
+    cyan: '#38BDF8',
+    primarySoft: 'rgba(122, 128, 255, 0.16)',
+    primaryBorder: 'rgba(122, 128, 255, 0.34)',
     onPrimary: '#FFFFFF',
-    gold: '#FCD34D',
-    goldSoft: 'rgba(252, 211, 77, 0.14)',
+    gold: '#FBBF24',
+    goldSoft: 'rgba(251, 191, 36, 0.14)',
   },
   status: {
-    danger: '#FF453A',
-    dangerSoft: 'rgba(255, 69, 58, 0.14)',
-    success: '#30D158',
-    successSoft: 'rgba(48, 209, 88, 0.14)',
-    warning: '#FFD60A',
-    warningSoft: 'rgba(255, 214, 10, 0.14)',
+    danger: '#F87171',
+    dangerSoft: 'rgba(248, 113, 113, 0.14)',
+    success: '#34D399',
+    successSoft: 'rgba(52, 211, 153, 0.14)',
+    warning: '#FBBF24',
+    warningSoft: 'rgba(251, 191, 36, 0.14)',
   },
 }
 
 export const LightPalette: ColorPalette = {
   scheme: 'light',
   bg: {
-    rail: '#E7EAF0',
-    canvas: '#FFFFFF',
+    rail: '#F3F5F8',
+    canvas: '#F7F8FA',
     elevated: '#FFFFFF',
     card: '#FFFFFF',
-    cardHover: '#F8FAFC',
-    subtle: '#F1F5F9',
+    cardHover: '#F3F4FA',
+    subtle: '#EFF1F5',
     input: '#FFFFFF',
-    overlay: 'rgba(15, 23, 42, 0.42)',
+    overlay: 'rgba(15, 23, 42, 0.36)',
     floating: 'rgba(255, 255, 255, 0.96)',
   },
   border: {
-    hairline: '#F3F4F6',
-    default: '#E5E7EB',
-    glass: '#E5E7EB',
-    strong: '#D1D5DB',
-    accent: 'rgba(99, 102, 241, 0.38)',
-    focus: '#6366F1',
+    hairline: '#F0F2F6',
+    default: '#E5E8EF',
+    glass: '#E6E9F0',
+    strong: '#D3D8E3',
+    accent: 'rgba(91, 95, 233, 0.30)',
+    focus: '#5B5FE9',
   },
   text: {
-    primary: '#1F2937',
-    secondary: '#4B5563',
-    muted: '#6B7280',
+    primary: '#191F28',
+    secondary: '#4E5968',
+    muted: '#8B95A1',
     inverse: '#FFFFFF',
-    accent: '#4F46E5',
-    danger: '#DC2626',
-    success: '#15803D',
+    accent: '#4F52D6',
+    danger: '#E11D48',
+    success: '#059669',
   },
   brand: {
-    primary: '#6366F1',
-    hover: '#4F46E5',
-    secondary: '#8B5CF6',
-    cyan: '#06B6D4',
-    primarySoft: '#EEF2FF',
-    primaryBorder: '#C7D2FE',
+    primary: '#5B5FE9',
+    hover: '#4B4FD9',
+    secondary: '#7C7FF2',
+    cyan: '#0EA5E9',
+    primarySoft: '#EEF0FF',
+    primaryBorder: '#D6DAFF',
     onPrimary: '#FFFFFF',
     gold: '#D97706',
-    goldSoft: 'rgba(217, 119, 6, 0.10)',
+    goldSoft: '#FEF3C7',
   },
   status: {
-    danger: '#EF4444',
-    dangerSoft: 'rgba(239, 68, 68, 0.10)',
+    danger: '#E11D48',
+    dangerSoft: '#FFE4E8',
     success: '#10B981',
-    successSoft: 'rgba(16, 185, 129, 0.10)',
-    warning: '#F59E0B',
-    warningSoft: 'rgba(245, 158, 11, 0.10)',
+    successSoft: '#DCFCE7',
+    warning: '#D97706',
+    warningSoft: '#FEF3C7',
   },
 }
 
@@ -176,11 +176,11 @@ export const Space = {
 } as const
 
 export const Radii = {
-  xs: 6,
-  sm: 8,
-  md: 12, // web EventCard 기본 12px
-  lg: 16, // web Modal / glassCardMixin 기본 16px
-  xl: 24, // web SearchPill / LoginPanel 24px
+  xs: 8,
+  sm: 12,
+  md: 16,
+  lg: 20,
+  xl: 24,
   pill: 9999,
 } as const
 
@@ -353,6 +353,25 @@ export const EVENT_DOMAIN_ORDER: EventDomainKey[] = [
   'SCIENCE',
   'OTHER',
 ]
+
+export const DOMAIN_ICONS: Record<EventDomainKey, string> = {
+  POLITICS: 'ribbon-outline',
+  DIPLOMACY: 'globe-outline',
+  MILITARY: 'shield-outline',
+  ECONOMY: 'trending-up-outline',
+  SOCIETY: 'people-outline',
+  CULTURE: 'color-palette-outline',
+  RELIGION: 'flame-outline',
+  SCIENCE: 'planet-outline',
+  OTHER: 'document-text-outline',
+}
+
+export function getDomainIconName(domain?: string | null): string {
+  if (domain && domain in DOMAIN_ICONS) {
+    return DOMAIN_ICONS[domain as EventDomainKey]
+  }
+  return DOMAIN_ICONS.OTHER
+}
 
 export function getDomainVisual(domain?: string | null): DomainVisual {
   if (domain && domain in EVENT_DOMAINS) {

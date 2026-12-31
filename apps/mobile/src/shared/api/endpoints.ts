@@ -2,20 +2,36 @@ import { httpRequest, uploadImageAsset, type UploadCategory } from './http'
 import type {
   AccountMe,
   AiModelSpec,
+  ContemporaryLeaderCandidate,
   Country,
+  CountryStatehoodEvents,
   CreateEventPayload,
+  CreateHistoricalCountryPayload,
+  CreateMilitaryUnitPayload,
   CreatePersonPayload,
   Dynasty,
   DynastyDetail,
+  EntityConnectionsResponse,
   EntitySearchItem,
   EventFormAssistResponse,
   EventItem,
   EventNarrativeAssistResponse,
+  EventOverviewResponse,
+  EventRelationDirection,
+  EventRelationItem,
+  EventRelationType,
+  EventSideSyncInput,
+  EventSideUnitView,
+  EventSideView,
   FamilyTreeResponse,
   HistoricalCountry,
+  HistoricalCountryFormAssistResponse,
+  NotificationItem,
   Person,
+  PersonContemporariesResponse,
   PersonDetail,
   PersonFormAssistResponse,
+  PersonReignAdjacencyResponse,
   PersonSearchItem,
   RagQueryResponse,
   UpdateEventPayload,
@@ -31,19 +47,33 @@ export interface EventsFilterParams {
   domain?: string
   types?: string
   century?: string
+  hasNoDescription?: boolean
+  hasNoCountries?: boolean
+  createdSinceDays?: number
   includeSubEvents?: boolean
 }
 
 export const qk = {
   me: ['account', 'me'] as const,
+  notifications: {
+    all: ['notifications'] as const,
+    list: (unreadOnly = false) => ['notifications', 'list', unreadOnly] as const,
+  },
+  entityGraph: {
+    connections: (kind: string, id: string) =>
+      ['entity-graph', kind, id, 'connections'] as const,
+  },
   persons: {
     all: ['persons'] as const,
     list: () => ['persons', 'list'] as const,
     detail: (id: string) => ['persons', 'detail', id] as const,
     familyTree: (id: string) => ['persons', 'family-tree', id] as const,
+    contemporaries: (id: string) => ['persons', 'contemporaries', id] as const,
+    reignAdjacency: (id: string) => ['persons', 'reign-adjacency', id] as const,
     byCountry: (countryId: string) => ['persons', 'by-country', countryId] as const,
-    byHistoricalCountry: (hcId: string) => ['persons', 'by-historical-country', hcId] as const,
-    search: (q: string) => ['persons', 'search', q] as const,
+    byHistoricalCountry: (hcId: string) =>
+      ['persons', 'by-historical-country', hcId] as const,
+    search: (queryText: string) => ['persons', 'search', queryText] as const,
   },
   events: {
     all: ['events'] as const,
@@ -51,7 +81,13 @@ export const qk = {
     count: (params: Omit<EventsFilterParams, 'offset' | 'limit'>) =>
       ['events', 'count', params] as const,
     detail: (id: string) => ['events', 'detail', id] as const,
-    onThisDay: (month: number, day: number) => ['events', 'on-this-day', month, day] as const,
+    relations: (id: string) => ['events', 'relations', id] as const,
+    sideUnits: (id: string) => ['events', 'side-units', id] as const,
+    overview: (id: string) => ['events', 'overview', id] as const,
+    statehood: (targetKey: string) => ['events', 'statehood', targetKey] as const,
+    deleted: () => ['events', 'deleted'] as const,
+    onThisDay: (month: number, day: number) =>
+      ['events', 'on-this-day', month, day] as const,
   },
   countries: {
     all: ['countries'] as const,
@@ -60,7 +96,8 @@ export const qk = {
   },
   historicalCountries: {
     all: ['historical-countries'] as const,
-    list: (entityKind?: string) => ['historical-countries', 'list', entityKind ?? 'ALL'] as const,
+    list: (entityKind?: string) =>
+      ['historical-countries', 'list', entityKind ?? 'ALL'] as const,
     detail: (id: string) => ['historical-countries', 'detail', id] as const,
   },
   dynasties: {
@@ -68,7 +105,7 @@ export const qk = {
     list: () => ['dynasties', 'list'] as const,
     detail: (id: string) => ['dynasties', 'detail', id] as const,
   },
-  search: (q: string) => ['entity-link-search', q] as const,
+  search: (queryText: string) => ['entity-link-search', queryText] as const,
 }
 
 export const authApi = {
@@ -77,12 +114,66 @@ export const authApi = {
       method: 'POST',
       body: dto,
       skipAuth: true,
+      timeoutMs: 8000,
     }),
   logout: () => httpRequest<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
 }
 
 export const accountApi = {
   me: () => httpRequest<AccountMe | null>('/account/me'),
+  updateDisplayName: (displayName: string) =>
+    httpRequest<{ ok: boolean; displayName: string }>('/account/display-name', {
+      method: 'PATCH',
+      body: { displayName },
+    }),
+  setRepresentativePerson: (personId: string | null) =>
+    httpRequest<{ ok: boolean }>('/account/representative-person', {
+      method: 'PATCH',
+      body: { personId },
+    }),
+  changePassword: (dto: { currentPassword: string; newPassword: string }) =>
+    httpRequest<{ ok: boolean }>('/account/change-password', {
+      method: 'POST',
+      body: dto,
+    }),
+}
+
+export const notificationsApi = {
+  list: (params?: { limit?: number; unreadOnly?: boolean }) =>
+    httpRequest<NotificationItem[]>('/notifications', {
+      query: {
+        limit: params?.limit ?? 40,
+        unreadOnly: params?.unreadOnly ? 'true' : undefined,
+      },
+    }),
+  markRead: (id: string) =>
+    httpRequest<{ ok: true }>(`/notifications/${encodeURIComponent(id)}/read`, {
+      method: 'PATCH',
+    }),
+  markAllRead: () =>
+    httpRequest<{ ok: true }>('/notifications/read-all', {
+      method: 'PATCH',
+    }),
+}
+
+export const entityGraphApi = {
+  getConnections: (
+    kind:
+      | 'person'
+      | 'event'
+      | 'country'
+      | 'historicalCountry'
+      | 'dynasty'
+      | 'organization'
+      | 'treaty'
+      | 'militaryUnit'
+      | 'politicalParty'
+      | 'personGroup',
+    id: string,
+  ) =>
+    httpRequest<EntityConnectionsResponse>(
+      `/entity-graph/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/connections`,
+    ),
 }
 
 export const personsApi = {
@@ -90,17 +181,29 @@ export const personsApi = {
   getById: (id: string) => httpRequest<Person>(`/persons/${encodeURIComponent(id)}`),
   getDetail: (id: string) =>
     httpRequest<PersonDetail>(`/persons/${encodeURIComponent(id)}/detail`),
-  getFamilyTree: (id: string) =>
+  getFamilyTree: (id: string, includeCollaterals = false) =>
     httpRequest<FamilyTreeResponse>(`/persons/${encodeURIComponent(id)}/family-tree`, {
-      query: { includeCollaterals: 'false' },
+      query: { includeCollaterals: includeCollaterals ? 'true' : 'false' },
     }),
+  getContemporaries: (id: string, limit = 30) =>
+    httpRequest<PersonContemporariesResponse>(
+      `/persons/${encodeURIComponent(id)}/contemporaries`,
+      { query: { limit } },
+    ),
+  getReignAdjacency: (id: string, scope: 'instance' | 'succession' = 'succession') =>
+    httpRequest<PersonReignAdjacencyResponse>(
+      `/persons/${encodeURIComponent(id)}/reign-adjacency`,
+      { query: { scope } },
+    ),
   getByCountry: (countryId: string) =>
     httpRequest<Person[]>(`/persons/by-country/${encodeURIComponent(countryId)}`),
   getByHistoricalCountry: (hcId: string) =>
-    httpRequest<Person[]>(`/persons/by-historical-country/${encodeURIComponent(hcId)}`),
-  search: (q: string, limit = 25) =>
+    httpRequest<Person[]>(
+      `/persons/by-historical-country/${encodeURIComponent(hcId)}`,
+    ),
+  search: (queryText: string, limit = 25) =>
     httpRequest<PersonSearchItem[]>('/persons/search', {
-      query: { q, limit },
+      query: { q: queryText, limit },
     }),
   create: (dto: CreatePersonPayload) =>
     httpRequest<Person>('/persons', {
@@ -130,6 +233,9 @@ export const eventsApi = {
         domain: params.domain,
         types: params.types,
         century: params.century,
+        hasNoDescription: params.hasNoDescription ? 'true' : undefined,
+        hasNoCountries: params.hasNoCountries ? 'true' : undefined,
+        createdSinceDays: params.createdSinceDays,
         includeSubEvents: params.includeSubEvents ? 'true' : undefined,
       },
     }),
@@ -142,6 +248,9 @@ export const eventsApi = {
         domain: params.domain,
         types: params.types,
         century: params.century,
+        hasNoDescription: params.hasNoDescription ? 'true' : undefined,
+        hasNoCountries: params.hasNoCountries ? 'true' : undefined,
+        createdSinceDays: params.createdSinceDays,
         includeSubEvents: params.includeSubEvents ? 'true' : undefined,
       },
     }),
@@ -149,6 +258,86 @@ export const eventsApi = {
   getOnThisDay: (month: number, day: number, limit = 8) =>
     httpRequest<EventItem[]>('/events/on-this-day', {
       query: { month, day, limit },
+    }),
+  getRelations: (id: string) =>
+    httpRequest<EventRelationItem[]>(`/events/${encodeURIComponent(id)}/relations`),
+  createRelation: (
+    id: string,
+    dto: {
+      relatedEventId: string
+      relationType: EventRelationType
+      direction?: EventRelationDirection
+      description?: string | null
+    },
+  ) =>
+    httpRequest<EventRelationItem>(`/events/${encodeURIComponent(id)}/relations`, {
+      method: 'POST',
+      body: dto,
+    }),
+  removeRelation: (id: string, relationId: string) =>
+    httpRequest<void>(
+      `/events/${encodeURIComponent(id)}/relations/${encodeURIComponent(relationId)}`,
+      { method: 'DELETE' },
+    ),
+  syncSides: (id: string, sides: EventSideSyncInput[]) =>
+    httpRequest<EventSideView[]>(`/events/${encodeURIComponent(id)}/sides`, {
+      method: 'PUT',
+      body: { sides },
+    }),
+  getSideUnits: (id: string) =>
+    httpRequest<EventSideUnitView[]>(`/events/${encodeURIComponent(id)}/side-units`),
+  addSideUnit: (
+    eventId: string,
+    sideId: string,
+    dto: {
+      militaryUnitId: string
+      role?: string | null
+      note?: string | null
+      order?: number
+    },
+  ) =>
+    httpRequest<EventSideUnitView[]>(
+      `/events/${encodeURIComponent(eventId)}/sides/${encodeURIComponent(sideId)}/units`,
+      {
+        method: 'POST',
+        body: dto,
+      },
+    ),
+  getOverview: (id: string) =>
+    httpRequest<EventOverviewResponse>(`/events/${encodeURIComponent(id)}/overview`),
+  getStatehood: (params: { countryId?: string; historicalCountryId?: string }) =>
+    httpRequest<CountryStatehoodEvents>('/events/statehood', { query: params }),
+  getContemporaryLeaders: (params: {
+    date: string
+    datePrecision?: string
+    endDate?: string
+    endDatePrecision?: string
+    countryIds?: string
+    historicalCountryIds?: string
+  }) =>
+    httpRequest<ContemporaryLeaderCandidate[]>('/events/contemporary-leaders', {
+      query: params,
+    }),
+  getDeleted: () => httpRequest<EventItem[]>('/events/deleted/list'),
+  restore: (id: string) =>
+    httpRequest<EventItem>(`/events/${encodeURIComponent(id)}/restore`, {
+      method: 'POST',
+    }),
+  removePermanent: (id: string) =>
+    httpRequest<void>(`/events/${encodeURIComponent(id)}/permanent`, {
+      method: 'DELETE',
+    }),
+  promoteToCollection: (
+    id: string,
+    sections: {
+      sectionId: string
+      to: 'background' | 'aftermath' | 'child'
+      title?: string
+    }[],
+  ) =>
+    httpRequest<EventItem>(`/events/${encodeURIComponent(id)}/split`, {
+      method: 'POST',
+      body: { sections },
     }),
   create: (dto: CreateEventPayload) =>
     httpRequest<EventItem>('/events', {
@@ -169,7 +358,8 @@ export const eventsApi = {
 
 export const countriesApi = {
   getAll: () => httpRequest<Country[]>('/countries'),
-  getById: (id: string) => httpRequest<Country>(`/countries/${encodeURIComponent(id)}`),
+  getById: (id: string) =>
+    httpRequest<Country>(`/countries/${encodeURIComponent(id)}`),
 }
 
 export const historicalCountriesApi = {
@@ -178,7 +368,65 @@ export const historicalCountriesApi = {
       query: { entityKind },
     }),
   getById: (id: string) =>
-    httpRequest<HistoricalCountry>(`/historical-countries/${encodeURIComponent(id)}`),
+    httpRequest<HistoricalCountry>(
+      `/historical-countries/${encodeURIComponent(id)}`,
+    ),
+  create: (dto: CreateHistoricalCountryPayload) =>
+    httpRequest<HistoricalCountry>('/historical-countries', {
+      method: 'POST',
+      body: dto,
+    }),
+}
+
+export const militaryUnitsApi = {
+  create: (dto: CreateMilitaryUnitPayload) =>
+    httpRequest<{
+      id: string
+      name: string
+      unitType?: string | null
+      branch?: string | null
+      countryId?: string | null
+      historicalCountryId?: string | null
+    }>('/military-units', {
+      method: 'POST',
+      body: dto,
+    }),
+}
+
+export const treatiesApi = {
+  create: (dto: {
+    name: string
+    type?: string
+    signDate?: string
+    location?: string | null
+    summary?: string | null
+    signatories?: {
+      countryId?: string | null
+      historicalCountryId?: string | null
+      participationType?: string
+    }[]
+  }) =>
+    httpRequest<{ id: string; name: string }>('/treaties', {
+      method: 'POST',
+      body: dto,
+    }),
+  linkEvent: (
+    treatyId: string,
+    dto: {
+      eventId: string
+      linkType?: 'SIGNING' | 'RATIFICATION' | 'VIOLATION' | 'RELATED'
+    },
+  ) =>
+    httpRequest<{ id: string }>(
+      `/treaties/${encodeURIComponent(treatyId)}/events`,
+      {
+        method: 'POST',
+        body: {
+          eventId: dto.eventId,
+          linkType: dto.linkType ?? 'SIGNING',
+        },
+      },
+    ),
 }
 
 export const dynastiesApi = {
@@ -188,12 +436,11 @@ export const dynastiesApi = {
 }
 
 export const searchApi = {
-  global: async (q: string) => {
-    const res = await httpRequest<{ items: EntitySearchItem[] } | EntitySearchItem[]>(
-      '/entity-link-search',
-      { query: { q } },
-    )
-    return Array.isArray(res) ? res : res.items ?? []
+  global: async (queryText: string) => {
+    const res = await httpRequest<
+      { items: EntitySearchItem[] } | EntitySearchItem[]
+    >('/entity-link-search', { query: { q: queryText } })
+    return Array.isArray(res) ? res : (res.items ?? [])
   },
 }
 
@@ -254,17 +501,27 @@ export const SHARED_AI_MODELS: AiModelSpec[] = [
 export const aiApi = {
   assistEventForm: (input: {
     promptOrText: string
+    scope?: 'basic' | 'full'
     currentTitle?: string
     currentDomain?: string
+    currentEventType?: string | null
+    parentEventContext?: {
+      id?: string
+      title: string
+      dateLabel?: string | null
+    } | null
+    participantHints?: string[]
     preferredModel?: string
   }) =>
     httpRequest<EventFormAssistResponse>('/ai/assist/event-form', {
       method: 'POST',
       body: input,
+      timeoutMs: 60000,
     }),
 
   assistPersonForm: (input: {
     promptOrText: string
+    contextHint?: string | null
     currentName?: string
     currentSurname?: string
     countryId?: string | null
@@ -275,7 +532,23 @@ export const aiApi = {
     httpRequest<PersonFormAssistResponse>('/ai/assist/person-form', {
       method: 'POST',
       body: input,
+      timeoutMs: 60000,
     }),
+
+  assistHistoricalCountryForm: (input: {
+    promptOrText: string
+    currentName?: string
+    editingHistoricalCountryId?: string
+    preferredModel?: string
+  }) =>
+    httpRequest<HistoricalCountryFormAssistResponse>(
+      '/ai/assist/historical-country-form',
+      {
+        method: 'POST',
+        body: input,
+        timeoutMs: 60000,
+      },
+    ),
 
   assistEventNarrative: (input: {
     eventId: string
@@ -286,6 +559,7 @@ export const aiApi = {
     httpRequest<EventNarrativeAssistResponse>('/ai/assist/event-narrative', {
       method: 'POST',
       body: input,
+      timeoutMs: 60000,
     }),
 
   queryRag: (input: {
@@ -296,5 +570,6 @@ export const aiApi = {
     httpRequest<RagQueryResponse>('/ai/rag/query', {
       method: 'POST',
       body: input,
+      timeoutMs: 60000,
     }),
 }

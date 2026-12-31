@@ -216,6 +216,7 @@ export interface PersonSearchItem {
 
 export interface FamilyTreeNode {
   id: string
+  isOwned?: boolean
   name: string
   surname?: string | null
   middleName?: string | null
@@ -228,19 +229,30 @@ export interface FamilyTreeNode {
   deathEra?: string | null
   deathYear?: number | null
   isAlive?: boolean
+  fatherId?: string | null
+  motherId?: string | null
+  adoptiveFatherId?: string | null
+  adoptiveMotherId?: string | null
   generation?: number
+  country?: {
+    id: string
+    name: string
+    flagEmoji?: string | null
+    defaultNameDisplayOrder?: string | null
+  } | null
 }
 
 export interface FamilyTreeEdge {
+  source: string
+  target: string
+  type: 'parent-child' | 'spouse' | string
+  lineage?: 'biological' | 'adoptive'
   fromId?: string
   toId?: string
-  source?: string
-  target?: string
   parentId?: string
   childId?: string
   spouseAId?: string
   spouseBId?: string
-  type?: string
 }
 
 export interface FamilyTreeResponse {
@@ -249,6 +261,40 @@ export interface FamilyTreeResponse {
   nodes?: FamilyTreeNode[]
   persons?: FamilyTreeNode[]
   edges?: FamilyTreeEdge[]
+}
+
+export interface ReignAdjacencyNeighbor {
+  relation: 'PREDECESSOR' | 'SUCCESSOR'
+  person: PersonContemporariesResponse['rulers'][number]['person']
+  record: PersonContemporariesResponse['rulers'][number]['records'][number] & {
+    startDatePrecision?: string | null
+  }
+  overlapsAnchor: boolean
+  coBoundary: boolean
+  isSelf: boolean
+}
+
+export interface ReignAdjacencyEntry {
+  subjectRecordId: string
+  subjectIsMonarchical: boolean
+  scope: {
+    countryId: string | null
+    historicalCountryId: string | null
+    degradedToStrict: boolean
+  }
+  predecessors: ReignAdjacencyNeighbor[]
+  successors: ReignAdjacencyNeighbor[]
+  omittedCoBoundaryCount: number
+}
+
+export interface PersonReignAdjacencyResponse {
+  meta: {
+    scope: 'instance' | 'succession'
+    totalSubjectRecords: number
+    bcSkippedCount: number
+    noCountryCount: number
+  }
+  entries: ReignAdjacencyEntry[]
 }
 
 export interface DateInfoPayload {
@@ -308,6 +354,252 @@ export type UpdatePersonPayload = Partial<CreatePersonPayload> & {
   expectedUpdatedAt?: string
 }
 
+export interface EventSideMemberCountry {
+  participantId: string
+  countryId: string | null
+  historicalCountryId: string | null
+  name: string
+  role: string
+  participation: string | null
+  joinReason: string | null
+  withdrawReason: string | null
+}
+
+export interface EventSideView {
+  id: string
+  name: string
+  level: string | null
+  color: string | null
+  description: string | null
+  parentSideId: string | null
+  sortOrder: number
+  outcome: 'VICTORY' | 'DEFEAT' | 'STALEMATE' | 'WITHDRAWAL' | 'INCONCLUSIVE' | string | null
+  outcomeNote: string | null
+  objective: string | null
+  strategy: string | null
+  tactics: string | null
+  intelligence: string | null
+  logistics: string | null
+  participants: EventSideMemberCountry[]
+  persons: {
+    personEventId: string
+    personId: string
+    name: string
+    surname: string | null
+    role: string | null
+  }[]
+  organizations: {
+    relationId: string
+    organizationId: string
+    name: string
+    role: string
+  }[]
+  politicalParties: {
+    relationId: string
+    partyId: string
+    name: string
+    shortName: string | null
+    brandColor: string | null
+    role: string
+  }[]
+}
+
+export interface EventSideUnitView {
+  id: string
+  sideId: string
+  role: string | null
+  note: string | null
+  sortOrder: number
+  commander: {
+    id: string
+    name: string
+    rank: string | null
+    role: string | null
+  } | null
+  metrics: {
+    id: string
+    metricKey: string
+    metricName: string
+    unit: string | null
+    value: number | null
+    approx: boolean
+  }[]
+  unit: {
+    id: string
+    name: string
+    abbreviation?: string | null
+    branch?: string | null
+    unitType?: string | null
+    countryName?: string | null
+  }
+}
+
+export type EventRelationType =
+  | 'LED_TO'
+  | 'INFLUENCED'
+  | 'RESPONSE_TO'
+  | 'CONCURRENT'
+  | 'RELATED'
+
+export type EventRelationDirection = 'outgoing' | 'incoming'
+
+export interface EventRelationItem {
+  id: string
+  relationType: EventRelationType
+  direction: EventRelationDirection
+  description: string | null
+  createdAt: string
+  event: {
+    id: string
+    title: string
+    startEra: 'BC' | 'AD' | null
+    startYear: number | null
+    startMonth: number | null
+    startDay: number | null
+    startDate: string | null
+    startDatePrecision: string | null
+    domain: EventDomainKey
+  }
+}
+
+export interface EventSeriesContext {
+  id: string
+  title: string
+  shortTitle: string | null
+  organizationName: string | null
+  cadenceLabel: string
+  editionCount: number
+  position: number
+  currentEditionBadge: string | null
+  prevEdition: {
+    id: string
+    title: string
+    editionBadge: string | null
+    startDate: string | null
+  } | null
+  nextEdition: {
+    id: string
+    title: string
+    editionBadge: string | null
+    startDate: string | null
+  } | null
+}
+
+export interface EventOverviewNode {
+  id: string
+  parentEventId: string | null
+  title: string
+  domain: EventDomainKey
+  type: string | null
+  kind: 'SINGLE' | 'COLLECTION'
+  startDate: string | null
+  startDatePrecision: string | null
+  endDate: string | null
+  endDatePrecision: string | null
+  countries: {
+    key: string
+    id: string
+    kind: 'modern' | 'historical'
+    name: string
+    flagEmoji: string | null
+    role: string | null
+  }[]
+  persons: {
+    personId: string
+    name: string | null
+    surname: string | null
+    profileImageUrl: string | null
+    role: string | null
+  }[]
+  sides: {
+    id: string
+    name: string
+    color: string | null
+    outcome?: string | null
+    deployedUnits?: { id: string; name: string; commanderName?: string | null }[]
+    deployedWeapons?: { id: string; assetKind: string; assetName: string; quantity: number | null }[]
+  }[]
+}
+
+export interface EventOverviewResponse {
+  root: EventOverviewNode
+  descendants: EventOverviewNode[]
+  truncated: boolean
+}
+
+export interface StatehoodEventItem {
+  id: string
+  title: string
+  startDate?: string | null
+  startDatePrecision?: string | null
+  startEra?: Era | null
+  startYear?: number | null
+  startMonth?: number | null
+  startDay?: number | null
+  domain?: EventDomainKey
+  roleDescription?: string | null
+  imageUrl?: string | null
+}
+
+export interface CountryStatehoodEvents {
+  founded: StatehoodEventItem[]
+  dissolved: StatehoodEventItem[]
+}
+
+export interface PersonContemporariesResponse {
+  meta: {
+    window: { fromYear: number; toYear: number }
+    derivedFromSubject: boolean
+    scope: 'all' | 'sameCountry'
+    totalPersons: number
+    omittedCount: number
+  }
+  rulers: {
+    person: {
+      id: string
+      name: string | null
+      surname: string | null
+      middleName: string | null
+      nameDisplayOrder: string | null
+      country: { defaultNameDisplayOrder: string | null } | null
+      profileImageUrl: string | null
+      isAlive: boolean
+      isOwned: boolean
+    }
+    records: {
+      recordId: string
+      isMonarchical: boolean
+      title: string | null
+      regnalName: string | null
+      ordinal: number | null
+      startYear: number
+      endYear: number | null
+      country: { id: string; name: string; flagEmoji: string | null } | null
+      historicalCountry: { id: string; name: string } | null
+    }[]
+    overlapYears: number
+  }[]
+}
+
+export interface ContemporaryLeaderCandidate {
+  personId: string
+  personName: string
+  surname: string | null
+  givenName: string | null
+  profileImageUrl: string | null
+  positionType: string
+  isMonarchical: boolean
+  ordinal: number | null
+  title: string
+  suggestedRole: string
+  countryId: string | null
+  historicalCountryId: string | null
+  countryName: string
+  flagEmoji: string | null
+  tenureStartYear: number | null
+  tenureEndYear: number | null
+}
+
 export interface EventItem {
   id: string
   title: string
@@ -327,14 +619,20 @@ export interface EventItem {
   isDayKnown?: boolean
   location?: string | null
   locationNote?: string | null
-  locationLatitude?: number | null
-  locationLongitude?: number | null
+  locationLatitude?: number | string | null
+  locationLongitude?: number | string | null
+  phaseId?: string | null
+  seriesId?: string | null
+  seriesTitle?: string | null
+  editionBadge?: string | null
+  seriesContext?: EventSeriesContext | null
   domain: EventDomainKey
   type: string | null
   kind: 'SINGLE' | 'COLLECTION'
   keywords?: string[] | null
   thumbnail?: string | null
   parentEventId?: string | null
+  parentLinkReason?: string | null
   parentEvent?: {
     id: string
     title: string
@@ -342,19 +640,41 @@ export interface EventItem {
     startDatePrecision?: string | null
     domain?: EventDomainKey
   } | null
+  extraParents?: {
+    id: string
+    title: string
+    reason?: string | null
+  }[]
+  extraParentCount?: number
+  relatedCount?: number
   childEvents?: EventItem[]
+  extraChildren?: {
+    id: string
+    title: string
+    reason?: string | null
+    startDate?: string | null
+    startDatePrecision?: string | null
+  }[]
+  deathsAtEvent?: {
+    personId: string
+    name: string
+    label: string
+    dateLabel: string | null
+  }[]
   phases?: {
     id: string
     title: string
     description?: string | null
     order: number
   }[]
+  sides?: EventSideView[]
   eventSections?: {
     id: string
     title: string
     content: string
     order: number
     sectionType?: string
+    subjectEventId?: string | null
   }[]
   eventImages?: {
     id: string
@@ -371,8 +691,12 @@ export interface EventItem {
     role?: string | null
     roleDescription?: string | null
     note?: string | null
+    sideId?: string | null
     sideName?: string | null
     sideColor?: string | null
+    sideOutcome?: string | null
+    joinReason?: string | null
+    withdrawReason?: string | null
   }[]
   relatedHistoricalCountries?: {
     id: string
@@ -380,20 +704,38 @@ export interface EventItem {
     role?: string | null
     roleDescription?: string | null
     note?: string | null
+    existenceWarning?: string | null
+    sideId?: string | null
     sideName?: string | null
     sideColor?: string | null
+    sideOutcome?: string | null
+    joinReason?: string | null
+    withdrawReason?: string | null
+  }[]
+  countrySwitches?: {
+    countryId: string | null
+    historicalCountryId: string | null
+    name: string
+    flagEmoji?: string | null
+    role?: string | null
+    sideName?: string | null
+    joinReason?: string | null
+    withdrawReason?: string | null
   }[]
   relatedPersons?: {
     id: string
     personId: string
     role?: string | null
     note?: string | null
+    sideId?: string | null
     participationCountryName?: string | null
     officesAtEvent?: string[]
+    lifespanWarning?: string | null
     deathAtEvent?: {
       label: string
       dateLabel: string | null
       cause: string | null
+      violent?: boolean
     } | null
     person?: {
       id: string
@@ -404,19 +746,135 @@ export interface EventItem {
       nameDisplayOrder?: string | null
       country?: { defaultNameDisplayOrder?: string | null } | null
     } | null
+    countryId?: string | null
+    historicalCountryId?: string | null
   }[]
   treaties?: {
+    linkId?: string
+    linkType?: 'SIGNING' | 'RATIFICATION' | 'VIOLATION' | 'RELATED'
+    linkNote?: string | null
     id: string
     name: string
+    alias?: string | null
+    type?: string
     signDate?: string | null
+    effectiveDate?: string | null
+    expiryDate?: string | null
+    violationDate?: string | null
+    violationReason?: string | null
+    location?: string | null
     summary?: string | null
+    signatoryCount?: number
+    termCount?: number
+    signatories?: {
+      participationType: string
+      countryName: string | null
+      personName: string | null
+      roleLabel?: string | null
+    }[]
+    termsPreview?: {
+      id: string
+      order: number
+      title: string | null
+      excerpt: string
+      isSecret: boolean
+    }[]
   }[]
   organizations?: {
+    relationId?: string
     organizationId: string
     name: string
+    shortName?: string | null
     role: string
+    roleDescription?: string | null
     type: string
+    latestStock?: {
+      date: string | null
+      price: string | null
+      currency: string | null
+    } | null
   }[]
+  politicalParties?: {
+    relationId: string
+    partyId: string
+    name: string
+    shortName: string | null
+    ideology: string | null
+    brandColor: string | null
+    role: string
+    roleDescription: string | null
+    country: { id: string; name: string } | null
+    historicalCountry: { id: string; name: string } | null
+  }[]
+  elections?: {
+    id: string
+    name: string
+    pollDate: string | null
+    electionType?: string | null
+    totalSeats?: number | null
+    voterTurnoutPercent?: number | null
+  }[]
+  politicalSystemsFounded?: {
+    id: string
+    name: string | null
+    governmentForm: string | null
+    legislatureType: string | null
+    startYear: number | null
+    endYear: number | null
+    countryName: string | null
+    constitutionLaw: { id: string; name: string } | null
+  }[]
+  accessions?: {
+    recordId: string
+    isMonarchical: boolean
+    personId: string
+    personName: string
+    title: string | null
+    regnalName: string | null
+    countryName: string | null
+    startYear: number | null
+    endYear: number | null
+  }[]
+  warDeclarations?: {
+    id: string
+    kind: string
+    displayTitle: string
+    casusBelli: string | null
+    summary?: string | null
+    declaredYear: number | null
+    declaredMonth: number | null
+    declaredDay: number | null
+    declaringCountryName: string
+    declaringFlagEmoji: string | null
+    targetCountryName: string
+    targetFlagEmoji: string | null
+    decidedByPerson?: { id: string; displayName: string } | null
+    yeas?: number | null
+    nays?: number | null
+    peaceTreaty?: { id: string; name: string } | null
+  }[]
+  warDeclarationsInWar?: {
+    id: string
+    kind: string
+    displayTitle: string
+    casusBelli: string | null
+    declaredYear: number | null
+    declaredMonth: number | null
+    declaredDay: number | null
+    declaringCountryName: string
+    declaringFlagEmoji: string | null
+    targetCountryName: string
+    targetFlagEmoji: string | null
+  }[]
+  cabinetEvents?: {
+    id: string
+    cabinetId: string
+    role: string | null
+    note: string | null
+    cabinet?: { id?: string; name?: string | null } | null
+  }[]
+  deletedAt?: string
+  restoredChildCount?: number
   createdAt?: string
   updatedAt?: string
 }
@@ -427,6 +885,7 @@ export interface EventParticipantInput {
   role?: string
   roleDescription?: string | null
   note?: string | null
+  sideId?: string | null
 }
 
 export interface CreateEventPayload {
@@ -445,6 +904,8 @@ export interface CreateEventPayload {
   endDateOriginal?: string | null
   location?: string
   locationNote?: string | null
+  locationLatitude?: number | null
+  locationLongitude?: number | null
   description?: string
   background?: string
   aftermath?: string
@@ -452,6 +913,7 @@ export interface CreateEventPayload {
   eventImages?: {
     imageUrl: string
     caption?: string
+    source?: string
     isPrimary?: boolean
     order?: number
   }[]
@@ -466,10 +928,109 @@ export interface CreateEventPayload {
     personId: string
     role?: string
     note?: string
+    countryId?: string | null
+    historicalCountryId?: string | null
+    sideId?: string | null
   }[]
 }
 
 export type UpdateEventPayload = Partial<CreateEventPayload>
+
+export interface EventSideSyncInput {
+  id?: string
+  name: string
+  level?: 'COALITION' | 'COUNTRY' | 'FORCE' | null
+  color?: string | null
+  description?: string | null
+  outcome?: 'VICTORY' | 'DEFEAT' | 'DRAW' | 'WITHDRAWAL' | 'INCONCLUSIVE' | null
+  outcomeNote?: string | null
+  objective?: string | null
+  strategy?: string | null
+  tactics?: string | null
+  intelligence?: string | null
+  logistics?: string | null
+}
+
+export interface CreateHistoricalCountryPayload {
+  name: string
+  enName?: string | null
+  nameOrigin?: string | null
+  description?: string | null
+  history?: string | null
+  startEra?: Era
+  startYear?: number
+  startMonth?: number
+  startDay?: number
+  endEra?: Era
+  endYear?: number
+  endMonth?: number
+  endDay?: number
+  stateType?: string
+  entityKind?: 'STATE' | 'REGIME' | 'PERIOD' | null
+  parentModernCountryIds?: string[]
+  parentHistoricalCountryIds?: string[]
+  transitionEventType?: string
+  transitionScope?: 'STATE_SUCCESSION' | 'REGIME_CHANGE' | null
+}
+
+export interface CreateMilitaryUnitPayload {
+  name: string
+  abbreviation?: string | null
+  nameLocal?: string | null
+  unitType?: string | null
+  branch?: string | null
+  countryId?: string | null
+  historicalCountryId?: string | null
+  isActive?: boolean
+}
+
+export interface EntityConnectionTarget {
+  kind:
+    | 'person'
+    | 'event'
+    | 'country'
+    | 'historicalCountry'
+    | 'dynasty'
+    | 'organization'
+    | 'treaty'
+    | 'militaryUnit'
+    | 'politicalParty'
+    | 'personGroup'
+  id: string
+  label: string
+  subtitle: string | null
+  imageUrl: string | null
+  accessible: boolean
+}
+
+export interface EntityConnectionEdge {
+  relation: string
+  relationLabel: string
+  group: string
+  direction: 'out' | 'in'
+  target: EntityConnectionTarget
+  role: string | null
+  period: { from: number | null; to: number | null } | null
+  count?: number
+}
+
+export interface EntityConnectionsResponse {
+  subject: { kind: string; id: string; label: string }
+  edges: EntityConnectionEdge[]
+  totals: Record<string, number>
+}
+
+export interface NotificationItem {
+  id: string
+  title: string
+  preview?: string
+  time: string
+  unread: boolean
+  ownerType?: string
+  subResourceType?: string
+  actorName?: string
+  recordId?: string
+}
 
 export interface Country {
   id: string
@@ -599,28 +1160,123 @@ export interface AiModelSpec {
   tierHint: 'FREE_AVAILABLE' | 'PAID_ONLY'
 }
 
+export type EventAssistSideSlot = 'A' | 'B' | 'C' | 'D'
+export type EventAssistSideOutcome =
+  | 'VICTORY'
+  | 'DEFEAT'
+  | 'DRAW'
+  | 'WITHDRAWAL'
+
+export interface EventFormAssistSides {
+  sideAName?: string | null
+  sideBName?: string | null
+  sideCName?: string | null
+  sideDName?: string | null
+  sideAOutcome?: EventAssistSideOutcome | null
+  sideBOutcome?: EventAssistSideOutcome | null
+  sideCOutcome?: EventAssistSideOutcome | null
+  sideDOutcome?: EventAssistSideOutcome | null
+}
+
+export interface EventFormAssistPossibleCountryMatch {
+  id: string
+  name: string
+  isHistorical: boolean
+  periodLabel?: string | null
+}
+
 export interface EventFormAssistParticipant {
   name: string
+  enName?: string | null
   role: string
   roleDescription: string | null
-  side?: 'A' | 'B' | null
+  side?: EventAssistSideSlot | null
   matchedCountryId: string | null
   matchedHistoricalCountryId: string | null
+  possibleMatches?: EventFormAssistPossibleCountryMatch[]
 }
 
 export interface EventFormAssistPerson {
   personId: string
   name: string
   role: string | null
-  side: 'A' | 'B' | null
+  note?: string | null
+  side: EventAssistSideSlot | null
   isPowerHolder: boolean
   countryId: string | null
   historicalCountryId: string | null
 }
 
+export interface EventFormAssistPossiblePersonMatch {
+  personId: string
+  name: string
+  originalName: string | null
+  lifeLabel: string | null
+  countryId: string | null
+  historicalCountryId: string | null
+}
+
+export interface EventFormAssistUnmatchedPerson {
+  name: string
+  originalName?: string | null
+  role: string | null
+  note?: string | null
+  side: EventAssistSideSlot | null
+  isPowerHolder: boolean
+  possibleMatches?: EventFormAssistPossiblePersonMatch[]
+}
+
+export interface EventFormAssistMilitaryUnit {
+  militaryUnitId: string
+  name: string
+  unitType: string | null
+  branch: string | null
+  countryId: string | null
+  historicalCountryId: string | null
+  countryName: string | null
+  side: EventAssistSideSlot | null
+  role: string | null
+  note: string | null
+}
+
+export interface EventFormAssistUnmatchedMilitaryUnit {
+  name: string
+  originalName?: string | null
+  abbreviation?: string | null
+  unitType: string | null
+  branch: string | null
+  side: EventAssistSideSlot | null
+  role: string | null
+  note: string | null
+  matchedCountryId: string | null
+  matchedHistoricalCountryId: string | null
+  countryName: string | null
+  possibleMatches?: {
+    militaryUnitId: string
+    name: string
+    countryName?: string | null
+  }[]
+}
+
+export interface EventFormAssistRelatedEvent {
+  relatedEventId: string
+  title: string
+  dateLabel?: string
+  startYear: number | null
+  relationType: EventRelationType
+  direction: EventRelationDirection
+  description: string
+}
+
+export type EventFormAssistTreaty =
+  | { mode: 'none' }
+  | { mode: 'link'; treatyId: string; treatyName: string }
+  | { mode: 'create'; name: string; summary?: string | null }
+
 export interface EventFormAssistResponse {
   title: string
   subtitle: string | null
+  originalTitle?: string | null
   domain: string
   eventType: string | null
   kind: 'SINGLE' | 'COLLECTION'
@@ -635,10 +1291,50 @@ export interface EventFormAssistResponse {
   description: string
   keywords: string[]
   participants: EventFormAssistParticipant[]
+  sides?: EventFormAssistSides
   persons?: EventFormAssistPerson[]
+  unmatchedPersons?: EventFormAssistUnmatchedPerson[]
+  treaty?: EventFormAssistTreaty
+  militaryUnits?: EventFormAssistMilitaryUnit[]
+  unmatchedMilitaryUnits?: EventFormAssistUnmatchedMilitaryUnit[]
   parentEvent?: { id: string; title: string } | null
+  relatedEvents?: EventFormAssistRelatedEvent[]
+  diagnostics?: string[]
   modelName: string
   fallbackNotice?: string | null
+  errorDetail?: string | null
+  latencyMs: number
+}
+
+export interface HistoricalCountryFormAssistResponse {
+  name: string
+  enName: string | null
+  stateType: string | null
+  entityKind: 'STATE' | 'REGIME' | 'PERIOD' | null
+  start: {
+    era: Era
+    year: number | null
+    month: number | null
+    day: number | null
+  }
+  end: {
+    era: Era
+    year: number | null
+    month: number | null
+    day: number | null
+  }
+  isOngoing: boolean
+  nameOrigin: string | null
+  description: string | null
+  history: string | null
+  matchedModernCountries: { id: string; name: string }[]
+  matchedSuccessorHistoricalCountries: { id: string; name: string }[]
+  transitionEventType: string
+  transitionScope?: 'STATE_SUCCESSION' | 'REGIME_CHANGE' | null
+  duplicateOf?: { id: string; name: string } | null
+  modelName: string
+  fallbackNotice?: string | null
+  errorDetail?: string | null
   latencyMs: number
 }
 

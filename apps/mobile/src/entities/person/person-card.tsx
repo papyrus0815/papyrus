@@ -16,12 +16,16 @@ export function PersonCard({ person }: { person: Person }) {
   const displayName = formatPersonDisplayName(person)
   const lifespan = formatPersonLifespan(person)
 
-  const isSaved = useBookmarkStore((s) => s.isBookmarked('person', person.id))
-  const toggleBookmark = useBookmarkStore((s) => s.toggleBookmark)
+  const isSaved = useBookmarkStore((state) => state.isBookmarked('person', person.id))
+  const toggleBookmark = useBookmarkStore((state) => state.toggleBookmark)
 
   const countryLabel = person.country
     ? `${person.country.flagEmoji ? `${person.country.flagEmoji} ` : ''}${person.country.name}`
     : null
+
+  const isMonarch = Boolean(
+    person.regnalName || (person.sovereignReigns && person.sovereignReigns.length > 0),
+  )
 
   const primaryRole =
     person.regnalName ||
@@ -46,17 +50,18 @@ export function PersonCard({ person }: { person: Person }) {
         styles.card,
         {
           backgroundColor: pressed ? colors.bg.cardHover : colors.bg.elevated,
-          borderColor: pressed ? colors.border.strong : colors.border.default,
+          borderColor: pressed ? colors.brand.primaryBorder : colors.border.default,
+          transform: [{ scale: pressed ? 0.99 : 1 }],
         },
       ]}
     >
-      <AvatarThumb uri={person.profileImageUrl} name={displayName} size={46} />
+      <AvatarThumb uri={person.profileImageUrl} name={displayName} size={48} />
 
       <View style={styles.infoCol}>
         <View style={styles.titleRow}>
           <Text
             numberOfLines={1}
-            style={[Typography.titleMd, { color: colors.text.primary, flexShrink: 1 }]}
+            style={[styles.nameText, { color: colors.text.primary, flexShrink: 1 }]}
           >
             {displayName}
           </Text>
@@ -64,56 +69,64 @@ export function PersonCard({ person }: { person: Person }) {
             <View
               style={[
                 styles.influencePill,
-                {
-                  backgroundColor: colors.brand.primarySoft,
-                  borderColor: colors.brand.primaryBorder,
-                },
+                { backgroundColor: colors.brand.primarySoft },
               ]}
             >
-              <Text style={[Typography.micro, { color: colors.text.accent }]}>
+              <Text style={[Typography.micro, { color: colors.brand.primary }]}>
                 {person.influence}
               </Text>
             </View>
           ) : null}
         </View>
 
-        <View style={styles.metaRow}>
-          <Text
-            numberOfLines={1}
-            style={[Typography.caption, { color: colors.text.secondary }]}
-          >
-            {lifespan}
-          </Text>
-          {primaryRole ? (
-            <>
-              <View style={[styles.dot, { backgroundColor: colors.text.muted }]} />
-              <Text
-                numberOfLines={1}
-                style={[Typography.caption, { color: colors.text.accent, flexShrink: 1 }]}
-              >
-                {primaryRole}
-              </Text>
-            </>
-          ) : null}
-        </View>
+        <Text
+          numberOfLines={1}
+          style={[Typography.caption, { color: colors.text.muted }]}
+        >
+          {lifespan}
+        </Text>
 
-        {countryLabel || (person.dynasty?.name && primaryRole !== person.dynasty.name) ? (
-          <View style={styles.metaRow}>
-            {countryLabel ? (
-              <Text
-                numberOfLines={1}
-                style={[Typography.micro, { color: colors.text.muted }]}
+        {primaryRole || countryLabel ? (
+          <View style={styles.tagRow}>
+            {primaryRole ? (
+              <View
+                style={[
+                  styles.roleChip,
+                  { backgroundColor: colors.brand.primarySoft },
+                ]}
               >
-                {countryLabel}
-              </Text>
+                {isMonarch ? (
+                  <Ionicons
+                    name="ribbon-outline"
+                    size={11}
+                    color={colors.brand.primary}
+                  />
+                ) : null}
+                <Text
+                  numberOfLines={1}
+                  style={[Typography.micro, { color: colors.brand.primary }]}
+                >
+                  {primaryRole}
+                </Text>
+              </View>
             ) : null}
-            {person.dynasty?.name && primaryRole !== person.dynasty.name ? (
-              <Text
-                numberOfLines={1}
-                style={[Typography.micro, { color: colors.text.muted }]}
+            {countryLabel ? (
+              <View
+                style={[
+                  styles.countryChip,
+                  { backgroundColor: colors.bg.subtle },
+                ]}
               >
-                · {person.dynasty.name}
-              </Text>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    Typography.micro,
+                    { color: colors.text.secondary, fontWeight: '500' },
+                  ]}
+                >
+                  {countryLabel}
+                </Text>
+              </View>
             ) : null}
           </View>
         ) : null}
@@ -133,10 +146,16 @@ export function PersonCard({ person }: { person: Person }) {
         }}
         hitSlop={10}
         accessibilityLabel="인물 북마크 토글"
+        style={[
+          styles.bookmarkCircle,
+          {
+            backgroundColor: isSaved ? colors.brand.primarySoft : 'transparent',
+          },
+        ]}
       >
         <Ionicons
           name={isSaved ? 'bookmark' : 'bookmark-outline'}
-          size={17}
+          size={16}
           color={isSaved ? colors.brand.primary : colors.text.muted}
         />
       </Pressable>
@@ -149,35 +168,62 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: Radii.md,
+    paddingVertical: 13,
+    borderRadius: Radii.lg,
     borderWidth: 1,
     gap: Space.md,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 8,
+    elevation: 1,
   },
   infoCol: {
     flex: 1,
-    gap: 2,
+    gap: 3,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  influencePill: {
-    paddingHorizontal: 6,
-    paddingVertical: 1.5,
-    borderRadius: Radii.pill,
-    borderWidth: 1,
+  nameText: {
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: '700',
   },
-  metaRow: {
+  influencePill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: Radii.pill,
+  },
+  tagRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 5,
+    marginTop: 2,
   },
-  dot: {
-    width: 3,
-    height: 3,
-    borderRadius: 1.5,
-    opacity: 0.65,
+  roleChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    borderRadius: Radii.xs,
+    maxWidth: 150,
+  },
+  countryChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    borderRadius: Radii.xs,
+    maxWidth: 120,
+  },
+  bookmarkCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 })

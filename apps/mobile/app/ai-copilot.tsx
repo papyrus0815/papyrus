@@ -15,7 +15,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useMutation } from '@tanstack/react-query'
 import { aiApi, SHARED_AI_MODELS } from '@/src/shared/api/endpoints'
 import { formatErrorMessage } from '@/src/shared/api/http'
-import type { RagQueryResponse } from '@/src/shared/api/types'
+import type { RagCitationItem, RagQueryResponse } from '@/src/shared/api/types'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { useTheme } from '@/src/shared/theme/theme-provider'
@@ -40,13 +40,41 @@ const SAMPLE_QUESTIONS = [
   '외교 협상에서 주도국 역할을 맡은 국가들의 주요 사건을 정리해줘',
 ]
 
+interface CopilotTurnItem {
+  id: string
+  question: string
+  domainFilter: EventDomainKey | null
+  response: RagQueryResponse
+}
+
+function resolveCitationNav(citation: RagCitationItem): (() => void) | null {
+  if (!citation.subjectId) return null
+  const kindUpper = (citation.docKind || '').toUpperCase()
+  if (kindUpper.includes('EVENT')) {
+    return () => nav.toEventDetail(citation.subjectId)
+  }
+  if (kindUpper.includes('PERSON')) {
+    return () => nav.toPersonDetail(citation.subjectId)
+  }
+  if (kindUpper.includes('HISTORICAL_COUNTRY')) {
+    return () => nav.toHistoricalCountryDetail(citation.subjectId)
+  }
+  if (kindUpper.includes('COUNTRY')) {
+    return () => nav.toCountryDetail(citation.subjectId)
+  }
+  if (kindUpper.includes('DYNASTY')) {
+    return () => nav.toDynastyDetail(citation.subjectId)
+  }
+  return null
+}
+
 export default function AiCopilotScreen() {
   const { colors } = useTheme()
 
   const [question, setQuestion] = useState('')
   const [domainFilter, setDomainFilter] = useState<EventDomainKey | null>(null)
   const [selectedModel, setSelectedModel] = useState('gemini-3-flash-preview')
-  const [result, setResult] = useState<RagQueryResponse | null>(null)
+  const [turns, setTurns] = useState<CopilotTurnItem[]>([])
 
   useEffect(() => {
     void getPreferredAiModel().then(setSelectedModel)
@@ -54,14 +82,28 @@ export default function AiCopilotScreen() {
 
   const ragMutation = useMutation({
     mutationFn: async (qText: string) => {
-      return aiApi.queryRag({
+      const response = await aiApi.queryRag({
         question: qText.trim(),
         domainFilter,
         preferredModel: selectedModel,
       })
+      return {
+        askedQuestion: qText.trim(),
+        askedDomain: domainFilter,
+        response,
+      }
     },
-    onSuccess: (data) => {
-      setResult(data)
+    onSuccess: ({ askedQuestion, askedDomain, response }) => {
+      setTurns((prev) => [
+        {
+          id: `${Date.now()}`,
+          question: askedQuestion,
+          domainFilter: askedDomain,
+          response,
+        },
+        ...prev,
+      ])
+      setQuestion('')
       haptics.success()
     },
     onError: () => {
@@ -84,6 +126,26 @@ export default function AiCopilotScreen() {
         title="사료 리서치 · AI 코파일럿"
         subtitle="내 아카이브 문헌 근거(RAG) 질의응답"
         onBack={() => nav.back()}
+        right={
+          turns.length > 0 ? (
+            <Pressable
+              onPress={() => {
+                haptics.selection()
+                setTurns([])
+              }}
+              hitSlop={8}
+            >
+              <Text
+                style={[
+                  Typography.caption,
+                  { color: colors.text.muted, fontWeight: '600' },
+                ]}
+              >
+                비우기
+              </Text>
+            </Pressable>
+          ) : undefined
+        }
       />
 
       <KeyboardAvoidingView
@@ -94,21 +156,21 @@ export default function AiCopilotScreen() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          {/* 모델 선택 가로 스트립 */}
+          {/* 전체 6종 모델 선택 가로 스트립 */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.horizontalRow}
           >
-            {SHARED_AI_MODELS.slice(0, 4).map((m) => {
-              const active = selectedModel === m.id
+            {SHARED_AI_MODELS.map((modelSpec) => {
+              const active = selectedModel === modelSpec.id
               return (
                 <Pressable
-                  key={m.id}
+                  key={modelSpec.id}
                   onPress={() => {
                     haptics.selection()
-                    setSelectedModel(m.id)
-                    void setPreferredAiModel(m.id)
+                    setSelectedModel(modelSpec.id)
+                    void setPreferredAiModel(modelSpec.id)
                   }}
                   style={[
                     styles.modelChip,
@@ -137,7 +199,7 @@ export default function AiCopilotScreen() {
                       },
                     ]}
                   >
-                    {m.label}
+                    {modelSpec.label}
                   </Text>
                 </Pressable>
               )
@@ -172,12 +234,12 @@ export default function AiCopilotScreen() {
                     전체 분야
                   </Text>
                 </Pressable>
-                {EVENT_DOMAIN_ORDER.map((dk) => {
-                  const active = domainFilter === dk
+                {EVENT_DOMAIN_ORDER.map((domKey) => {
+                  const active = domainFilter === domKey
                   return (
                     <Pressable
-                      key={dk}
-                      onPress={() => setDomainFilter(active ? null : dk)}
+                      key={domKey}
+                      onPress={() => setDomainFilter(active ? null : domKey)}
                       style={[
                         styles.domainChip,
                         {
@@ -201,7 +263,7 @@ export default function AiCopilotScreen() {
                           },
                         ]}
                       >
-                        {EVENT_DOMAINS[dk].label}
+                        {EVENT_DOMAINS[domKey].label}
                       </Text>
                     </Pressable>
                   )
@@ -211,7 +273,7 @@ export default function AiCopilotScreen() {
               <TextInput
                 value={question}
                 onChangeText={setQuestion}
-                placeholder="아카이브에 수록된 사건·조약·법령·사료를 바탕으로 질문하세요…"
+                placeholder="아카이브에 수록된 사건·인물·조약·사료를 바탕으로 질문하세요…"
                 placeholderTextColor={colors.text.muted}
                 multiline
                 textAlignVertical="top"
@@ -225,40 +287,41 @@ export default function AiCopilotScreen() {
                 ]}
               />
 
-              {/* 추천 질문 */}
-              <View style={styles.sampleWrap}>
-                {SAMPLE_QUESTIONS.map((sq) => (
-                  <Pressable
-                    key={sq}
-                    onPress={() => {
-                      haptics.selection()
-                      setQuestion(sq)
-                    }}
-                    style={[
-                      styles.sampleBtn,
-                      {
-                        backgroundColor: colors.bg.cardHover,
-                        borderColor: colors.border.hairline,
-                      },
-                    ]}
-                  >
-                    <Ionicons
-                      name="sparkles-outline"
-                      size={12}
-                      color={colors.brand.primary}
-                    />
-                    <Text
-                      numberOfLines={1}
+              {turns.length === 0 ? (
+                <View style={styles.sampleWrap}>
+                  {SAMPLE_QUESTIONS.map((sampleQ) => (
+                    <Pressable
+                      key={sampleQ}
+                      onPress={() => {
+                        haptics.selection()
+                        setQuestion(sampleQ)
+                      }}
                       style={[
-                        Typography.caption,
-                        { color: colors.text.secondary, flex: 1 },
+                        styles.sampleBtn,
+                        {
+                          backgroundColor: colors.bg.cardHover,
+                          borderColor: colors.border.hairline,
+                        },
                       ]}
                     >
-                      {sq}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
+                      <Ionicons
+                        name="sparkles-outline"
+                        size={12}
+                        color={colors.brand.primary}
+                      />
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          Typography.caption,
+                          { color: colors.text.secondary, flex: 1 },
+                        ]}
+                      >
+                        {sampleQ}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
 
               <Pressable
                 disabled={ragMutation.isPending || !question.trim()}
@@ -299,34 +362,60 @@ export default function AiCopilotScreen() {
             </SectionCard>
           ) : null}
 
-          {result ? (
-            <>
+          {turns.map((turn, turnIdx) => (
+            <View key={turn.id} style={styles.turnBlock}>
               <SectionCard
-                title="AI 종합 분석"
+                title={
+                  turns.length > 1
+                    ? `질의 #${turns.length - turnIdx}`
+                    : 'AI 종합 분석'
+                }
                 rightAction={
                   <Text style={[Typography.micro, { color: colors.text.muted }]}>
-                    {result.modelName}
+                    {turn.response.modelName}
                   </Text>
                 }
               >
-                <RichContent content={result.answer} maxBlocksBeforeFold={14} />
+                <View style={styles.stack}>
+                  <View
+                    style={[
+                      styles.askedBanner,
+                      {
+                        backgroundColor: colors.bg.subtle,
+                        borderColor: colors.border.default,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        Typography.titleSm,
+                        { color: colors.text.primary },
+                      ]}
+                    >
+                      Q. {turn.question}
+                    </Text>
+                  </View>
+
+                  <RichContent
+                    content={turn.response.answer}
+                    maxBlocksBeforeFold={14}
+                  />
+                </View>
               </SectionCard>
 
-              {result.citations && result.citations.length > 0 ? (
+              {turn.response.citations && turn.response.citations.length > 0 ? (
                 <SectionCard
                   title="인용된 아카이브 사료"
-                  count={result.citations.length}
+                  count={turn.response.citations.length}
                 >
                   <View style={styles.stack}>
-                    {result.citations.map((cit) => {
-                      const canOpenEvent = cit.docKind === 'EVENT_SECTION' && Boolean(cit.subjectId)
+                    {turn.response.citations.map((cit) => {
+                      const openAction = resolveCitationNav(cit)
                       return (
                         <Pressable
                           key={cit.chunkId}
-                          disabled={!canOpenEvent}
-                          onPress={() => {
-                            if (canOpenEvent) nav.toEventDetail(cit.subjectId)
-                          }}
+                          disabled={!openAction}
+                          onPress={() => openAction?.()}
                           style={[
                             styles.citationCard,
                             {
@@ -344,7 +433,7 @@ export default function AiCopilotScreen() {
                             >
                               [{cit.refKey}] {cit.yearLabel ?? cit.docKind}
                             </Text>
-                            {canOpenEvent ? (
+                            {openAction ? (
                               <Ionicons
                                 name="open-outline"
                                 size={13}
@@ -375,8 +464,8 @@ export default function AiCopilotScreen() {
                   </View>
                 </SectionCard>
               ) : null}
-            </>
-          ) : null}
+            </View>
+          ))}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -405,6 +494,14 @@ const styles = StyleSheet.create({
   },
   stack: {
     gap: Space.md,
+  },
+  turnBlock: {
+    gap: Space.sm,
+  },
+  askedBanner: {
+    padding: 10,
+    borderRadius: Radii.sm,
+    borderWidth: 1,
   },
   domainChip: {
     paddingHorizontal: 10,

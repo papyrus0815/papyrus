@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import {
   FlatList,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -25,20 +26,22 @@ import {
 } from '@/src/shared/ui/primitives'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
+type SearchCategoryFilter = 'all' | 'event' | 'person' | 'polity' | 'dynasty'
+
 const TYPE_META: Record<
   EntitySearchItem['type'],
-  { label: string; navigable: boolean }
+  { label: string; navigable: boolean; group: SearchCategoryFilter }
 > = {
-  event: { label: '사건', navigable: true },
-  person: { label: '인물', navigable: true },
-  country: { label: '현대국가', navigable: true },
-  historicalCountry: { label: '역사국가', navigable: true },
-  dynasty: { label: '왕조·가문', navigable: true },
-  company: { label: '기업', navigable: false },
-  organization: { label: '조직', navigable: false },
-  militaryUnit: { label: '부대', navigable: false },
-  politicalParty: { label: '정당', navigable: true },
-  personGroup: { label: '인물집단', navigable: false },
+  event: { label: '사건', navigable: true, group: 'event' },
+  person: { label: '인물', navigable: true, group: 'person' },
+  country: { label: '현대국가', navigable: true, group: 'polity' },
+  historicalCountry: { label: '역사국가', navigable: true, group: 'polity' },
+  dynasty: { label: '왕조·가문', navigable: true, group: 'dynasty' },
+  company: { label: '기업', navigable: false, group: 'all' },
+  organization: { label: '조직', navigable: false, group: 'all' },
+  militaryUnit: { label: '부대', navigable: false, group: 'all' },
+  politicalParty: { label: '정당', navigable: true, group: 'polity' },
+  personGroup: { label: '인물집단', navigable: false, group: 'person' },
 }
 
 export default function GlobalSearchScreen() {
@@ -47,14 +50,18 @@ export default function GlobalSearchScreen() {
 
   const [query, setQuery] = useState(params.q ?? '')
   const [debounced, setDebounced] = useState(params.q ?? '')
+  const [categoryFilter, setCategoryFilter] =
+    useState<SearchCategoryFilter>('all')
 
-  const recentQueries = useBookmarkStore((s) => s.recentQueries)
-  const addSearchQuery = useBookmarkStore((s) => s.addSearchQuery)
-  const removeSearchQuery = useBookmarkStore((s) => s.removeSearchQuery)
-  const clearSearchHistory = useBookmarkStore((s) => s.clearSearchHistory)
+  const recentQueries = useBookmarkStore((state) => state.recentQueries)
+  const addSearchQuery = useBookmarkStore((state) => state.addSearchQuery)
+  const removeSearchQuery = useBookmarkStore((state) => state.removeSearchQuery)
+  const clearSearchHistory = useBookmarkStore(
+    (state) => state.clearSearchHistory,
+  )
 
   useEffect(() => {
-    const timer = setTimeout(() => setDebounced(query.trim()), 260)
+    const timer = setTimeout(() => setDebounced(query.trim()), 240)
     return () => clearTimeout(timer)
   }, [query])
 
@@ -63,6 +70,35 @@ export default function GlobalSearchScreen() {
     queryFn: () => searchApi.global(debounced),
     enabled: debounced.length >= 1,
   })
+
+  const rawResults = useMemo(
+    () => searchQuery.data ?? [],
+    [searchQuery.data],
+  )
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<SearchCategoryFilter, number> = {
+      all: rawResults.length,
+      event: 0,
+      person: 0,
+      polity: 0,
+      dynasty: 0,
+    }
+    for (const item of rawResults) {
+      const grp = TYPE_META[item.type]?.group
+      if (grp && grp !== 'all') {
+        counts[grp] += 1
+      }
+    }
+    return counts
+  }, [rawResults])
+
+  const filteredResults = useMemo(() => {
+    if (categoryFilter === 'all') return rawResults
+    return rawResults.filter(
+      (item) => TYPE_META[item.type]?.group === categoryFilter,
+    )
+  }, [rawResults, categoryFilter])
 
   const handleSelectItem = (item: EntitySearchItem) => {
     haptics.light()
@@ -83,7 +119,7 @@ export default function GlobalSearchScreen() {
       style={[styles.root, { backgroundColor: colors.bg.canvas }]}
     >
       <ScreenHeader
-        title="통합 아카이브 검색"
+        title="통합 검색"
         backIcon="close"
         onBack={() => nav.back()}
       />
@@ -92,12 +128,66 @@ export default function GlobalSearchScreen() {
         <SearchBar
           value={query}
           onChangeText={setQuery}
-          placeholder="인물, 사건, 국가, 왕조 검색..."
+          placeholder="인물, 사건, 국가, 왕조 검색"
           autoFocus
           onSubmitEditing={() => {
             if (query.trim()) addSearchQuery(query.trim())
           }}
         />
+
+        {debounced.length > 0 && rawResults.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterTabsRow}
+          >
+            {(
+              [
+                { key: 'all', label: '전체' },
+                { key: 'event', label: '사건' },
+                { key: 'person', label: '인물' },
+                { key: 'polity', label: '국가·정치체' },
+                { key: 'dynasty', label: '왕조' },
+              ] as const
+            ).map((tab) => {
+              const count = categoryCounts[tab.key]
+              if (tab.key !== 'all' && count === 0) return null
+              const active = categoryFilter === tab.key
+              return (
+                <Pressable
+                  key={tab.key}
+                  onPress={() => {
+                    haptics.selection()
+                    setCategoryFilter(tab.key)
+                  }}
+                  style={[
+                    styles.filterChip,
+                    {
+                      backgroundColor: active
+                        ? colors.brand.primary
+                        : colors.bg.elevated,
+                      borderColor: active
+                        ? colors.brand.primary
+                        : colors.border.default,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      Typography.caption,
+                      {
+                        color: active ? '#FFFFFF' : colors.text.secondary,
+                        fontWeight: active ? '700' : '500',
+                      },
+                    ]}
+                  >
+                    {tab.label} {count}
+                  </Text>
+                </Pressable>
+              )
+            })}
+          </ScrollView>
+        ) : null}
       </View>
 
       {debounced.length === 0 ? (
@@ -135,7 +225,9 @@ export default function GlobalSearchScreen() {
                   ]}
                 >
                   <Pressable onPress={() => setQuery(rq)}>
-                    <Text style={[Typography.caption, { color: colors.text.primary }]}>
+                    <Text
+                      style={[Typography.caption, { color: colors.text.primary }]}
+                    >
                       {rq}
                     </Text>
                   </Pressable>
@@ -148,10 +240,10 @@ export default function GlobalSearchScreen() {
           )}
         </View>
       ) : searchQuery.isLoading ? (
-        <LoadingState label="아카이브 전체 검색 중..." />
+        <LoadingState label="아카이브 검색 중…" />
       ) : (
         <FlatList
-          data={searchQuery.data ?? []}
+          data={filteredResults}
           keyExtractor={(item) => `${item.type}-${item.id}`}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.listContent}
@@ -165,6 +257,7 @@ export default function GlobalSearchScreen() {
             const meta = TYPE_META[item.type] ?? {
               label: item.type,
               navigable: false,
+              group: 'all',
             }
             return (
               <Pressable
@@ -199,13 +292,33 @@ export default function GlobalSearchScreen() {
                 <View
                   style={[
                     styles.typePill,
-                    { backgroundColor: colors.brand.primarySoft },
+                    {
+                      backgroundColor: meta.navigable
+                        ? colors.brand.primarySoft
+                        : colors.bg.subtle,
+                    },
                   ]}
                 >
-                  <Text style={[Typography.micro, { color: colors.brand.primary }]}>
+                  <Text
+                    style={[
+                      Typography.micro,
+                      {
+                        color: meta.navigable
+                          ? colors.brand.primary
+                          : colors.text.muted,
+                      },
+                    ]}
+                  >
                     {meta.label}
                   </Text>
                 </View>
+                {meta.navigable ? (
+                  <Ionicons
+                    name="chevron-forward"
+                    size={16}
+                    color={colors.text.muted}
+                  />
+                ) : null}
               </Pressable>
             )
           }}
@@ -219,10 +332,22 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   searchBoxWrap: {
     paddingHorizontal: Space.lg,
-    paddingVertical: Space.md,
+    paddingTop: Space.sm,
+    paddingBottom: Space.sm,
+    gap: 8,
+  },
+  filterTabsRow: {
+    gap: 6,
+  },
+  filterChip: {
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: Radii.pill,
+    borderWidth: 1,
   },
   historyContainer: {
     paddingHorizontal: Space.lg,
+    paddingTop: Space.md,
     gap: Space.md,
   },
   historyHeader: {
@@ -246,24 +371,25 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: Space.lg,
-    paddingBottom: 36,
+    paddingTop: Space.xs,
+    paddingBottom: 40,
     gap: Space.sm,
   },
   resultRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Space.md,
-    borderRadius: Radii.md,
-    borderWidth: 1,
     gap: Space.md,
+    padding: Space.md,
+    borderRadius: Radii.lg,
+    borderWidth: 1,
   },
   resultInfo: {
     flex: 1,
     gap: 2,
   },
   typePill: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: Radii.pill,
   },
 })
