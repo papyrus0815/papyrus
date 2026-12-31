@@ -32,7 +32,13 @@ import { TerritorySheet } from './territory-sheet'
 import { WeaponPicker, WeaponSheet, type WeaponTarget } from './weapon-sheet'
 import { WeaponsSection } from './weapons-section'
 
-type OutcomeKind = 'numbers' | 'territory'
+type OutcomeKind = 'numbers' | 'territory' | 'weapons'
+
+const OUTCOME_TITLES: Record<OutcomeKind, string> = {
+  numbers: '병력과 피해',
+  territory: '넘어간 땅',
+  weapons: '쓰인 병기',
+}
 
 /** 결과 — 얼마나 잃었고, 어느 땅이 넘어갔고, 무엇이 새로 생겼나 */
 export function OutcomeTab({
@@ -83,9 +89,9 @@ export function OutcomeTab({
     (members) => (weapons[members.side.id]?.length ?? 0) > 0,
   )
   const hasNumbers = observations.length > 0 || Boolean(event.warCost)
-  const openWeaponPicker = () => {
+  const addWeapon = () => {
     if (sideMembers.length > 0) {
-      setWeaponPickerOpen(true)
+      setAdding('weapons')
       return
     }
     showDialog(
@@ -130,7 +136,7 @@ export function OutcomeTab({
             icon: 'construct-outline' as const,
             label: '쓰인 병기',
             hint: '누가 무엇을 얼마나 끌고 왔는지 남겨요',
-            onPress: openWeaponPicker,
+            onPress: addWeapon,
           },
         ]
       : []),
@@ -149,10 +155,11 @@ export function OutcomeTab({
             key: 'write',
             label: '직접 적기',
             icon: 'create-outline',
-            onPress: () =>
-              adding === 'numbers'
-                ? setNumberSheet({ editing: null })
-                : setTerritorySheet({ editing: null }),
+            onPress: () => {
+              if (adding === 'numbers') setNumberSheet({ editing: null })
+              else if (adding === 'territory') setTerritorySheet({ editing: null })
+              else setWeaponPickerOpen(true)
+            },
           },
         ]
   const divider = { borderTopColor: colors.border.hairline }
@@ -354,7 +361,7 @@ export function OutcomeTab({
         <WeaponsSection
           sideMembers={sideMembers}
           weapons={weapons}
-          onAdd={() => setWeaponPickerOpen(true)}
+          onAdd={addWeapon}
           onEdit={(weapon) => setWeaponTarget({ kind: 'saved', weapon })}
         />
       ) : null}
@@ -362,7 +369,7 @@ export function OutcomeTab({
       <AddTiles tiles={emptyTiles} />
       <ActionSheet
         visible={adding !== null}
-        title={adding === 'territory' ? '넘어간 땅' : '병력과 피해'}
+        title={adding ? OUTCOME_TITLES[adding] : ''}
         actions={addActions}
         onClose={() => setAdding(null)}
       />

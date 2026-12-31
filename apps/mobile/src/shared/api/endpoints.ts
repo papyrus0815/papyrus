@@ -13,6 +13,7 @@ import type {
   EventObservation,
   EventSidesAssistResponse,
   EventTerritoryAssistResponse,
+  EventWeaponsAssistResponse,
   EventPhaseInput,
   EventPhaseItem,
   MetricDefinition,
@@ -587,6 +588,8 @@ export const weaponsApi = {
   create: (dto: {
     kind: WeaponKind
     name: string
+    category?: string
+    introducedYear?: number
     countryId?: string
     historicalCountryId?: string
   }) =>
@@ -818,6 +821,13 @@ export const aiApi = {
 
   suggestNumbers: (input: { eventId: string; preferredModel?: string }) =>
     httpRequest<EventMetricsAssistResponse>('/ai/assist/event-metrics', {
+      method: 'POST',
+      body: input,
+      timeoutMs: 100000,
+    }),
+
+  suggestWeapons: (input: { eventId: string; preferredModel?: string }) =>
+    httpRequest<EventWeaponsAssistResponse>('/ai/assist/event-weapons', {
       method: 'POST',
       body: input,
       timeoutMs: 100000,

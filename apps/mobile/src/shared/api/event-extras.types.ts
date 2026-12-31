@@ -379,3 +379,27 @@ export interface EventSidesAssistResponse extends AiAnswerNotice {
   sides: SuggestedSide[]
   assignments: SuggestedSideAssignment[]
 }
+
+/** AI가 찾은 쓰인 병기 — POST /ai/assist/event-weapons */
+export interface EventWeaponsAssistResponse extends AiAnswerNotice {
+  suggestions: {
+    suggestionKey: string
+    sideId: string
+    sideName: string
+    kind: WeaponKind
+    /** 병기 목록에 없으면 null — 담을 때 새로 올린다 */
+    itemId: string | null
+    name: string
+    category: string | null
+    countryId: string | null
+    historicalCountryId: string | null
+    countryName: string | null
+    introducedYear: number | null
+    quantity: number | null
+    lost: number | null
+    role: string | null
+    note: string | null
+    /** 이름이 비슷한 기존 병기 */
+    similarName: string | null
+  }[]
+}

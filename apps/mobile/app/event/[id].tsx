@@ -67,6 +67,7 @@ import { SiblingNav } from '@/src/widgets/event-detail/sibling-nav'
 import { StoryTab } from '@/src/widgets/event-detail/story-tab'
 import { TerritoryFinder } from '@/src/widgets/event-detail/territory-finder'
 import { TimelineTab } from '@/src/widgets/event-detail/timeline-tab'
+import { WeaponFinder } from '@/src/widgets/event-detail/weapon-finder'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { DetailTabs } from '@/src/shared/ui/detail-tabs'
 import { CountryRow, PersonRow } from '@/src/widgets/event-detail/participant-rows'
@@ -97,6 +98,7 @@ type AiTool =
   | 'doctrine'
   | 'numbers'
   | 'territory'
+  | 'weapons'
 
 export default function EventDetailScreen() {
   const { id, tab } = useLocalSearchParams<{ id: string; tab?: string }>()
@@ -572,6 +574,16 @@ export default function EventDetailScreen() {
       icon: 'map-outline',
       onPress: () => setAiTool('territory'),
     },
+    ...(sides.length > 0
+      ? [
+          {
+            key: 'weapons',
+            label: '쓰인 병기 찾기',
+            icon: 'construct-outline' as const,
+            onPress: () => setAiTool('weapons'),
+          },
+        ]
+      : []),
     ...(event.kind === 'COLLECTION'
       ? [
           {
@@ -1391,6 +1403,9 @@ export default function EventDetailScreen() {
       ) : null}
       {aiTool === 'numbers' ? (
         <NumberFinder eventId={event.id} onClose={() => setAiTool(null)} />
+      ) : null}
+      {aiTool === 'weapons' ? (
+        <WeaponFinder eventId={event.id} onClose={() => setAiTool(null)} />
       ) : null}
       {aiTool === 'territory' ? (
         <TerritoryFinder

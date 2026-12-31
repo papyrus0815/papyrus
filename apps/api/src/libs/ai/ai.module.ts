@@ -15,6 +15,7 @@ import { AiEventSidesAssistService } from './application/ai-event-sides-assist.s
 import { AiEventCausalLinksService } from './application/ai-event-causal-links.service'
 import { RegisteredNameSpellingService } from './application/registered-name-spelling'
 import { AiEventTerritoryAssistService } from './application/ai-event-territory-assist.service'
+import { AiEventWeaponsAssistService } from './application/ai-event-weapons-assist.service'
 import { AiEventFormGroundingService } from './application/ai-event-form-grounding.service'
 import { AiParagraphReformatService } from './application/ai-paragraph-reformat.service'
 import { AiPersonFamilyService } from './application/ai-person-family.service'
@@ -35,6 +36,7 @@ import { AiEventGapFillController } from './presentation/ai-event-gap-fill.contr
 import { AiEventSidesAssistController } from './presentation/ai-event-sides-assist.controller'
 import { AiEventCausalLinksController } from './presentation/ai-event-causal-links.controller'
 import { AiEventTerritoryAssistController } from './presentation/ai-event-territory-assist.controller'
+import { AiEventWeaponsAssistController } from './presentation/ai-event-weapons-assist.controller'
 import { AiEventFormGroundingController } from './presentation/ai-event-form-grounding.controller'
 import { AiParagraphReformatController } from './presentation/ai-paragraph-reformat.controller'
 import { AiPersonFamilyController } from './presentation/ai-person-family.controller'
@@ -54,6 +56,7 @@ import { AiEventCollectionPlanController } from './presentation/ai-event-collect
     AiEventSidesAssistController,
     AiEventCausalLinksController,
     AiEventTerritoryAssistController,
+    AiEventWeaponsAssistController,
     AiEventFormGroundingController,
     AiParagraphReformatController,
     AiPersonFamilyController,
@@ -80,6 +83,7 @@ import { AiEventCollectionPlanController } from './presentation/ai-event-collect
     AiEventSidesAssistService,
     AiEventCausalLinksService,
     AiEventTerritoryAssistService,
+    AiEventWeaponsAssistService,
     AiEventFormGroundingService,
     AiParagraphReformatService,
     AiPersonFamilyService,

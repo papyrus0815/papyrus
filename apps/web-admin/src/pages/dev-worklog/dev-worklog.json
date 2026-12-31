@@ -1,5 +1,28 @@
 [
   {
+    "id": "wl-20261231-050",
+    "date": "2026-12-31",
+    "title": "모바일 앱 — 쓰인 병기를 AI로 찾기",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "진영마다 무엇으로 싸웠는지 AI가 찾아 준다. 병기 목록에 있는 것은 그대로 잇고, 없는 것은 담을 때 새로 올린다.",
+    "details": [
+      "서버 POST /ai/assist/event-weapons 신설 — 진영·참여국·병기 목록을 함께 주고 목록의 병기와 맞춘다",
+      "사건보다 늦게 나온 병기, 이미 적힌 병기, 모르는 진영은 거르고 끌고 온 수보다 많이 잃은 수는 버린다. 이름은 소총인데 분류는 화포인 것처럼 어긋난 새 병기도 뺀다(검사 6건)",
+      "이름이 비슷한 병기가 목록에 있으면 골라 두지 않고 알린다",
+      "결과 탭의 쓰인 병기도 AI로 찾기와 직접 적기 중에 고른다"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/ai-event-weapons-assist.service.ts",
+      "apps/api/src/libs/ai/presentation/ai-event-weapons-assist.controller.ts",
+      "apps/api/src/libs/ai/ai.module.ts",
+      "apps/mobile/src/widgets/event-detail/weapon-finder.tsx",
+      "apps/mobile/src/widgets/event-detail/outcome-tab.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-048",
     "date": "2026-12-31",
     "title": "모바일 앱 — 넘어간 땅·병력과 피해·진영·전략을 AI로 채우기",
