@@ -38,7 +38,7 @@ const ADDITIONAL_PERSONS: PersonEntry[] = [
     biography:
       '러시아 제국 황후. 뷔르템베르크 공국의 소피아 도로테아 공녀로 태어나 파벨 1세의 두 번째 황후(1776)가 되면서 정교회로 개종해 마리아 표도로브나라는 이름을 받았다. 파벨 1세 암살 후에도 오래 살아 알렉산드르 1세와 니콜라이 1세를 비롯한 10명의 자녀를 낳았다. 자선·교육 사업에 헌신하며 "마리아 공로 기관"을 설립했다.',
     birthYear: 1759, birthMonth: 10, birthDay: 25,
-    deathYear: 1828, deathMonth: 10, deathDay: 24,
+    deathYear: 1828, deathMonth: 11, deathDay: 5,
     gender: 'FEMALE',
   },
   // ── 알렉산드르 1세의 황후 ─────────────────────────────────────────

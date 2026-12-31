@@ -46,8 +46,7 @@ const INFLUENCE_BY_ID: Record<string, number> = {
   'eebb9ae0-e238-4189-94f9-a48ae1bc2fc3': 90, // Wilhelm II (제1차 세계대전)
 
   // ── 호엔촐레른 왕비·황후 ──────────────────────────────────────────
-  'd8f07cae-9c20-4bb0-9c33-5a4f722e159f': 15, // 헤센다름슈타트 프리데리케 루이제 (dup)
-  '6e60a960-4d18-4bde-adbc-29fc292a725e': 15, // Friederike Luise of Hesse-Darmstadt
+  'd8f07cae-9c20-4bb0-9c33-5a4f722e159f': 15, // 헤센다름슈타트 프리데리케 루이제
   '0734b084-a8f6-4940-9e8b-1a45e58b457c': 50, // Luise of Mecklenburg-Strelitz (프로이센 국민 상징)
   'f0aff924-e698-4c85-82ce-27211dbb9c1e': 20, // Elisabeth Ludovika of Bavaria
   '1a99d31e-9456-4cff-b5fc-999d7404bbc6': 30, // Augusta of Saxe-Weimar-Eisenach

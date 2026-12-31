@@ -1,5 +1,29 @@
 [
   {
+    "id": "wl-20261231-012",
+    "date": "2026-12-31",
+    "title": "중복 등록된 인물 9쌍을 한 사람으로 합침",
+    "category": "PERSON",
+    "status": "DONE",
+    "summary": "같은 사람이 두 번 등록된 9쌍의 사건·가족·별칭·약력을 한쪽으로 모으고 나머지를 지웠습니다. 시드를 다시 돌려도 되살아나지 않게 원어 이름과 날짜를 맞췄습니다.",
+    "details": [
+      "나폴레옹 3세·도쿠가와 이에요시·에른스트 1세·민망·에드워드 그레이·예카테리나 2세·이온 브러티아누·마리아 표도로브나·프리데리케 루이제",
+      "표시 이름을 나폴레옹 3세·민망으로 바꾸고 다른 이름은 별칭으로 남김",
+      "마리아 표도로브나 사망일 1828-11-05, 프리데리케 루이제 1751-10-16 ~ 1805-02-25로 바로잡음",
+      "쌍마다 한 트랜잭션으로 옮기고, 직전 전체 백업은 docker/mysql/backups/before-person-merge-20261231.sql.gz",
+      "쿠로후네·러시아 황제 시드의 원어 이름, 로마노프·호엔촐레른 시드의 날짜 수정"
+    ],
+    "files": [
+      "apps/api/prisma/seeds/event.kurofune.seed.ts",
+      "apps/api/prisma/seeds/person.russia-emperors.seed.ts",
+      "apps/api/prisma/seeds/dynasty.romanov.seed.ts",
+      "apps/api/prisma/seeds/dynasty.hohenzollern.seed.ts",
+      "apps/api/prisma/scripts/update-person-influence.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-009",
     "date": "2026-12-31",
     "title": "사건 등록 — 좁은 화면의 AI 도우미를 아래에서 올라오는 창으로",

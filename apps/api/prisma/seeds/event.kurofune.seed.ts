@@ -107,7 +107,7 @@ const NEW_PERSONS: PersonEntry[] = [
     },
   },
   {
-    originalName: 'Tokugawa Ieyoshi (徳川家慶)',
+    originalName: 'Tokugawa Ieyoshi',
     name: '이에요시',
     surname: '도쿠가와',
     biography:
@@ -834,7 +834,7 @@ export async function seedKurofune(prisma: PrismaService): Promise<void> {
       note: '1852-03 페리에 *동인도함대 사령관·일본 원정 전권* 임명. 1853-03-04 임기 종료 직전 *대일 친서* 5개 항(우호·통상·표류민·석탄 보급·항행 안전) 결재. 페리 1차 내항 시점에는 이미 퇴임(3-04), 그러나 *후임 피어스 정부가 정책 승계*로 카나가와 조약 체결까지 일관성 유지.',
     },
     {
-      originalName: 'Tokugawa Ieyoshi (徳川家慶)',
+      originalName: 'Tokugawa Ieyoshi',
       role: '도쿠가와 막부 12대 쇼군(재위 1837-1853)',
       note: '페리 1차 내항(1853-07-08) 시점의 명목 통치자. 1842 *천보 신수급여령*으로 *이국선 타격령* 폐기, 1843 *덴포 개혁* 좌절. 1853-07-08 페리 내항 *19일 만의 1853-07-27 급사*(향년 60세, 公式 사인 暑気あたり) — 페리 내항의 정치적 충격이 심리적 직접 원인이라는 평가가 다수.',
     },

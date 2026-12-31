@@ -354,7 +354,7 @@ const MONARCHS: MonarchEntry[] = [
   {
     name: '마리야',
     surname: '로마노프',
-    originalName: 'Maria Feodorovna (Sophie Dorothea of Württemberg)',
+    originalName: 'Maria Fyodorovna of Russia (Paul I)',
     biography:
       '러시아 황후(1796-1801, 1759-1828). 본명 조피 도로테아 폰 뷔르템베르크(Sophie Dorothea of Württemberg). 1776년 파벨 1세와 결혼해 정교회로 개종하면서 마리야 표도로브나로 개명했다. 알렉산드르 1세, 니콜라이 1세를 비롯해 10명의 자녀를 두어 19세기 로마노프 가계의 어머니로 불린다. 남편 파벨 1세 사후(1801) 자선·교육 사업에 헌신해 황실 자선기관(마리야 부서)을 운영했다.',
     birthYear: 1759, birthMonth: 10, birthDay: 25,
@@ -375,7 +375,7 @@ const MONARCHS: MonarchEntry[] = [
     deathYear: 1825, deathMonth: 12, deathDay: 1,
     gender: 'MALE',
     fatherOriginalName: 'Paul I of Russia',
-    motherOriginalName: 'Maria Feodorovna (Sophie Dorothea of Württemberg)',
+    motherOriginalName: 'Maria Fyodorovna of Russia (Paul I)',
     reigns: [
       {
         countryName: '러시아 제국',
@@ -402,7 +402,7 @@ const MONARCHS: MonarchEntry[] = [
     deathYear: 1855, deathMonth: 3, deathDay: 2,
     gender: 'MALE',
     fatherOriginalName: 'Paul I of Russia',
-    motherOriginalName: 'Maria Feodorovna (Sophie Dorothea of Württemberg)',
+    motherOriginalName: 'Maria Fyodorovna of Russia (Paul I)',
     reigns: [
       {
         countryName: '러시아 제국',

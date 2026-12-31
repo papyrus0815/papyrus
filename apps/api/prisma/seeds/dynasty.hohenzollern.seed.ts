@@ -56,7 +56,7 @@ const ADDITIONAL_PERSONS: PersonEntry[] = [
     originalName: 'Friederike Luise of Hesse-Darmstadt',
     biography:
       '프로이센 왕비. 헤센-다름슈타트 방백 루트비히 9세의 딸로 프리드리히 빌헬름 2세와 결혼했다. 프리드리히 빌헬름 3세의 어머니.',
-    birthYear: 1751, birthMonth: 8, birthDay: 16,
+    birthYear: 1751, birthMonth: 10, birthDay: 16,
     deathYear: 1805, deathMonth: 2, deathDay: 25,
     gender: 'FEMALE',
     inDynasty: true,
