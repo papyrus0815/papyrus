@@ -38,3 +38,4 @@ apps/mobile/
 2. **라우팅**: `src/shared/lib/nav.ts`의 `nav.*` 헬퍼를 통해서만 화면 이동.
 3. **데이터 동기화**: TanStack Query 키는 `src/shared/api/endpoints.ts`의 `qk`만 사용. 생성/수정/삭제 후 해당 도메인 키를 `invalidateQueries` 처리.
 4. **인증 및 호스트**: JWT 토큰은 `expo-secure-store`에 저장되며, 개발 환경에서는 Expo 호스트 IP + `:8000`으로 자동 연결됨 (로그인/설정 화면에서 수동 오버라이드 가능).
+5. **묻고 알리는 창**: 휴대폰 기본 `Alert` 금지. `showDialog(제목, 설명, 단추, 표정)`(`@/src/shared/ui/dialog`)을 쓰고, 새 `<Modal>`을 직접 만들면 그 안에 `<DialogHost />`를 둔다.

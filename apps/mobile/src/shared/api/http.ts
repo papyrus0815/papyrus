@@ -226,22 +226,22 @@ export class ApiError extends Error {
 
 export function formatErrorMessage(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.status === 401) return '인증이 만료되었습니다. 다시 로그인해 주세요.'
-    if (err.status === 403) return '접근 권한이 없습니다.'
-    if (err.status === 404) return '요청한 기록을 찾을 수 없습니다.'
-    if (err.status === 409) return err.message || '다른 곳에서 먼저 수정되었습니다. 새로고침 후 다시 시도해 주세요.'
-    return err.message || `서버 오류가 발생했습니다 (${err.status})`
+    if (err.status === 401) return '오래 자리를 비워 문이 닫혔어요. 다시 로그인해 주세요.'
+    if (err.status === 403) return '이 기록은 볼 수 있는 사람이 따로 있어요.'
+    if (err.status === 404) return '그 기록을 찾지 못했어요. 이미 지워졌을 수 있어요.'
+    if (err.status === 409) return err.message || '다른 곳에서 먼저 고쳤어요. 새로 불러온 뒤 다시 해 주세요.'
+    return err.message || `서버에 문제가 생겼어요. 잠시 뒤 다시 해 주세요. (${err.status})`
   }
   if (err instanceof Error) {
     if (err.name === 'AbortError' || /aborted/i.test(err.message)) {
-      return `서버(${getApiBaseUrl()}) 응답 시간이 초과되었습니다. 스마트폰과 서버가 같은 Wi-Fi인지 확인해 주세요.`
+      return '서버가 한참 대답이 없어요. 컴퓨터와 같은 와이파이를 쓰는지 확인해 주세요.'
     }
     if (/Network request failed|Failed to fetch/i.test(err.message)) {
-      return `서버(${getApiBaseUrl()})에 연결할 수 없습니다. API 서버 실행 상태와 주소를 확인해 주세요.`
+      return '서버에 닿지 못했어요. 컴퓨터의 파피루스 서버가 켜져 있는지 확인해 주세요.'
     }
     return err.message
   }
-  return '알 수 없는 오류가 발생했습니다.'
+  return '까닭 모를 문제가 생겼어요. 다시 한번 해 주세요.'
 }
 
 interface RequestOptions {

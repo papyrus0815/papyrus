@@ -336,13 +336,14 @@ export function SheetButton({
   onPress,
 }: {
   label: string
-  tone?: 'primary' | 'quiet'
+  /** danger 되돌리기 어려운 일 */
+  tone?: 'primary' | 'quiet' | 'danger'
   loading?: boolean
   disabled?: boolean
   onPress: () => void
 }) {
   const { colors } = useTheme()
-  const isPrimary = tone === 'primary'
+  const isFilled = tone !== 'quiet'
   return (
     <Pressable
       accessibilityRole="button"
@@ -351,7 +352,11 @@ export function SheetButton({
       style={({ pressed }) => [
         styles.sheetButton,
         {
-          backgroundColor: isPrimary ? colors.brand.primary : colors.bg.subtle,
+          backgroundColor: tone === 'danger'
+            ? colors.status.danger
+            : isFilled
+              ? colors.brand.primary
+              : colors.bg.subtle,
           opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
         },
       ]}
@@ -359,14 +364,14 @@ export function SheetButton({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={isPrimary ? colors.brand.onPrimary : colors.text.secondary}
+          color={isFilled ? colors.brand.onPrimary : colors.text.secondary}
         />
       ) : null}
       <Text
         style={[
           styles.sheetButtonText,
           {
-            color: isPrimary ? colors.brand.onPrimary : colors.text.secondary,
+            color: isFilled ? colors.brand.onPrimary : colors.text.secondary,
           },
         ]}
       >

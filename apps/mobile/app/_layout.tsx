@@ -10,6 +10,7 @@ import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
 import { useAuthStore } from '@/src/entities/session/auth-store'
 import { nav } from '@/src/shared/lib/nav'
 import { ThemeProvider, useTheme } from '@/src/shared/theme/theme-provider'
+import { DialogHost } from '@/src/shared/ui/dialog'
 import { AppUpdateModal } from '@/src/widgets/app-update/app-update-modal'
 import { LaunchSplash } from '@/src/widgets/launch-splash/launch-splash'
 import { RecordQuickActions } from '@/src/widgets/quick-actions/record-quick-actions'
@@ -100,6 +101,7 @@ function AppScreens({ splashing }: { splashing: boolean }) {
         <Stack.Screen name="bookmarks" />
       </Stack>
       <RecordQuickActions />
+      <DialogHost base />
       <AppUpdateModal ready={!splashing} />
     </>
   )

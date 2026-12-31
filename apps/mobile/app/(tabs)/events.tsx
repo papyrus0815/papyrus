@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Alert,
   FlatList,
   Modal,
   Pressable,
@@ -42,6 +41,7 @@ import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { useHideOnScroll } from '@/src/shared/lib/use-hide-on-scroll'
 import { stripHtmlToPlain } from '@/src/shared/lib/text'
+import { DialogHost, showDialog } from '@/src/shared/ui/dialog'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
   EntityPickerModal,
@@ -180,7 +180,7 @@ export default function EventsTabScreen() {
     },
     onError: (err) => {
       haptics.error()
-      Alert.alert('복구 실패', formatErrorMessage(err))
+      showDialog('되살리지 못했어요', formatErrorMessage(err))
     },
   })
 
@@ -192,7 +192,7 @@ export default function EventsTabScreen() {
     },
     onError: (err) => {
       haptics.error()
-      Alert.alert('영구 삭제 실패', formatErrorMessage(err))
+      showDialog('지우지 못했어요', formatErrorMessage(err))
     },
   })
 
@@ -1231,6 +1231,7 @@ export default function EventsTabScreen() {
         presentationStyle="pageSheet"
         onRequestClose={() => setTrashModalOpen(false)}
       >
+        <DialogHost />
         <SafeAreaView
           style={[styles.root, { backgroundColor: colors.bg.canvas }]}
         >
@@ -1329,13 +1330,13 @@ export default function EventsTabScreen() {
                   <Pressable
                     disabled={permanentDeleteMutation.isPending}
                     onPress={() => {
-                      Alert.alert(
-                        '영구 삭제',
-                        `'${item.title}' 사건을 영구 삭제하시겠습니까?`,
+                      showDialog(
+                        '역사에서 완전히 지울까요?',
+                        `‘${item.title}’ — 휴지통에서도 사라져 되돌릴 수 없어요.`,
                         [
-                          { text: '취소', style: 'cancel' },
+                          { text: '그냥 둘래요', style: 'cancel' },
                           {
-                            text: '영구 삭제',
+                            text: '완전히 지우기',
                             style: 'destructive',
                             onPress: () =>
                               permanentDeleteMutation.mutate(item.id),

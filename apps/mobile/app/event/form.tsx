@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -61,6 +60,7 @@ import {
   preserveRichHtmlIfUnchanged,
   stripHtmlToPlain,
 } from '@/src/shared/lib/text'
+import { DialogHost, showDialog } from '@/src/shared/ui/dialog'
 import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
@@ -961,11 +961,11 @@ export default function EventFormScreen() {
       haptics.success()
 
       if (res.fallbackNotice) {
-        Alert.alert('AI 모델 안내', res.fallbackNotice)
+        showDialog('다른 AI가 대신 썼어요', res.fallbackNotice, [], 'happy')
       }
     } catch (err) {
       haptics.error()
-      Alert.alert('AI 초안 생성 실패', formatErrorMessage(err))
+      showDialog('AI가 붓을 놓쳤어요', formatErrorMessage(err))
     } finally {
       setAiLoading(false)
     }
@@ -1116,15 +1116,15 @@ export default function EventFormScreen() {
       haptics.success()
 
       if (result.failedCount > 0) {
-        Alert.alert(
-          '일부 후보 생성 안내',
-          `${result.createdCount}건 생성·연결 완료, ${result.failedCount}건은 추가 정보가 필요해 건너뛰었습니다.`,
+        showDialog(
+          '몇 건은 남겨 뒀어요',
+          `${result.createdCount}건은 등록해서 이었고, ${result.failedCount}건은 알려진 것이 부족해 건너뛰었어요.`,
         )
       }
       return true
     } catch (err) {
       haptics.error()
-      Alert.alert('일괄 생성 실패', formatErrorMessage(err))
+      showDialog('등록하지 못했어요', formatErrorMessage(err))
       return false
     } finally {
       setBatchProgress(null)
@@ -1214,9 +1214,11 @@ export default function EventFormScreen() {
       !candidate.matchedHistoricalCountryId &&
       !fallbackCountry
     ) {
-      Alert.alert(
+      showDialog(
         '나라를 먼저 골라 주세요',
-        '부대는 어느 나라 소속인지 알아야 등록할 수 있습니다.',
+        '부대는 어느 나라 소속인지 알아야 등록할 수 있어요.',
+        [],
+        'worried',
       )
       return
     }
@@ -1237,10 +1239,10 @@ export default function EventFormScreen() {
   }
 
   const handleResetForm = () => {
-    Alert.alert('입력 초기화', '작성 중인 내용을 모두 비우시겠습니까?', [
-      { text: '취소', style: 'cancel' },
+    showDialog('새 두루마리로 바꿀까요?', '지금까지 적은 내용이 모두 사라져요.', [
+      { text: '그냥 둘래요', style: 'cancel' },
       {
-        text: '초기화',
+        text: '모두 지우기',
         style: 'destructive',
         onPress: () => {
           setCoverUrl(null)
@@ -1317,7 +1319,7 @@ export default function EventFormScreen() {
   const handlePickCover = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync()
     if (!perm.granted) {
-      Alert.alert('권한 필요', '사진 보관함 접근 권한을 허용해 주세요.')
+      showDialog('사진을 볼 수 없어요', '설정에서 사진 접근을 허용해 주세요.')
       return
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -1341,7 +1343,7 @@ export default function EventFormScreen() {
       haptics.success()
     } catch (err) {
       haptics.error()
-      Alert.alert('업로드 실패', formatErrorMessage(err))
+      showDialog('사진을 올리지 못했어요', formatErrorMessage(err))
     } finally {
       setUploadingCover(false)
     }
@@ -1653,15 +1655,15 @@ export default function EventFormScreen() {
         setTimeout(() => nav.toEventDetail(saved.id, landingTab), 80)
       }
       if (failedParts.length > 0) {
-        Alert.alert(
+        showDialog(
           '사건은 저장했어요',
-          `다만 이것은 저장하지 못했습니다: ${failedParts.join(', ')}`,
+          `다만 이것은 저장하지 못했어요 — ${failedParts.join(', ')}`,
         )
       }
     },
     onError: (err) => {
       haptics.error()
-      Alert.alert('사건 저장 실패', formatErrorMessage(err))
+      showDialog('사건을 저장하지 못했어요', formatErrorMessage(err))
     },
   })
 
@@ -1671,11 +1673,11 @@ export default function EventFormScreen() {
       ...unmatchedPersons,
       ...unmatchedUnits,
     ].map((candidate) => candidate.name)
-    Alert.alert(
+    showDialog(
       `${names.length}건을 모두 등록할까요?`,
-      `${names.join(', ')}\n\n내용은 AI가 채웁니다. 먼저 읽어 보려면 하나씩 + 를 눌러 주세요.`,
+      `${names.join(', ')}\n\n내용은 AI가 채워요. 먼저 읽어 보려면 하나씩 + 를 눌러 주세요.`,
       [
-        { text: '취소', style: 'cancel' },
+        { text: '더 볼게요', style: 'cancel' },
         {
           text: '모두 등록',
           onPress: () => void handleBatchCreateAllUnmatched(),
@@ -1687,7 +1689,7 @@ export default function EventFormScreen() {
   const handleSubmitPress = () => {
     if (!title.trim()) {
       goToStep('basic')
-      Alert.alert('사건 이름이 비어 있어요', '이름만 적으면 등록할 수 있습니다.')
+      showDialog('사건 이름이 비어 있어요', '이름만 적으면 등록할 수 있어요.', [], 'worried')
       return
     }
     const pendingCount =
@@ -1695,15 +1697,11 @@ export default function EventFormScreen() {
       unmatchedPersons.length +
       unmatchedUnits.length
     if (!isEdit && pendingCount > 0) {
-      Alert.alert(
+      showDialog(
         `AI가 찾은 기록 ${pendingCount}건이 남았어요`,
-        '아직 등록되지 않은 나라·인물·부대입니다. 함께 등록해 사건에 넣을까요?',
+        '아직 등록하지 않은 나라·인물·부대예요. 함께 등록해 사건에 넣을까요?',
         [
-          { text: '취소', style: 'cancel' },
-          {
-            text: '사건만 등록',
-            onPress: () => saveMutation.mutate(),
-          },
+          { text: '더 볼게요', style: 'cancel' },
           {
             text: '함께 등록',
             onPress: () => {
@@ -1712,6 +1710,10 @@ export default function EventFormScreen() {
                 if (ok) saveMutation.mutate()
               })()
             },
+          },
+          {
+            text: '사건만 등록',
+            onPress: () => saveMutation.mutate(),
           },
         ],
       )
@@ -1726,12 +1728,12 @@ export default function EventFormScreen() {
           `이어진 사건 ${relatedEventsDraft.length}건`,
         !isEdit && treatyDraft.mode === 'create' && '새 조약 1건',
       ].filter(Boolean)
-      Alert.alert(
+      showDialog(
         isEdit ? '이대로 저장할까요?' : '이대로 등록할까요?',
         [
           title.trim(),
-          counts.length > 0 ? `${counts.join(', ')}도 함께 들어갑니다.` : null,
-          'AI가 채운 내용이 있으니 한번 읽어 보세요.',
+          counts.length > 0 ? `${counts.join(', ')}도 함께 들어가요.` : null,
+          'AI가 채운 내용이 있으니 한번 읽어 봐 주세요.',
         ]
           .filter(Boolean)
           .join('\n'),
@@ -1753,9 +1755,9 @@ export default function EventFormScreen() {
       nav.back()
       return
     }
-    Alert.alert('작성 중인 내용', '저장하지 않고 창을 닫으시겠습니까?', [
-      { text: '계속 작성', style: 'cancel' },
-      { text: '닫기', style: 'destructive', onPress: () => nav.back() },
+    showDialog('아직 먹이 안 말랐어요', '저장하지 않고 나가면 적은 내용이 사라져요.', [
+      { text: '계속 쓰기', style: 'cancel' },
+      { text: '나가기', style: 'destructive', onPress: () => nav.back() },
     ])
   }
   useBackPress(handleClose)
@@ -2629,6 +2631,7 @@ export default function EventFormScreen() {
         }}
         onClose={() => setPickerTarget(null)}
       />
+      <DialogHost />
     </SafeAreaView>
   )
 }

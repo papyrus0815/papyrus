@@ -1,5 +1,26 @@
 [
   {
+    "id": "wl-20261231-038",
+    "date": "2026-12-31",
+    "title": "모바일 앱 — 휴대폰 기본 알림창을 표정 있는 두루마리 창으로 모두 교체",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "로그아웃·삭제·저장 확인과 오류 안내 49곳을 앱 전용 창과 새 문구로 바꿨다.",
+    "details": [
+      "showDialog/DialogHost 신설 — 여러 개가 오면 하나씩, 위에 뜬 창 안에서도 표시",
+      "두루마리 표정 4가지(웃음·놀람·시무룩·인사)",
+      "되돌리기 어려운 일은 붉은 단추, 그만두기는 옅은 단추",
+      "서버·연결 오류 문구에서 주소와 개발 용어 제거"
+    ],
+    "files": [
+      "apps/mobile/src/shared/ui/dialog.tsx",
+      "apps/mobile/src/shared/ui/papyrus-mark.tsx",
+      "apps/mobile/src/shared/api/http.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-037",
     "date": "2026-12-31",
     "title": "모바일 앱 — 이름을 '파피루스'로, 웃는 두루마리 로고와 펼쳐지는 시작 화면",

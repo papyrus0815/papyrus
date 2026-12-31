@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react'
 import {
-  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -43,6 +42,7 @@ import {
   AvatarThumb,
   RailTriggerButton,
 } from '@/src/shared/ui/primitives'
+import { showDialog } from '@/src/shared/ui/dialog'
 import { BottomSheet } from '@/src/shared/ui/bottom-sheet'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { LineField, SheetButton } from '@/src/shared/ui/form-fields'
@@ -147,23 +147,22 @@ export default function ProfileTabScreen() {
   const appVersion = Constants.expoConfig?.version ?? '2.0.0'
 
   const confirmLogout = () => {
-    Alert.alert('서재를 나갈까요?', '기록은 그대로 두고 로그아웃만 해요.', [
-      { text: '취소', style: 'cancel' },
+    showDialog('오늘의 기록은 여기까지?', '서재 불은 꺼 둘게요. 모아 둔 기록은 그대로 있으니 언제든 다시 오세요.', [
+      { text: '더 있을래요', style: 'cancel' },
       {
         text: '로그아웃',
-        style: 'destructive',
         onPress: () => {
           haptics.warning()
           void signOut()
         },
       },
-    ])
+    ], 'bye')
   }
 
   const handleSaveDisplayName = async () => {
     const trimmed = displayNameDraft.trim()
     if (!trimmed) {
-      Alert.alert('이름이 비어 있어요', '어떻게 불러 드릴지 적어 주세요.')
+      showDialog('이름이 비어 있어요', '어떻게 불러 드릴지 적어 주세요.', [], 'worried')
       return
     }
     setSavingName(true)
@@ -174,7 +173,7 @@ export default function ProfileTabScreen() {
       setEditSheet(null)
     } catch (err) {
       haptics.error()
-      Alert.alert('이름을 바꾸지 못했어요', formatErrorMessage(err))
+      showDialog('이름을 바꾸지 못했어요', formatErrorMessage(err))
     } finally {
       setSavingName(false)
     }
@@ -187,17 +186,17 @@ export default function ProfileTabScreen() {
       haptics.success()
     } catch (err) {
       haptics.error()
-      Alert.alert('얼굴을 바꾸지 못했어요', formatErrorMessage(err))
+      showDialog('얼굴을 바꾸지 못했어요', formatErrorMessage(err))
     }
   }
 
   const handleSavePassword = async () => {
     if (!currentPassword || !newPassword) {
-      Alert.alert('비밀번호가 비어 있어요', '지금 비밀번호와 새 비밀번호를 모두 적어 주세요.')
+      showDialog('비밀번호가 비어 있어요', '지금 비밀번호와 새 비밀번호를 모두 적어 주세요.', [], 'worried')
       return
     }
     if (newPassword.length < 4) {
-      Alert.alert('조금 더 길게요', '새 비밀번호는 네 글자 이상으로 적어 주세요.')
+      showDialog('조금 더 길게요', '새 비밀번호는 네 글자 이상으로 적어 주세요.', [], 'worried')
       return
     }
     setSavingPassword(true)
@@ -210,10 +209,10 @@ export default function ProfileTabScreen() {
       setNewPassword('')
       setEditSheet(null)
       haptics.success()
-      Alert.alert('비밀번호를 바꿨어요', '다음부터 새 비밀번호로 들어오세요.')
+      showDialog('비밀번호를 바꿨어요', '다음부터 새 비밀번호로 들어오세요.', [], 'happy')
     } catch (err) {
       haptics.error()
-      Alert.alert('비밀번호를 바꾸지 못했어요', formatErrorMessage(err))
+      showDialog('비밀번호를 바꾸지 못했어요', formatErrorMessage(err))
     } finally {
       setSavingPassword(false)
     }

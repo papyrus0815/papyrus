@@ -1,7 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
-  Alert,
   Linking,
   Modal,
   Platform,
@@ -41,6 +40,7 @@ import {
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { keepWords, stripHtmlToPlain } from '@/src/shared/lib/text'
+import { DialogHost, showDialog } from '@/src/shared/ui/dialog'
 import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
@@ -237,7 +237,7 @@ export default function EventDetailScreen() {
     },
     onError: (err) => {
       haptics.error()
-      Alert.alert('삭제 실패', formatErrorMessage(err))
+      showDialog('사건을 옮기지 못했어요', formatErrorMessage(err))
     },
   })
 
@@ -255,14 +255,16 @@ export default function EventDetailScreen() {
       await queryClient.invalidateQueries({ queryKey: qk.events.detail(id) })
       await queryClient.invalidateQueries({ queryKey: qk.events.all })
       haptics.success()
-      Alert.alert(
-        '묶음 사건 전환 완료',
-        '이제 이 사건 아래에 하위 사건을 추가할 수 있습니다.',
+      showDialog(
+        '이제 묶음 사건이에요',
+        '이제 이 사건 아래에 하위 사건을 추가할 수 있어요.',
+        [],
+        'happy',
       )
     },
     onError: (err) => {
       haptics.error()
-      Alert.alert('전환 실패', formatErrorMessage(err))
+      showDialog('묶음 사건으로 바꾸지 못했어요', formatErrorMessage(err))
     },
   })
 
@@ -285,7 +287,7 @@ export default function EventDetailScreen() {
     },
     onError: (err) => {
       haptics.error()
-      Alert.alert('연관 사건 연결 실패', formatErrorMessage(err))
+      showDialog('두 사건을 잇지 못했어요', formatErrorMessage(err))
     },
   })
 
@@ -298,7 +300,7 @@ export default function EventDetailScreen() {
     },
     onError: (err) => {
       haptics.error()
-      Alert.alert('연결 해제 실패', formatErrorMessage(err))
+      showDialog('연결을 끊지 못했어요', formatErrorMessage(err))
     },
   })
 
@@ -368,7 +370,7 @@ export default function EventDetailScreen() {
     },
     onError: (err) => {
       haptics.error()
-      Alert.alert('AI 서술 보강 실패', formatErrorMessage(err))
+      showDialog('AI가 붓을 놓쳤어요', formatErrorMessage(err))
     },
   })
 
@@ -416,30 +418,30 @@ export default function EventDetailScreen() {
     if (!event) return
     const childCount = event.childEvents?.length ?? 0
     if (childCount > 0) {
-      Alert.alert(
-        '사건 휴지통 이동',
-        `이 사건에는 하위 사건 ${childCount}건이 있습니다. 어떻게 삭제할까요?`,
+      showDialog(
+        '딸린 사건은 어떻게 할까요?',
+        `이 사건 아래에 하위 사건 ${childCount}건이 있어요.`,
         [
-          { text: '취소', style: 'cancel' },
+          { text: '그냥 둘래요', style: 'cancel' },
           {
             text: '이 사건만 휴지통으로',
             onPress: () => deleteMutation.mutate(false),
           },
           {
-            text: '하위 사건까지 함께 삭제',
+            text: '하위 사건까지 휴지통으로',
             style: 'destructive',
             onPress: () => deleteMutation.mutate(true),
           },
         ],
       )
     } else {
-      Alert.alert(
-        '사건 휴지통 이동',
-        `'${event.title}' 사건을 휴지통으로 이동하시겠습니까?`,
+      showDialog(
+        '휴지통에 넣을까요?',
+        `‘${event.title}’ — 마음이 바뀌면 휴지통에서 되살릴 수 있어요.`,
         [
-          { text: '취소', style: 'cancel' },
+          { text: '그냥 둘래요', style: 'cancel' },
           {
-            text: '이동',
+            text: '휴지통으로',
             style: 'destructive',
             onPress: () => deleteMutation.mutate(false),
           },
@@ -1458,13 +1460,13 @@ export default function EventDetailScreen() {
                   <Pressable
                     disabled={promoteMutation.isPending}
                     onPress={() => {
-                      Alert.alert(
-                        '묶음 사건으로 전환',
-                        `'${event.title}' 사건을 하위 사건을 담을 수 있는 묶음 사건으로 전환하시겠습니까?`,
+                      showDialog(
+                        '묶음 사건으로 바꿀까요?',
+                        `‘${event.title}’ 아래에 하위 사건을 담을 수 있게 돼요.`,
                         [
-                          { text: '취소', style: 'cancel' },
+                          { text: '다음에요', style: 'cancel' },
                           {
-                            text: '전환',
+                            text: '바꾸기',
                             onPress: () => promoteMutation.mutate(),
                           },
                         ],
@@ -1661,13 +1663,13 @@ export default function EventDetailScreen() {
 
                           <Pressable
                             onPress={() => {
-                              Alert.alert(
-                                '연관 사건 해제',
-                                `'${relItem.event.title}' 연결을 해제하시겠습니까?`,
+                              showDialog(
+                                '두 사건의 인연을 끊을까요?',
+                                `‘${relItem.event.title}’ 사건과의 연결만 끊고, 기록은 그대로 둬요.`,
                                 [
-                                  { text: '취소', style: 'cancel' },
+                                  { text: '그냥 둘래요', style: 'cancel' },
                                   {
-                                    text: '해제',
+                                    text: '연결 끊기',
                                     style: 'destructive',
                                     onPress: () =>
                                       removeRelationMutation.mutate(relItem.id),
@@ -2071,6 +2073,7 @@ export default function EventDetailScreen() {
         animationType="fade"
         onRequestClose={() => setRelConfigTarget(null)}
       >
+        <DialogHost />
         <KeyboardRoom>
           <Pressable
             style={[styles.modalBackdrop, { backgroundColor: colors.bg.overlay }]}
@@ -2246,6 +2249,7 @@ export default function EventDetailScreen() {
         animationType="fade"
         onRequestClose={() => setAiModalOpen(false)}
       >
+        <DialogHost />
         <KeyboardRoom>
           <Pressable
             style={[styles.modalBackdrop, { backgroundColor: colors.bg.overlay }]}

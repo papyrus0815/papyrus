@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -26,6 +25,7 @@ import {
   Space,
   Typography,
 } from '@/src/shared/theme/tokens'
+import { showDialog } from '@/src/shared/ui/dialog'
 import { BottomSheet } from '@/src/shared/ui/bottom-sheet'
 import { ChoiceChip, GrowingInput, SheetButton } from '@/src/shared/ui/form-fields'
 import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
@@ -123,8 +123,8 @@ export default function AiCopilotScreen() {
   }
 
   const askClear = () =>
-    Alert.alert('이야기를 비울까요?', '나눈 질문과 답이 사라집니다.', [
-      { text: '취소', style: 'cancel' },
+    showDialog('없던 이야기로 할까요?', '지금까지 나눈 질문과 답이 사라져요.', [
+      { text: '더 볼래요', style: 'cancel' },
       {
         text: '비우기',
         style: 'destructive',

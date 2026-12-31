@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -16,6 +15,7 @@ import { formatErrorMessage } from '@/src/shared/api/http'
 import type { EventItem, SuggestedChildEvent } from '@/src/shared/api/types'
 import { haptics } from '@/src/shared/lib/haptics'
 import { keepWords } from '@/src/shared/lib/text'
+import { DialogHost, showDialog } from '@/src/shared/ui/dialog'
 import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
@@ -150,7 +150,7 @@ export function ChildSuggestionsSheet({
 
   const askRegister = () => {
     if (busy || loadingMore || pickedRows.length === 0 || hasBlankTitle) return
-    Alert.alert(
+    showDialog(
       `하위 사건 ${pickedRows.length}건을 등록할까요?`,
       pickedRows.map((row) => row.candidate.title.trim()).join('\n'),
       [
@@ -237,6 +237,7 @@ export function ChildSuggestionsSheet({
       presentationStyle="pageSheet"
       onRequestClose={close}
     >
+      <DialogHost />
       <SafeAreaView
         edges={['top', 'bottom']}
         style={[styles.root, { backgroundColor: colors.bg.canvas }]}

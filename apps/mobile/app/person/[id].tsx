@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native'
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -26,6 +26,7 @@ import {
   DetailMetaStack,
   DetailScreen,
 } from '@/src/shared/ui/detail-screen'
+import { showDialog } from '@/src/shared/ui/dialog'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { ListRow, RowGroup, RowIcon } from '@/src/shared/ui/list-row'
 import {
@@ -113,7 +114,7 @@ export default function PersonDetailScreen() {
     },
     onError: (err) => {
       haptics.error()
-      Alert.alert('인물 삭제 실패', formatErrorMessage(err))
+      showDialog('인물을 지우지 못했어요', formatErrorMessage(err))
     },
   })
 
@@ -122,13 +123,13 @@ export default function PersonDetailScreen() {
   const handleDelete = () => {
     if (!person) return
     const disp = formatPersonDisplayName(person)
-    Alert.alert(
-      '인물 삭제',
-      `'${disp}' 인물을 영구 삭제하시겠습니까?`,
+    showDialog(
+      '이 인물을 떠나보낼까요?',
+      `‘${disp}’의 기록이 완전히 지워지고 되돌릴 수 없어요.`,
       [
-        { text: '취소', style: 'cancel' },
+        { text: '그냥 둘래요', style: 'cancel' },
         {
-          text: '삭제',
+          text: '지우기',
           style: 'destructive',
           onPress: () => deleteMutation.mutate(),
         },

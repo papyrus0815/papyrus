@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet, Text } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as ImagePicker from 'expo-image-picker'
 import { useLocalSearchParams } from 'expo-router'
@@ -21,6 +21,7 @@ import { formatPersonDisplayName } from '@/src/shared/lib/text'
 import { useBackPress } from '@/src/shared/lib/use-back-press'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Space, Typography } from '@/src/shared/theme/tokens'
+import { DialogHost, showDialog } from '@/src/shared/ui/dialog'
 import { ActionSheet } from '@/src/shared/ui/action-sheet'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import {
@@ -225,7 +226,7 @@ export default function PersonFormScreen() {
   const uploadPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
     if (!permission.granted) {
-      Alert.alert('사진을 볼 수 없어요', '설정에서 사진 접근을 허용해 주세요.')
+      showDialog('사진을 볼 수 없어요', '설정에서 사진 접근을 허용해 주세요.')
       return
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -248,7 +249,7 @@ export default function PersonFormScreen() {
       haptics.success()
     } catch (err) {
       haptics.error()
-      Alert.alert('사진을 올리지 못했어요', formatErrorMessage(err))
+      showDialog('사진을 올리지 못했어요', formatErrorMessage(err))
     } finally {
       setUploadingImage(false)
     }
@@ -300,7 +301,7 @@ export default function PersonFormScreen() {
       haptics.success()
     } catch (err) {
       haptics.error()
-      Alert.alert('AI가 채우지 못했어요', formatErrorMessage(err))
+      showDialog('AI가 채우지 못했어요', formatErrorMessage(err))
     } finally {
       setAiLoading(false)
     }
@@ -336,20 +337,20 @@ export default function PersonFormScreen() {
     },
     onError: (err) => {
       haptics.error()
-      Alert.alert('저장하지 못했어요', formatErrorMessage(err))
+      showDialog('저장하지 못했어요', formatErrorMessage(err))
     },
   })
 
   const handleSubmit = () => {
     if (!draft.name.trim()) {
       goToStep('name')
-      Alert.alert('이름이 비어 있어요', '이름만 적으면 등록할 수 있습니다.')
+      showDialog('이름이 비어 있어요', '이름만 적으면 등록할 수 있어요.', [], 'worried')
       return
     }
     const problem = lifeProblem(draft)
     if (problem) {
       goToStep('life')
-      Alert.alert('날짜를 확인해 주세요', problem)
+      showDialog('날짜를 확인해 주세요', problem, [], 'worried')
       return
     }
     const save = () => saveMutation.mutate(withPendingAlias(draft))
@@ -357,9 +358,9 @@ export default function PersonFormScreen() {
       save()
       return
     }
-    Alert.alert(
+    showDialog(
       isEdit ? '이대로 저장할까요?' : '이대로 등록할까요?',
-      `${formatPersonDisplayName(draft)}\nAI가 채운 내용이 있으니 한번 읽어 보세요.`,
+      `${formatPersonDisplayName(draft)}\nAI가 채운 내용이 있으니 한번 읽어 봐 주세요.`,
       [
         { text: '더 볼게요', style: 'cancel' },
         { text: isEdit ? '저장' : '등록', onPress: save },
@@ -372,7 +373,7 @@ export default function PersonFormScreen() {
       nav.back()
       return
     }
-    Alert.alert('저장하지 않고 나갈까요?', '적은 내용이 사라집니다.', [
+    showDialog('아직 먹이 안 말랐어요', '저장하지 않고 나가면 적은 내용이 사라져요.', [
       { text: '계속 쓰기', style: 'cancel' },
       { text: '나가기', style: 'destructive', onPress: () => nav.back() },
     ])
@@ -380,8 +381,8 @@ export default function PersonFormScreen() {
   useBackPress(handleClose)
 
   const handleReset = () => {
-    Alert.alert('모두 지울까요?', '적은 내용이 전부 사라집니다.', [
-      { text: '취소', style: 'cancel' },
+    showDialog('새 두루마리로 바꿀까요?', '지금까지 적은 내용이 모두 사라져요.', [
+      { text: '그냥 둘래요', style: 'cancel' },
       {
         text: '모두 지우기',
         style: 'destructive',
@@ -687,6 +688,7 @@ export default function PersonFormScreen() {
         }}
         onClose={() => setParentRole(null)}
       />
+      <DialogHost />
     </SafeAreaView>
   )
 }
