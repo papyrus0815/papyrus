@@ -629,10 +629,10 @@ export function FloatingCreateButton({
           end={{ x: 1, y: 1 }}
           style={[styles.fabGradient, iconOnly && styles.fabRound]}
         >
-          <Ionicons name="add" size={iconOnly ? 26 : 18} color="#FFFFFF" />
+          <Ionicons name="add" size={iconOnly ? 26 : 18} color={colors.brand.onPrimary} />
           {iconOnly ? null : (
             <Text
-              style={[Typography.titleSm, { color: '#FFFFFF', fontWeight: '700' }]}
+              style={[Typography.titleSm, { color: colors.brand.onPrimary, fontWeight: '700' }]}
             >
               {label}
             </Text>
@@ -674,7 +674,7 @@ const styles = StyleSheet.create({
     paddingRight: 11,
     borderRadius: Radii.pill,
     borderWidth: 1,
-    shadowColor: '#1E2238',
+    shadowColor: '#1C1C1E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 6,
@@ -722,7 +722,7 @@ const styles = StyleSheet.create({
     borderRadius: Radii.lg,
     borderWidth: 1,
     padding: Space.lg + 2,
-    shadowColor: '#1E2238',
+    shadowColor: '#1C1C1E',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.04,
     shadowRadius: 12,
@@ -773,7 +773,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 15,
     gap: 8,
-    shadowColor: '#1E2238',
+    shadowColor: '#1C1C1E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.03,
     shadowRadius: 6,

@@ -182,7 +182,7 @@ export default function GlobalSearchScreen() {
                     style={[
                       Typography.caption,
                       {
-                        color: active ? '#FFFFFF' : colors.text.secondary,
+                        color: active ? colors.brand.onPrimary : colors.text.secondary,
                         fontWeight: active ? '700' : '500',
                       },
                     ]}

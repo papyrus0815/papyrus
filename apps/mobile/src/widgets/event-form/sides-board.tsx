@@ -56,7 +56,7 @@ export function SidesBoard({
             >
               <View style={styles.sideHead}>
                 <View style={[styles.flag, { backgroundColor: color }]}>
-                  <Ionicons name="flag" size={13} color={colors.brand.onPrimary} />
+                  <Ionicons name="flag" size={13} color={colors.brand.onTone} />
                 </View>
                 <Text style={[Typography.caption, { color: colors.text.muted }]}>
                   {memberText}

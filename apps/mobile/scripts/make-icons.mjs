@@ -14,7 +14,7 @@ const imagesDir = path.resolve(
 )
 
 const BACKGROUND = `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#7578FF"/><stop offset="1" stop-color="#5659E8"/></linearGradient></defs>
+<stop offset="0" stop-color="#3A3A3C"/><stop offset="1" stop-color="#222224"/></linearGradient></defs>
 <rect width="1024" height="1024" fill="url(#sky)"/>`
 
 const roll = (centerY, fill = '#FFFFFF') =>
@@ -22,8 +22,8 @@ const roll = (centerY, fill = '#FFFFFF') =>
 
 const SCROLL = `<rect x="292" y="258" width="440" height="508" fill="#FFF6E0"/>
 ${roll(258)}${roll(766)}
-<circle cx="426" cy="488" r="31" fill="#34378F"/><circle cx="598" cy="488" r="31" fill="#34378F"/>
-<path d="M462 552 A50 50 0 0 0 562 552" fill="none" stroke="#34378F" stroke-width="24" stroke-linecap="round"/>
+<circle cx="426" cy="488" r="31" fill="#2C2C2E"/><circle cx="598" cy="488" r="31" fill="#2C2C2E"/>
+<path d="M462 552 A50 50 0 0 0 562 552" fill="none" stroke="#2C2C2E" stroke-width="24" stroke-linecap="round"/>
 <circle cx="362" cy="562" r="30" fill="#FFB4A2"/><circle cx="662" cy="562" r="30" fill="#FFB4A2"/>`
 
 /** 시작 화면의 첫 장면 — 아직 말려 있다 */

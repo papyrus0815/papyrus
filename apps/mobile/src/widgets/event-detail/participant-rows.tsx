@@ -40,7 +40,7 @@ export function CountryMark({
         style={{
           fontSize: country.emoji ? size * 0.52 : size * 0.4,
           fontWeight: '700',
-          color: filled ? colors.brand.onPrimary : colors.text.secondary,
+          color: filled ? colors.brand.onTone : colors.text.secondary,
         }}
       >
         {country.emoji || country.name.trim().slice(0, 1)}

@@ -335,7 +335,7 @@ export function UnitDraftList({
                 },
               ]}
             >
-              <Ionicons name="shield" size={17} color={colors.brand.onPrimary} />
+              <Ionicons name="shield" size={17} color={colors.brand.onTone} />
             </View>
           }
           name={unit.name}

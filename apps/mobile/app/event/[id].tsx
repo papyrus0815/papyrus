@@ -2223,12 +2223,12 @@ export default function EventDetailScreen() {
                 ]}
               >
                 {createRelationMutation.isPending ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={colors.brand.onPrimary} />
                 ) : (
                   <Text
                     style={[
                       Typography.titleSm,
-                      { color: '#FFFFFF', fontWeight: '700' },
+                      { color: colors.brand.onPrimary, fontWeight: '700' },
                     ]}
                   >
                     연결 저장
@@ -2354,14 +2354,14 @@ export default function EventDetailScreen() {
                 ]}
               >
                 {aiNarrativeMutation.isPending ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={colors.brand.onPrimary} />
                 ) : (
                   <>
-                    <Ionicons name="sparkles-outline" size={16} color="#FFFFFF" />
+                    <Ionicons name="sparkles-outline" size={16} color={colors.brand.onPrimary} />
                     <Text
                       style={[
                         Typography.titleSm,
-                        { color: '#FFFFFF', fontWeight: '700' },
+                        { color: colors.brand.onPrimary, fontWeight: '700' },
                       ]}
                     >
                       AI 서술 생성 및 반영
@@ -2447,7 +2447,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 3.5,
     borderRadius: Radii.pill,
-    backgroundColor: 'rgba(15, 17, 26, 0.66)',
+    backgroundColor: 'rgba(20, 20, 22, 0.66)',
   },
   galleryCountText: {
     color: '#FFFFFF',
@@ -2625,7 +2625,7 @@ const styles = StyleSheet.create({
   },
   lightboxBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(8, 10, 18, 0.92)',
+    backgroundColor: 'rgba(12, 12, 13, 0.94)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
@@ -2650,7 +2650,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   lightboxSource: {
-    color: '#B8BED4',
+    color: '#B8B8BE',
     fontSize: 12,
     textAlign: 'center',
   },

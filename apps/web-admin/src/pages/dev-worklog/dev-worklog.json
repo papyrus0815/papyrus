@@ -1,5 +1,26 @@
 [
   {
+    "id": "wl-20261231-043",
+    "date": "2026-12-31",
+    "title": "모바일 앱 — 테마색을 남색에서 먹색으로",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "테마색을 살짝 회색이 도는 검정(#2C2C2E)으로 바꾸고 바탕·선·글자에 섞여 있던 푸른 기운을 걷었다.",
+    "details": [
+      "밝은·어두운 팔레트를 무채색으로 — 사건 분야 색, 책갈피 금색, 오류·성공 색은 유지",
+      "어두운 화면에서는 테마색이 밝은 회색으로 뒤집히므로 그 위의 흰 글자 고정값을 brand.onPrimary로 교체",
+      "앱 아이콘·시작 화면·홈 카드의 로고 바탕도 같은 색"
+    ],
+    "files": [
+      "apps/mobile/src/shared/theme/tokens.ts",
+      "apps/mobile/scripts/make-icons.mjs",
+      "apps/mobile/app.json",
+      "apps/mobile/assets/images/"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-042",
     "date": "2026-12-31",
     "title": "모바일 앱 — 로그인을 흰 바탕에 두루마리 하나로",

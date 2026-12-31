@@ -579,7 +579,9 @@ export default function EventsTabScreen() {
               style={[
                 Typography.caption,
                 {
-                  color: !selectedDomain ? '#FFFFFF' : colors.text.secondary,
+                  color: !selectedDomain
+                    ? colors.brand.onPrimary
+                    : colors.text.secondary,
                   fontWeight: !selectedDomain ? '700' : '600',
                 },
               ]}
@@ -1215,7 +1217,7 @@ export default function EventsTabScreen() {
               <Text
                 style={[
                   Typography.titleSm,
-                  { color: '#FFFFFF', fontWeight: '700' },
+                  { color: colors.brand.onPrimary, fontWeight: '700' },
                 ]}
               >
                 {filteredAndSortedList.length.toLocaleString()}건 보기

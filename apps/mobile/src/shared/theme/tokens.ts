@@ -1,8 +1,7 @@
 /**
- * Papyrus Design System — Web-Admin 1:1 동기화 토큰
- * apps/web-admin/src/shared/styles/theme.ts 및 mixins.ts 와 동일한
- * 뉴트럴 다크(#171717 · #181818 · #0b0b0b) / 슬레이트 라이트(#ffffff · #f8fafc) +
- * 인디고·바이올렛(#636af2 / #6366f1) 컬러 시스템.
+ * 파피루스 앱의 색·간격·글자 토큰.
+ * 테마색은 살짝 회색이 도는 검정이다 — 바탕·선·글자에 푸른 기운을 섞지 않는다.
+ * 어두운 화면에서는 테마색이 밝은 회색으로 뒤집히므로 그 위의 글자는 꼭 brand.onPrimary를 쓴다.
  */
 
 import type { FontVariant } from 'react-native'
@@ -13,42 +12,44 @@ export type ResolvedScheme = 'dark' | 'light'
 export interface ColorPalette {
   scheme: ResolvedScheme
   bg: {
-    rail: string // NavRail 배경 (#0b0b0b / #e7eaf0)
-    canvas: string // 메인 배경 (#171717 / #ffffff)
-    elevated: string // 모달·글래스 카드 (#181818 / #ffffff)
-    card: string // 표면 카드 (#1c1c1e / #ffffff)
-    cardHover: string // 2레벨 (#212121 / #f8fafc)
-    subtle: string // 3레벨 (#2a2a2a / #f1f5f9)
-    input: string // darkInputMixin (rgba(255,255,255,0.06) / #ffffff)
+    rail: string
+    canvas: string
+    elevated: string
+    card: string
+    cardHover: string
+    subtle: string
+    input: string
     overlay: string
     floating: string
   }
   border: {
-    hairline: string // light (#212121 / #f3f4f6)
-    default: string // default (#2a2a2a / #e5e7eb)
-    glass: string // glassCardMixin (rgba(255,255,255,0.10) / #e5e7eb)
-    strong: string // medium (#333333 / #d1d5db)
-    accent: string // 인디고 보더 (rgba(99,106,242,0.45))
-    focus: string // focusRing (#818cf8 / #6366f1)
+    hairline: string
+    default: string
+    glass: string
+    strong: string
+    accent: string
+    focus: string
   }
   text: {
-    primary: string // #f5f5f5 / #1f2937
-    secondary: string // #a1a1aa / #4b5563
-    muted: string // #909099 / #6b7280
+    primary: string
+    secondary: string
+    muted: string
     inverse: string
-    accent: string // #a5b4fc / #4f46e5
+    accent: string
     danger: string
     success: string
   }
   brand: {
-    primary: string // #636af2 / #6366f1
-    hover: string // #4f57e8 / #4f46e5
-    secondary: string // #9f7aea / #8b5cf6
-    cyan: string // #32ade6 / #06b6d4
-    primarySoft: string // activeLight: rgba(99,106,242,0.18) / #eef2ff
-    primaryBorder: string // rgba(99,106,242,0.42) / #c7d2fe
-    onPrimary: string // #ffffff
-    gold: string // #fbbf24 / #d97706
+    primary: string
+    hover: string
+    secondary: string
+    cyan: string
+    primarySoft: string
+    primaryBorder: string
+    onPrimary: string
+    /** 진영색처럼 밝기 설정과 상관없이 짙은 색 위에 놓는 글자 */
+    onTone: string
+    gold: string
     goldSoft: string
   }
   status: {
@@ -63,52 +64,53 @@ export interface ColorPalette {
 
 /** 로고와 시작 화면의 색 — 밝은·어두운 화면에서 똑같다 */
 export const BrandMark = {
-  background: '#6366F1',
+  background: '#2C2C2E',
   roll: '#FFFFFF',
   sheet: '#FFF6E0',
-  ink: '#34378F',
+  ink: '#2C2C2E',
   cheek: '#FFB4A2',
-  softText: '#E0E2FF',
+  softText: '#C9C9CE',
 } as const
 
 export const DarkPalette: ColorPalette = {
   scheme: 'dark',
   bg: {
-    rail: '#0F1118',
-    canvas: '#12141D',
-    elevated: '#1A1D29',
-    card: '#1A1D29',
-    cardHover: '#222636',
-    subtle: '#242838',
-    input: '#171A25',
-    overlay: 'rgba(8, 10, 16, 0.66)',
-    floating: 'rgba(26, 29, 41, 0.96)',
+    rail: '#0F0F10',
+    canvas: '#141415',
+    elevated: '#1C1C1E',
+    card: '#1C1C1E',
+    cardHover: '#262628',
+    subtle: '#2A2A2D',
+    input: '#19191B',
+    overlay: 'rgba(0, 0, 0, 0.66)',
+    floating: 'rgba(28, 28, 30, 0.96)',
   },
   border: {
-    hairline: '#232736',
-    default: '#2B3042',
+    hairline: '#272729',
+    default: '#313134',
     glass: 'rgba(255, 255, 255, 0.08)',
-    strong: '#3A4159',
-    accent: 'rgba(124, 130, 255, 0.42)',
-    focus: '#8B90FF',
+    strong: '#48484C',
+    accent: 'rgba(255, 255, 255, 0.36)',
+    focus: '#E4E4E7',
   },
   text: {
-    primary: '#F3F5F9',
-    secondary: '#B2B8CC',
-    muted: '#7E869E',
-    inverse: '#12141D',
-    accent: '#B4B8FF',
+    primary: '#F4F4F5',
+    secondary: '#B8B8BE',
+    muted: '#8A8A91',
+    inverse: '#141415',
+    accent: '#E4E4E7',
     danger: '#F87171',
     success: '#4ADE80',
   },
   brand: {
-    primary: '#7A80FF',
-    hover: '#686EF5',
-    secondary: '#9381FF',
+    primary: '#E4E4E7',
+    hover: '#CFCFD3',
+    secondary: '#C7C7CC',
     cyan: '#38BDF8',
-    primarySoft: 'rgba(122, 128, 255, 0.16)',
-    primaryBorder: 'rgba(122, 128, 255, 0.34)',
-    onPrimary: '#FFFFFF',
+    primarySoft: 'rgba(255, 255, 255, 0.10)',
+    primaryBorder: 'rgba(255, 255, 255, 0.26)',
+    onPrimary: '#1C1C1E',
+    onTone: '#FFFFFF',
     gold: '#FBBF24',
     goldSoft: 'rgba(251, 191, 36, 0.14)',
   },
@@ -125,41 +127,42 @@ export const DarkPalette: ColorPalette = {
 export const LightPalette: ColorPalette = {
   scheme: 'light',
   bg: {
-    rail: '#F3F5F8',
-    canvas: '#F7F8FA',
+    rail: '#F4F4F5',
+    canvas: '#F7F7F8',
     elevated: '#FFFFFF',
     card: '#FFFFFF',
-    cardHover: '#F3F4FA',
-    subtle: '#EFF1F5',
+    cardHover: '#F4F4F5',
+    subtle: '#EFEFF1',
     input: '#FFFFFF',
-    overlay: 'rgba(15, 23, 42, 0.36)',
+    overlay: 'rgba(20, 20, 22, 0.40)',
     floating: 'rgba(255, 255, 255, 0.96)',
   },
   border: {
-    hairline: '#F0F2F6',
-    default: '#E5E8EF',
-    glass: '#E6E9F0',
-    strong: '#D3D8E3',
-    accent: 'rgba(91, 95, 233, 0.30)',
-    focus: '#5B5FE9',
+    hairline: '#F1F1F2',
+    default: '#E6E6E8',
+    glass: '#E6E6E8',
+    strong: '#D4D4D7',
+    accent: 'rgba(44, 44, 46, 0.30)',
+    focus: '#2C2C2E',
   },
   text: {
-    primary: '#191F28',
-    secondary: '#4E5968',
-    muted: '#8B95A1',
+    primary: '#1C1C1E',
+    secondary: '#55555A',
+    muted: '#8A8A90',
     inverse: '#FFFFFF',
-    accent: '#4F52D6',
+    accent: '#2C2C2E',
     danger: '#E11D48',
     success: '#059669',
   },
   brand: {
-    primary: '#5B5FE9',
-    hover: '#4B4FD9',
-    secondary: '#7C7FF2',
+    primary: '#2C2C2E',
+    hover: '#1C1C1E',
+    secondary: '#48484A',
     cyan: '#0EA5E9',
-    primarySoft: '#EEF0FF',
-    primaryBorder: '#D6DAFF',
+    primarySoft: '#EFEFF1',
+    primaryBorder: '#D0D0D4',
     onPrimary: '#FFFFFF',
+    onTone: '#FFFFFF',
     gold: '#D97706',
     goldSoft: '#FEF3C7',
   },
