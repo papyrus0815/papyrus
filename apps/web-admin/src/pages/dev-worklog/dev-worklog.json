@@ -1,5 +1,25 @@
 [
   {
+    "id": "wl-20261231-006",
+    "date": "2026-12-31",
+    "title": "사건 등록 — 고른 인물 카드를 큰 초상과 배역표로",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "고른 인물의 초상을 키우고, 똑같이 생긴 입력칸 두 개를 배역·행적 두 줄의 종이 한 장으로 바꿨다. 기구·조직 카드도 같은 모양을 쓴다.",
+    "details": [
+      "이름·직위·당시 나이를 줄로 나누고 이름을 크게 쓴다",
+      "진영 고르기에 진영 색 점을 달고 1진영·2진영으로 부른다",
+      "자주 쓰는 배역은 칸 아래에 떠서 열려 다른 카드가 밀리지 않는다",
+      "옛 나라 직위 옆에 붙던 현대 국기를 뺐다"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/event-form/ui/core-records-group.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/core-records-group.spec.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-003",
     "date": "2026-12-31",
     "title": "사건 등록 — 기구·조직을 휘장 달린 현판에서 고르고, 참여 인물 아래로",

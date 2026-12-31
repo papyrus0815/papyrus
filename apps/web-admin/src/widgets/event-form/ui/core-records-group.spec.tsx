@@ -493,7 +493,7 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
     )
 
     // 기업·조직 행 내부의 '1편' 토글 클릭
-    fireEvent.click(screen.getByRole('button', { name: '공안위원회 1편 토글' }))
+    fireEvent.click(screen.getByRole('button', { name: '공안위원회 1진영 토글' }))
     expect(onDraftsChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         sides: expect.objectContaining({
@@ -504,7 +504,7 @@ describe('CoreRecordsGroup — 2열 진영 보드(SidesField) 및 성립·소멸
 
     // 참여 인물 행 내부의 '2편' 토글 클릭
     fireEvent.click(
-      screen.getByRole('button', { name: '로베스피에르 2편 토글' }),
+      screen.getByRole('button', { name: '로베스피에르 2진영 토글' }),
     )
     expect(onDraftsChange).toHaveBeenLastCalledWith(
       expect.objectContaining({

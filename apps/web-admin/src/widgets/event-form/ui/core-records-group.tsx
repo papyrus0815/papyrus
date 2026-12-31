@@ -1076,10 +1076,10 @@ export function CoreRecordsGroup({
                             } as React.CSSProperties
                           }
                         >
-                          <OrgEmblem plate={plate} size={48} />
+                          <OrgEmblem plate={plate} size={58} />
                         </OrgCastBoard>
                         <IdentityText>
-                          <RowName>{name}</RowName>
+                          <CastName>{name}</CastName>
                           {plate && (
                             <IdentityMeta>
                               <span>{plate.typeLabel}</span>
@@ -1100,14 +1100,15 @@ export function CoreRecordsGroup({
                                   type="button"
                                   $active={isAssigned}
                                   aria-pressed={isAssigned}
-                                  aria-label={`${name} ${slotIdx + 1}편 토글`}
+                                  aria-label={`${name} ${slotIdx + 1}진영 토글`}
                                   onClick={() => {
                                     playClickSound()
                                     if (isParty) togglePartySideSlot(id, slot)
                                     else toggleOrgSideSlot(id, slot)
                                   }}
                                 >
-                                  {slotIdx + 1}편
+                                  <i style={{ background: SIDE_SLOT_DOT[slot] }} aria-hidden />
+                                  {slotIdx + 1}진영
                                 </InlineSideBtn>
                               )
                             })}
@@ -1168,13 +1169,15 @@ export function CoreRecordsGroup({
                         <OrgRoleHintText>{roleOption.description}</OrgRoleHintText>
                       )}
                     </OrgRoleBar>
-                    <RowRoleWrap>
+                    <CastSheet>
+                      <CastLine>
+                      <span aria-hidden>활동</span>
                       <CastTextarea
                         aria-label={`${name} 역할 설명`}
                         placeholder={
                           isParty
-                            ? '이 사건에서 정당이 수행한 역할·입장 (선택)'
-                            : '이 사건에서 한 구체적 역할·활동 (선택 · 줄바꿈 가능)'
+                            ? '이 사건에서 정당이 한 일과 입장 (선택)'
+                            : '이 사건에서 한 일 (선택)'
                         }
                         rows={1}
                         value={organization.roleDescription ?? ''}
@@ -1182,7 +1185,8 @@ export function CoreRecordsGroup({
                           patchOrganization(id, isParty, { roleDescription: change.target.value })
                         }
                       />
-                    </RowRoleWrap>
+                      </CastLine>
+                    </CastSheet>
                     {!isParty && (
                       <OrgImportRow>
                         {onImportCountriesFromOrganization && !isCompany && plate?.memberCount !== 0 && (
@@ -4003,6 +4007,8 @@ function PersonListField({
   /** 직접 짚은 검색 결과 — 짚지 않았으면(null) 그때 활동할 수 있던 첫 사람 */
   const [pointedResultIndex, setActiveResultIndex] = useState<number | null>(null)
   const [isQuickDismissed, setIsQuickDismissed] = useState(false)
+  const patchPerson = (personId: string, patch: { role?: string; note?: string }) =>
+    onChange(people.map((item) => (item.personId === personId ? { ...item, ...patch } : item)))
   const [focusedPersonRoleId, setFocusedPersonRoleId] = useState<string | null>(
     null,
   )
@@ -4377,9 +4383,6 @@ function PersonListField({
                       const office = record ? officeLabel(record, moment) : null
                       const countryName = record?.country?.name ?? ''
                       const age = record ? ageLabel(record, moment) : null
-                      const flag =
-                        (record?.country as { flagEmoji?: string | null } | null | undefined)
-                          ?.flagEmoji ?? ''
                       return (
                         <>
                           <CastPortrait
@@ -4393,17 +4396,14 @@ function PersonListField({
                             />
                           </CastPortrait>
                           <IdentityText>
-                            <RowName>{person.name}</RowName>
-                            {(lifespan || office || countryName || age) && (
+                            <CastName>{person.name}</CastName>
+                            {(office || countryName) && (
+                              <CastOffice>{office ?? countryName}</CastOffice>
+                            )}
+                            {(lifespan || age) && (
                               <IdentityMeta>
-                                {lifespan && <span>{lifespan}</span>}
                                 {age && <span>{age}</span>}
-                                {(office || countryName) && (
-                                  <span>
-                                    {flag ? `${flag} ` : ''}
-                                    {office ?? countryName}
-                                  </span>
-                                )}
+                                {lifespan && <span>{lifespan}</span>}
                               </IdentityMeta>
                             )}
                           </IdentityText>
@@ -4428,7 +4428,7 @@ function PersonListField({
                               type="button"
                               $active={isAssigned}
                               aria-pressed={isAssigned}
-                              aria-label={`${person.name} ${slotIdx + 1}편 토글`}
+                              aria-label={`${person.name} ${slotIdx + 1}진영 토글`}
                               onClick={() => {
                                 playClickSound?.()
                                 sideAssignment.onToggleSlot(
@@ -4437,7 +4437,8 @@ function PersonListField({
                                 )
                               }}
                             >
-                              {slotIdx + 1}편
+                              <i style={{ background: SIDE_SLOT_DOT[slot] }} aria-hidden />
+                              {slotIdx + 1}진영
                             </InlineSideBtn>
                           )
                         })}
@@ -4459,133 +4460,86 @@ function PersonListField({
                   </CastActions>
                 </CastHead>
                 {withRole && (
-                  <RowRoleWrap
-                    onBlur={(blurEvent) => {
-                      if (
-                        !blurEvent.currentTarget.contains(
-                          blurEvent.relatedTarget as Node | null,
-                        )
-                      ) {
-                        setFocusedPersonRoleId((previous) =>
-                          previous === person.personId ? null : previous,
-                        )
-                      }
-                    }}
-                  >
-                    <CastTextarea
-                      aria-label={`${person.name}이(가) 한 일`}
-                      placeholder="사건에서의 구체적 역할 (예: 프랑크 원정군 총지휘 · 다뉴브 친정)"
-                      maxLength={100}
-                      rows={Math.min(
-                        3,
-                        Math.max(
-                          1,
-                          (person.role ?? '').split('\n').length,
-                          (person.role ?? '').length > 52 ? 2 : 1,
-                        ),
+                  <CastSheet>
+                    <CastLine
+                      onBlur={(blurEvent) => {
+                        if (
+                          !blurEvent.currentTarget.contains(blurEvent.relatedTarget as Node | null)
+                        ) {
+                          setFocusedPersonRoleId((previous) =>
+                            previous === person.personId ? null : previous,
+                          )
+                        }
+                      }}
+                    >
+                      <span aria-hidden>배역</span>
+                      <CastTextarea
+                        $lead
+                        aria-label={`${person.name}이(가) 한 일`}
+                        placeholder="예: 프랑크 원정군 총지휘"
+                        maxLength={100}
+                        rows={1}
+                        value={person.role ?? ''}
+                        onFocus={() => setFocusedPersonRoleId(person.personId)}
+                        onKeyDown={(keyEvent) => {
+                          if (keyEvent.key !== 'Escape' || focusedPersonRoleId !== person.personId) {
+                            return
+                          }
+                          keyEvent.preventDefault()
+                          keyEvent.stopPropagation()
+                          setFocusedPersonRoleId(null)
+                        }}
+                        onChange={(change) => patchPerson(person.personId, { role: change.target.value })}
+                      />
+                      {Boolean((person.role ?? '').trim()) && (
+                        <CastClear
+                          type="button"
+                          aria-label={`${person.name} 역할 비우기`}
+                          title="비우기"
+                          onClick={() => {
+                            playClickSound?.()
+                            patchPerson(person.personId, { role: '' })
+                          }}
+                        >
+                          <FiX size={13} aria-hidden />
+                        </CastClear>
                       )}
-                      value={person.role ?? ''}
-                      onFocus={() => setFocusedPersonRoleId(person.personId)}
-                      onChange={(change) =>
-                        onChange(
-                          people.map((item) =>
-                            item.personId === person.personId
-                              ? { ...item, role: change.target.value }
-                              : item,
-                          ),
-                        )
-                      }
-                    />
-                    {(focusedPersonRoleId === person.personId ||
-                      Boolean((person.role ?? '').trim())) && (
-                      <PersonRolePresetBar
-                        role="group"
-                        aria-label={`${person.name} 한 일 빠른 입력`}
-                      >
-                        {focusedPersonRoleId === person.personId && (
-                          <>
-                            <OrgRoleLabel>빠른 배역</OrgRoleLabel>
-                            {PERSON_ROLE_PRESETS.map((preset) => {
-                              const isPresetActive =
-                                (person.role ?? '').trim() === preset
-                              return (
-                                <PersonRolePresetChip
-                                  key={preset}
-                                  type="button"
-                                  $active={isPresetActive}
-                                  aria-pressed={isPresetActive}
-                                  aria-label={`${person.name} 역할 ${preset} 지정`}
-                                  onMouseDown={(mouseEvent) =>
-                                    mouseEvent.preventDefault()
-                                  }
-                                  onClick={() => {
-                                    playClickSound?.()
-                                    onChange(
-                                      people.map((item) =>
-                                        item.personId === person.personId
-                                          ? {
-                                              ...item,
-                                              role: isPresetActive
-                                                ? ''
-                                                : preset,
-                                            }
-                                          : item,
-                                      ),
-                                    )
-                                    setFocusedPersonRoleId(null)
-                                  }}
-                                >
-                                  {isPresetActive
-                                    ? `✓ ${preset}`
-                                    : `+ ${preset}`}
-                                </PersonRolePresetChip>
-                              )
-                            })}
-                          </>
-                        )}
-                        {Boolean((person.role ?? '').trim()) && (
-                          <PersonRoleClearBtn
-                            type="button"
-                            aria-label={`${person.name} 역할 비우기`}
-                            onClick={() => {
-                              playClickSound?.()
-                              onChange(
-                                people.map((item) =>
-                                  item.personId === person.personId
-                                    ? { ...item, role: '' }
-                                    : item,
-                                ),
-                              )
-                            }}
-                          >
-                            비우기
-                          </PersonRoleClearBtn>
-                        )}
-                      </PersonRolePresetBar>
-                    )}
-                    <CastTextarea
-                      aria-label={`${person.name} 주요 행적`}
-                      placeholder="주요 행적 · 구체적 경위 서술 (선택 · 사건 상세 및 인물 연보에 함께 표시)"
-                      rows={Math.min(
-                        5,
-                        Math.max(
-                          1,
-                          (person.note ?? '').split('\n').length,
-                          (person.note ?? '').length > 52 ? 2 : 1,
-                        ),
+                      {focusedPersonRoleId === person.personId && (
+                        <PresetPopover role="group" aria-label={`${person.name} 한 일 빠른 입력`}>
+                          {PERSON_ROLE_PRESETS.map((preset) => {
+                            const isPresetActive = (person.role ?? '').trim() === preset
+                            return (
+                              <PersonRolePresetChip
+                                key={preset}
+                                type="button"
+                                $active={isPresetActive}
+                                aria-pressed={isPresetActive}
+                                aria-label={`${person.name} 역할 ${preset} 지정`}
+                                onMouseDown={(mouseEvent) => mouseEvent.preventDefault()}
+                                onClick={() => {
+                                  playClickSound?.()
+                                  patchPerson(person.personId, { role: isPresetActive ? '' : preset })
+                                  setFocusedPersonRoleId(null)
+                                }}
+                              >
+                                {preset}
+                              </PersonRolePresetChip>
+                            )
+                          })}
+                        </PresetPopover>
                       )}
-                      value={person.note ?? ''}
-                      onChange={(change) =>
-                        onChange(
-                          people.map((item) =>
-                            item.personId === person.personId
-                              ? { ...item, note: change.target.value }
-                              : item,
-                          ),
-                        )
-                      }
-                    />
-                  </RowRoleWrap>
+                    </CastLine>
+                    <CastLine>
+                      <span aria-hidden>행적</span>
+                      <CastTextarea
+                        aria-label={`${person.name} 주요 행적`}
+                        placeholder="이 사건에서 겪고 한 일 (선택) · 인물 연보에도 실립니다"
+                        rows={1}
+                        value={person.note ?? ''}
+                        onChange={(change) => patchPerson(person.personId, { note: change.target.value })}
+                      />
+                    </CastLine>
+                  </CastSheet>
                 )}
               </CastCard>
             ))}
@@ -4950,10 +4904,10 @@ const OrgCastBoard = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 70px;
-  height: 80px;
+  width: 98px;
+  height: 112px;
   margin: 2px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: ${({ theme }) => (theme.mode === 'dark' ? '#26262a' : '#f3f4f7')};
   box-shadow: 0 0 0 2px var(--side, ${({ theme }) => S.getC(theme).border.light});
 `
@@ -5038,13 +4992,13 @@ const CastGrid = styled.div`
 const CastCard = styled.div<{ $dragOver?: boolean }>`
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
-  padding: 12px;
+  padding: 14px;
   border: 1px solid
     ${({ $dragOver, theme }) =>
       $dragOver ? theme.colors.primary : S.getC(theme).border.light};
-  border-radius: 14px;
+  border-radius: 18px;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.025)' : '#ffffff'};
 `
@@ -5057,44 +5011,136 @@ const CastHead = styled.div`
 const CastIdentity = styled.div`
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 15px;
   min-width: 0;
-  min-height: 84px;
+  min-height: 116px;
   padding-right: 52px;
 
   /* 이름·신원이 여러 줄이어도 아래 진영 단추와 겹치지 않게 */
   > :last-child {
-    padding-bottom: 38px;
+    padding: 3px 0 36px;
   }
 
-  /* 순서 손잡이는 빼기 단추 왼쪽 — 초상 앞에 서면 이름 줄이 밀린다 */
+  /* 순서 손잡이는 빼기 단추 왼쪽 — 초상 앞에 서면 이름 줄이 밀린다. 카드에 올렸을 때만 보인다 */
   > span[title] {
     position: absolute;
     top: 8px;
     right: 34px;
+    opacity: 0;
+    transition: opacity 0.14s ease;
+  }
+  ${CastCard}:hover & > span[title] {
+    opacity: 1;
   }
 `
 
+/** 위쪽 초상 줄에서 걸어 나온 그 사람 — 고를 때 본 초상과 같은 비율로 크게 */
 const CastPortrait = styled.span`
   position: relative;
   flex: none;
-  width: 70px;
-  height: 80px;
+  width: 98px;
+  height: 112px;
   margin: 2px;
-  border-radius: 12px;
+  border-radius: 14px;
   box-shadow: 0 0 0 2px var(--side, ${({ theme }) => S.getC(theme).border.light});
+`
+
+const CastName = styled.span`
+  min-width: 0;
+  color: ${({ theme }) => theme.colors.text.primary};
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+`
+
+const CastOffice = styled.span`
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font-size: 12.5px;
+  line-height: 1.45;
+  word-break: keep-all;
+`
+
+/** 배역·행적을 적는 종이 한 장 — 칸마다 테를 두르지 않고 줄로만 나눈다 */
+const CastSheet = styled.div`
+  border-radius: 12px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.035)' : '#f7f7f9')};
+`
+
+const CastLine = styled.div`
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 3px 6px 3px 13px;
+
+  & + & {
+    border-top: 1px solid ${({ theme }) => S.getC(theme).border.light};
+  }
+  > span:first-child {
+    flex: none;
+    width: 32px;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 36px;
+  }
+  &:focus-within > span:first-child {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+const CastClear = styled.button`
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-top: 5px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+/** 자주 쓰는 배역 — 칸 아래에 떠서 열리므로 다른 카드가 밀리지 않는다 */
+const PresetPopover = styled.div`
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 11px;
+  border: 1px solid ${({ theme }) => S.getC(theme).border.default};
+  border-radius: 12px;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#26262a' : '#ffffff')};
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
 `
 
 /** 진영 고르기는 이름 아래, 빼기는 카드 오른쪽 위 */
 const CastActions = styled.div`
   position: absolute;
-  inset: 0 0 0 86px;
+  inset: 0 0 0 117px;
   display: flex;
   align-items: flex-end;
   pointer-events: none;
 
   > * {
     pointer-events: auto;
+  }
+  > [role='group'] {
+    margin-left: -8px;
   }
   > button:last-child {
     position: absolute;
@@ -5128,26 +5174,6 @@ const PersonRowActions = styled.div`
   flex-shrink: 0;
 `
 
-const RowRoleWrap = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
-
-  > input,
-  > textarea {
-    width: 100%;
-  }
-`
-
-const PersonRolePresetBar = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-`
-
 const PersonSuggestionBar = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -5155,26 +5181,6 @@ const PersonSuggestionBar = styled.div`
   gap: 5px 6px;
   margin-top: 2px;
   font-size: 11.5px;
-`
-
-const PersonRoleClearBtn = styled.button`
-  height: 24px;
-  padding: 0 8px;
-  margin-left: auto;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.light};
-  border-radius: 6px;
-  background: transparent;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.error};
-    border-color: ${({ theme }) => theme.colors.error};
-  }
 `
 
 const RowRoleTextarea = styled.textarea`
@@ -5211,10 +5217,24 @@ const RowRoleTextarea = styled.textarea`
   }
 `
 
-/** 카드 안 글 칸 — 안내 글이 잘리지 않게 글 길이만큼 자란다 */
-const CastTextarea = styled(RowRoleTextarea)`
-  field-sizing: content;
-  border-radius: 10px;
+/** 종이 위에 바로 쓰는 글 — 안내 글이 잘리지 않게 글 길이만큼 자란다 */
+const CastTextarea = styled(RowRoleTextarea)<{ $lead?: boolean }>`
+  &&,
+  &&:hover,
+  &&:focus,
+  &&:focus-visible {
+    flex: 1;
+    min-height: 36px;
+    padding: 8px 4px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 13.5px;
+    font-weight: ${({ $lead, value }) => ($lead && value ? 650 : 400)};
+    field-sizing: content;
+    resize: none;
+  }
 `
 
 const PersonRolePresetChip = styled.button<{ $active?: boolean }>`
@@ -5298,38 +5318,39 @@ const TreatyMetaHint = styled.span`
 const InlineSideGroup = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  height: 32px;
-  padding: 2px;
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => S.getC(theme).border.light};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : '#f2f2f2'};
-  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 4px;
 `
 
+/** 진영 고르기 — 진영 칸과 같은 색 점, 고르면 바탕이 차오른다 */
 const InlineSideBtn = styled.button<{ $active: boolean }>`
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px 0 9px;
   border: none;
+  border-radius: 999px;
   background: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? theme.colors.activeLight
-        : '#ffffff'
-      : 'transparent'};
-  box-shadow: none;
+    !$active
+      ? 'transparent'
+      : theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.1)'
+        : 'rgba(15, 23, 42, 0.07)'};
   color: ${({ $active, theme }) =>
-    $active
-      ? `var(--active-domain-text, ${S.activeInk(theme)})`
-      : theme.colors.text.secondary};
+    $active ? theme.colors.text.primary : theme.colors.text.tertiary};
   font: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
+  font-size: 12px;
+  font-weight: ${({ $active }) => ($active ? 700 : 600)};
   white-space: nowrap;
+  cursor: pointer;
 
+  i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    opacity: ${({ $active }) => ($active ? 1 : 0.45)};
+  }
   &:hover {
     color: ${({ theme }) => theme.colors.text.primary};
   }
