@@ -1143,7 +1143,20 @@ function binLabel(value: number, unit: number): string {
 
 export interface PersonAggregate {
   person: EventOverviewPerson
-  events: Array<{ id: string; title: string; role: string | null }>
+  events: Array<{
+    id: string
+    title: string
+    role: string | null
+    deathAtEvent?: NonNullable<EventOverviewPerson['deathAtEvent']> | null
+  }>
+  /** 하위(또는 루트) 사건 중 사건에 의해 사망(violent !== false)한 기록 */
+  causalDeath?: {
+    eventId: string
+    eventTitle: string
+    label: string
+    dateLabel: string | null
+    cause: string | null
+  } | null
 }
 
 /** 하위(와 상위) 사건에 걸친 인물 — 많이 나오는 사람부터 */
@@ -1151,9 +1164,31 @@ export function aggregatePersons(nodes: EventOverviewNode[]): PersonAggregate[] 
   const byId = new Map<string, PersonAggregate>()
   for (const node of nodes) {
     for (const person of node.persons) {
-      const entry = byId.get(person.personId) ?? { person, events: [] }
-      if (!entry.events.some((event) => event.id === node.id)) {
-        entry.events.push({ id: node.id, title: node.title, role: person.role ?? null })
+      const entry = byId.get(person.personId) ?? {
+        person,
+        events: [],
+        causalDeath: null,
+      }
+      const death = person.deathAtEvent ?? null
+      const existingEvent = entry.events.find((event) => event.id === node.id)
+      if (!existingEvent) {
+        entry.events.push({
+          id: node.id,
+          title: node.title,
+          role: person.role ?? null,
+          deathAtEvent: death,
+        })
+      } else if (!existingEvent.deathAtEvent && death) {
+        existingEvent.deathAtEvent = death
+      }
+      if (!entry.causalDeath && death && death.violent !== false) {
+        entry.causalDeath = {
+          eventId: node.id,
+          eventTitle: node.title,
+          label: death.label,
+          dateLabel: death.dateLabel,
+          cause: death.cause,
+        }
       }
       byId.set(person.personId, entry)
     }

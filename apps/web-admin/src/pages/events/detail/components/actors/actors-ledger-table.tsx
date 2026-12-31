@@ -1,6 +1,7 @@
 import { FiEdit2 } from 'react-icons/fi'
+import { LuFlower2 } from 'react-icons/lu'
 import { Link } from 'react-router-dom'
-import styled from 'styled-components'
+import styled, { css } from 'styled-components'
 
 import { EVENT_COUNTRY_ROLE_OPTIONS } from '@/entities/event/model'
 import { formatObservationValue } from '@/entities/evidence/lib/format-observation'
@@ -33,6 +34,7 @@ import {
   participationValueOf,
   personNameOf,
 } from './actors.lib'
+import { DeathAtEventBadge } from './actors.styles'
 import { type CountryPatch } from './use-actor-mutations'
 
 const COUNTRY_ROLE_LABEL = Object.fromEntries(
@@ -267,7 +269,14 @@ export function ActorsLedgerTable({
               const offices = entry.officesAtEvent ?? []
               const currentPart = participationValueOf(entry) || 'none'
               const countryLabel = entry.participationCountryName ?? null
-              const prose = [entry.role?.trim(), entry.note?.trim()]
+              const isEventCausedDeath = Boolean(
+                entry.deathAtEvent && entry.deathAtEvent.violent !== false,
+              )
+              const deathCauseSummary =
+                isEventCausedDeath && entry.deathAtEvent?.cause?.trim()
+                  ? `사인 · ${entry.deathAtEvent.cause.trim()}`
+                  : null
+              const prose = [entry.role?.trim(), entry.note?.trim(), deathCauseSummary]
                 .filter(Boolean)
                 .join(' — ')
 
@@ -330,7 +339,7 @@ export function ActorsLedgerTable({
                   </Td>
                   <Td>
                     <EntityCell>
-                      <ThumbBox $hasImg={Boolean(avatarUrl)}>
+                      <ThumbBox $hasImg={Boolean(avatarUrl)} $memorial={isEventCausedDeath}>
                         {avatarUrl ? (
                           <img
                             src={getUploadImageUrl(avatarUrl) || avatarUrl}
@@ -342,12 +351,36 @@ export function ActorsLedgerTable({
                         )}
                       </ThumbBox>
                       <PersonTextStack>
-                        <PersonCellBtn
-                          type="button"
-                          onClick={() => onPersonClick(entry.personId)}
-                        >
-                          {fullName}
-                        </PersonCellBtn>
+                        <PersonNameInlineRow>
+                          <PersonCellBtn
+                            type="button"
+                            onClick={() => onPersonClick(entry.personId)}
+                          >
+                            {fullName}
+                          </PersonCellBtn>
+                          {entry.deathAtEvent && (
+                            <DeathAtEventBadge
+                              $during={!isEventCausedDeath}
+                              title={
+                                entry.deathAtEvent.cause
+                                  ? `${entry.deathAtEvent.label}${entry.deathAtEvent.dateLabel ? ` (${entry.deathAtEvent.dateLabel})` : ''} — ${entry.deathAtEvent.cause}`
+                                  : undefined
+                              }
+                            >
+                              {isEventCausedDeath ? (
+                                <LuFlower2 size={10.5} aria-hidden />
+                              ) : (
+                                '기간 중 '
+                              )}
+                              <span>
+                                {entry.deathAtEvent.label}
+                                {entry.deathAtEvent.dateLabel
+                                  ? ` · ${entry.deathAtEvent.dateLabel}`
+                                  : ''}
+                              </span>
+                            </DeathAtEventBadge>
+                          )}
+                        </PersonNameInlineRow>
                         {(countryLabel || offices.length > 0) && (
                           <SubMetaLine>
                             {[countryLabel, offices[0] && `당시 ${offices[0]}`]
@@ -382,6 +415,8 @@ export function ActorsLedgerTable({
                   <Td onDoubleClick={() => !readOnly && onOpenEditPerson(entry.personId)}>
                     {entry.note?.trim() ? (
                       <ProseOneLine>{renderEmphasis(entry.note.trim())}</ProseOneLine>
+                    ) : deathCauseSummary ? (
+                      <ProseOneLine>{deathCauseSummary}</ProseOneLine>
                     ) : prose ? (
                       <ProseOneLine>{prose}</ProseOneLine>
                     ) : (
@@ -483,7 +518,7 @@ const EntityCell = styled.div`
   min-width: 0;
 `
 
-const ThumbBox = styled.span<{ $hasImg: boolean }>`
+const ThumbBox = styled.span<{ $hasImg: boolean; $memorial?: boolean }>`
   flex: none;
   width: 24px;
   height: 24px;
@@ -494,10 +529,23 @@ const ThumbBox = styled.span<{ $hasImg: boolean }>`
   justify-content: center;
   background: ${({ theme, $hasImg }) =>
     $hasImg ? 'transparent' : ledgerSubtleFill(theme.mode)};
-  border: 1px solid ${({ theme }) => ledgerHairline(theme.mode)};
+  border: 1px solid
+    ${({ theme, $memorial }) =>
+      $memorial ? ledgerHairlineStrong(theme.mode) : ledgerHairline(theme.mode)};
   font-size: 12px;
   font-weight: 700;
   color: ${({ theme }) => theme.colors.text.secondary};
+  transition: filter 0.16s ease;
+
+  ${({ $memorial }) =>
+    $memorial &&
+    css`
+      filter: grayscale(82%) contrast(0.95);
+
+      tbody tr:hover & {
+        filter: grayscale(0%) contrast(1);
+      }
+    `}
 
   img {
     width: 100%;
@@ -521,7 +569,15 @@ const CountryCellLink = styled(Link)`
 const PersonTextStack = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
+  min-width: 0;
+`
+
+const PersonNameInlineRow = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
   min-width: 0;
 `
 

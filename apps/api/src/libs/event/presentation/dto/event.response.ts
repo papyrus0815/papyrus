@@ -143,6 +143,21 @@ export class EventResponseDto {
 
   @ApiProperty({
     description:
+      '사건 중 숨진 참여 인물(전사·처형·피살·자결 등, Person 사망 필드에서 파생) — 목록 응답에서만, 없으면 생략',
+    required: false,
+  })
+  deathsAtEvent?: Array<{
+    personId: string
+    /** 표시명 */
+    name: string
+    /** '전사' · '처형' · '피살' · '자결' · '사망' */
+    label: string
+    /** '2025.6.13' */
+    dateLabel: string | null
+  }>
+
+  @ApiProperty({
+    description:
       '쌍 스코프 연결 사유 — childEvents/extraChildren 원소로 실릴 때 (그 자식↔이 사건) ' +
       '링크의 사유. 사건 자체의 속성이 아니라 부모-자식 쌍의 주석이라 목록 원소에서만 의미. ' +
       '상세 응답에만 실림, 없으면 undefined.',
@@ -582,6 +597,8 @@ export class EventResponseDto {
       label: string
       dateLabel: string | null
       cause: string | null
+      /** 사건 때문에 숨졌나(전사·처형·피살·자결) — false면 기간 중 별세(병사·자연사) */
+      violent: boolean
     } | null
     person?: {
       id: string

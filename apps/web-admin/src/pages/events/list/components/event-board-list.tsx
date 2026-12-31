@@ -57,6 +57,7 @@ import { shortenCountryName } from '@/shared/lib/country-short-name'
 import { type IsoDateParts, parseIsoDateParts } from '@/shared/lib/iso-date'
 import { richTextToPlainText } from '@/shared/lib/rich-text-plain'
 import { pathKeys } from '@/shared/router'
+import { DeathMark } from '@/shared/ui/death-mark/death-mark'
 import { LoadingBar } from '@/shared/ui/loading-bar'
 import type { CountryInlineModalTarget } from '@/widgets/country/country-inline-modal/country-inline-modal'
 
@@ -699,7 +700,8 @@ export const EventBoardList: React.FC<EventBoardListProps> = ({
                   visibleCountries.length > 0 ||
                   visibleFigures.length > 0 ||
                   statsTokens.length > 0 ||
-                  visibleKeywords.length > 0
+                  visibleKeywords.length > 0 ||
+                  (event.deathsAtEvent?.length ?? 0) > 0
 
                 return (
                   <ArticleCard
@@ -1083,6 +1085,9 @@ export const EventBoardList: React.FC<EventBoardListProps> = ({
                                   |
                                 </ClusterDivider>
                               )}
+
+                            {/* 사건 중 숨진 인물 — 조화 + 인원, 이름·사인은 툴팁 */}
+                            <DeathMark deaths={event.deathsAtEvent} />
 
                             {statsTokens.length > 0 && (
                               <InlineCluster>

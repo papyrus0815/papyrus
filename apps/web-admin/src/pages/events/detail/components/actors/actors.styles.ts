@@ -1228,7 +1228,11 @@ export const PersonAvatarBtn = styled.button`
   }
 `
 
-export const PersonAvatar = styled.span<{ $hasImage: boolean; $compact?: boolean }>`
+export const PersonAvatar = styled.span<{
+  $hasImage: boolean
+  $compact?: boolean
+  $memorial?: boolean
+}>`
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1241,6 +1245,22 @@ export const PersonAvatar = styled.span<{ $hasImage: boolean; $compact?: boolean
   font-size: ${({ $compact }) => ($compact ? '10.5px' : '12px')};
   font-weight: 800;
   line-height: 1;
+  transition:
+    filter ${MOTION.fast} ease,
+    box-shadow ${MOTION.fast} ease;
+
+  ${({ $memorial, theme }) =>
+    $memorial &&
+    css`
+      filter: grayscale(82%) contrast(0.95);
+      box-shadow: 0 0 0 1px
+        ${theme.mode === 'dark' ? 'rgba(244, 244, 245, 0.28)' : 'rgba(24, 24, 27, 0.22)'};
+
+      ${PersonRow}:hover &,
+      ${PersonAvatarBtn}:focus-visible & {
+        filter: grayscale(0%) contrast(1);
+      }
+    `}
 
   img {
     width: 100%;
@@ -1308,6 +1328,17 @@ export const PersonNoteLine = styled.div<{ $hasContent: boolean; $compact?: bool
   flex-direction: column;
 `
 
+export const PersonDeathCauseLine = styled.div<{ $compact?: boolean }>`
+  box-sizing: border-box;
+  padding-left: ${({ $compact }) => ($compact ? '28px' : '31px')};
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: ${({ theme }) => mutedTextColor(theme.mode)};
+`
+
 export const AddInfoButton = styled.button<{ $compact?: boolean; $inline?: boolean }>`
   align-self: flex-start;
   margin-left: ${({ $inline, $compact }) => ($inline ? '0' : $compact ? '28px' : '31px')};
@@ -1363,19 +1394,45 @@ export const ReplaceCountryBtn = styled.button`
   }
 `
 
-export const DeathAtEventBadge = styled.span`
+/**
+ * 사건 중 사망 배지.
+ * - 사건에 의한 사망(!$during): 자극적인 붉은색 대신 연대표 DeathMark와 결을 맞춘 먹색 추모 원장 알약(4면 1px solid + 조화 아이콘).
+ * - 기간 중 별세($during): 사건과 무관하게 기간만 겹친 병사·자연사는 테두리 없는 옅은 회색 보조 알약.
+ */
+export const DeathAtEventBadge = styled.span<{ $during?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 1px 7px;
   font-size: 10.5px;
-  font-weight: 700;
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#fca5a5' : '#b91c1c')};
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? 'rgba(239, 68, 68, 0.16)' : 'rgba(185, 28, 28, 0.09)'};
+  font-weight: ${({ $during }) => ($during ? 600 : 700)};
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: ${({ theme, $during }) =>
+    $during ? theme.colors.text.secondary : theme.mode === 'dark' ? '#e4e4e7' : '#27272a'};
+  background: ${({ theme, $during }) =>
+    $during
+      ? theme.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.05)'
+        : 'rgba(15, 23, 42, 0.04)'
+      : theme.mode === 'dark'
+        ? 'rgba(244, 244, 245, 0.09)'
+        : 'rgba(24, 24, 27, 0.055)'};
+  border: 1px solid
+    ${({ theme, $during }) =>
+      $during
+        ? 'transparent'
+        : theme.mode === 'dark'
+          ? 'rgba(244, 244, 245, 0.2)'
+          : 'rgba(24, 24, 27, 0.16)'};
   border-radius: ${RADIUS.PILL};
   white-space: nowrap;
   cursor: ${({ title }) => (title ? 'help' : 'default')};
+
+  svg {
+    flex-shrink: 0;
+    opacity: 0.85;
+  }
 `
 
 /* ─── Flat Inline ActorEditPanel (No Nested Card Box, Unified 34px Inputs) ─── */

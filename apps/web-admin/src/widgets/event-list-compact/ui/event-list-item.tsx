@@ -22,6 +22,8 @@ import {
   FiLayers,
   FiRefreshCw,
 } from 'react-icons/fi'
+
+import { DeathMark } from '@/shared/ui/death-mark/death-mark'
 import styled, { css } from 'styled-components'
 
 import { eventDomainDef } from '@/entities/event/model/event-domain'
@@ -1062,6 +1064,8 @@ const EventListItemImpl: React.FC<EventListItemProps> = ({
             itemTabIndex={isRovingTarget ? 0 : -1}
           />
         </Flags>
+        {/* 사건 중 숨진 인물 — 조화 + 인원, 이름·사인은 툴팁(서버 파생, 있을 때만) */}
+        <RowDeathMark deaths={event.deathsAtEvent} />
 
         {/* 등록 시각 — 열 사다리 step 3 전용. '등록순' 정렬의 근거를 화면에 세운다. */}
         {registeredAt && (
@@ -2944,6 +2948,17 @@ const Duration = styled.span.attrs(() => ({ 'data-col': 'dur' }) as Record<strin
    * 481~640px에서는 그 105행을 되살린다. */
   @media (max-width: 480px) {
     display: none;
+  }
+`
+
+/**
+ * 사건 중 숨진 인물 표지 — 카드형에선 메타 줄 흐름(국기 뒤)에 그대로 선다. 좁은 폭(≤640)은 메타 줄이
+ * display: contents라 order 없는 칸이 맨 앞(날짜 앞)으로 끌려가므로 국기(order 1)와 같은 줄 뒤에 둔다.
+ */
+const RowDeathMark = styled(DeathMark)`
+  @media (max-width: 640px) {
+    order: 1;
+    margin-left: 6px;
   }
 `
 

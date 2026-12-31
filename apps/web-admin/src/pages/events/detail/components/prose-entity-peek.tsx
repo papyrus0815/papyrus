@@ -1,5 +1,6 @@
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { LuFlower2 } from 'react-icons/lu'
 
 import styled, { keyframes } from 'styled-components'
 
@@ -34,6 +35,7 @@ type ProsePeekPayload =
       roleText: string | null
       noteText: string | null
       deathLabel: string | null
+      deathViolent: boolean
     }
   | {
       kind: 'country'
@@ -146,6 +148,7 @@ export function ProseEntityHoverPeek({ containerRef, event }: ProseEntityHoverPe
             roleText: null,
             noteText: null,
             deathLabel: null,
+            deathViolent: false,
           }
         }
         const rawAvatar = matched.person?.profileImageUrl
@@ -158,6 +161,7 @@ export function ProseEntityHoverPeek({ containerRef, event }: ProseEntityHoverPe
           roleText: matched.role?.trim() || null,
           noteText: matched.note?.trim() || null,
           deathLabel: matched.deathAtEvent?.label ?? null,
+          deathViolent: Boolean(matched.deathAtEvent && matched.deathAtEvent.violent !== false),
         }
       }
 
@@ -276,7 +280,7 @@ export function ProseEntityHoverPeek({ containerRef, event }: ProseEntityHoverPe
       {payload.kind === 'person' && (
         <>
           <HeadRow>
-            <Avatar>
+            <Avatar $memorial={payload.deathViolent}>
               {payload.avatarSrc ? (
                 <img src={payload.avatarSrc} alt="" decoding="async" />
               ) : (
@@ -288,7 +292,12 @@ export function ProseEntityHoverPeek({ containerRef, event }: ProseEntityHoverPe
               {(payload.countryName || payload.deathLabel) && (
                 <BadgeRow>
                   {payload.countryName && <Badge>{payload.countryName}</Badge>}
-                  {payload.deathLabel && <MetaSpan>{payload.deathLabel}</MetaSpan>}
+                  {payload.deathLabel && (
+                    <MetaSpan>
+                      {payload.deathViolent ? <LuFlower2 size={10.5} aria-hidden /> : '기간 중 '}
+                      <span>{payload.deathLabel}</span>
+                    </MetaSpan>
+                  )}
                 </BadgeRow>
               )}
             </HeadText>
@@ -383,7 +392,7 @@ const HeadRow = styled.div`
   min-width: 0;
 `
 
-const Avatar = styled.div`
+const Avatar = styled.div<{ $memorial?: boolean }>`
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -397,6 +406,7 @@ const Avatar = styled.div`
   font-size: 13px;
   font-weight: 700;
   color: ${metaText};
+  ${({ $memorial }) => ($memorial ? 'filter: grayscale(82%) contrast(0.95);' : '')}
 
   img {
     width: 100%;

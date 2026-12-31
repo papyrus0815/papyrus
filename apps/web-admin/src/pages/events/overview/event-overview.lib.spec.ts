@@ -340,6 +340,60 @@ describe('인물·점검', () => {
     expect(persons[0].events.map((event) => event.id)).toEqual(['marne', 'grand'])
   })
 
+  it('하위 사건에서 사건에 의해 사망(violent !== false)한 인물은 causalDeath로 요약하고 기간 중 별세는 제외한다', () => {
+    const noryang = node({
+      id: 'noryang',
+      title: '노량 해전',
+      persons: [
+        {
+          personId: 'yi',
+          name: '순신',
+          surname: '이',
+          middleName: null,
+          nameDisplayOrder: 'korean',
+          defaultNameDisplayOrder: null,
+          profileImageUrl: null,
+          role: '삼도수군통제사',
+          sideId: null,
+          deathAtEvent: {
+            label: '전사',
+            dateLabel: '1598.12.16',
+            cause: '유탄 피격',
+            violent: true,
+          },
+        },
+        {
+          personId: 'ill',
+          name: '아무개',
+          surname: '김',
+          middleName: null,
+          nameDisplayOrder: 'korean',
+          defaultNameDisplayOrder: null,
+          profileImageUrl: null,
+          role: '참모',
+          sideId: null,
+          deathAtEvent: {
+            label: '병사',
+            dateLabel: '1598.11.1',
+            cause: null,
+            violent: false,
+          },
+        },
+      ],
+    })
+    const aggregated = aggregatePersons([noryang])
+    const yiAggregate = aggregated.find((entry) => entry.person.personId === 'yi')
+    const illAggregate = aggregated.find((entry) => entry.person.personId === 'ill')
+    expect(yiAggregate?.causalDeath).toEqual({
+      eventId: 'noryang',
+      eventTitle: '노량 해전',
+      label: '전사',
+      dateLabel: '1598.12.16',
+      cause: '유탄 피격',
+    })
+    expect(illAggregate?.causalDeath).toBeNull()
+  })
+
   it('월 정밀도 날짜는 부분, 날짜 없음은 빈 칸', () => {
     expect(checkNode(grandchild).date).toBe('partial')
     expect(checkNode(undated).date).toBe('empty')

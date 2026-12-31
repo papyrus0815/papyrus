@@ -1572,7 +1572,98 @@ export class EventController {
       },
     })
 
-    return events.map((event) => this.toResponseDto(event as any))
+    const dtos = events.map((event) => this.toResponseDto(event as any))
+    await this.attachDeathsAtEvent(events as any[], dtos)
+    return dtos
+  }
+
+  /**
+   * 목록 행의 '사건 중 숨진 인물' — 참여 인물 중 사건 때문에 숨진(전사·처형·피살·자결 등) 사람만.
+   * 상세의 deathAtEvent와 같은 판정(describeDeathAtEvent)을 쓰고, 기간과 겹쳤을 뿐인 병사·자연사는
+   * 목록에 싣지 않는다(상세에서 '기간 중 별세'로만). 하위 사건 행까지 한 번의 조회로 채운다.
+   */
+  private async attachDeathsAtEvent(rawEvents: any[], dtos: EventResponseDto[]): Promise<void> {
+    const rawById = new Map<string, any>()
+    const collectRaw = (rows: any[] | undefined) => {
+      for (const row of rows ?? []) {
+        if (!row?.id || rawById.has(row.id)) continue
+        rawById.set(row.id, row)
+        collectRaw(row.childEvents)
+      }
+    }
+    collectRaw(rawEvents)
+    if (rawById.size === 0) return
+
+    const eventIds = [...rawById.keys()]
+    const [links, agentRows] = await Promise.all([
+      this.prisma.personEvent.findMany({
+        where: {
+          eventId: { in: eventIds },
+          OR: [
+            { person: { deathDate: { not: null } } },
+            { person: { deathAgents: { some: { eventId: { in: eventIds } } } } },
+          ],
+        },
+        select: {
+          eventId: true,
+          personId: true,
+          role: true,
+          sortOrder: true,
+          person: {
+            select: {
+              name: true,
+              surname: true,
+              middleName: true,
+              nameDisplayOrder: true,
+              country: { select: { defaultNameDisplayOrder: true } },
+              deathEra: true,
+              deathDate: true,
+              deathDatePrecision: true,
+              deathType: true,
+              deathCause: true,
+            },
+          },
+        },
+        orderBy: { sortOrder: 'asc' },
+      }),
+      this.prisma.personDeathAgent.findMany({
+        where: { eventId: { in: eventIds } },
+        select: { eventId: true, victimId: true },
+      }),
+    ])
+    const agentPairKeys = new Set(
+      agentRows
+        .filter((row) => row.eventId != null)
+        .map((row) => `${row.eventId}:${row.victimId}`),
+    )
+    const deathsByEventId = new Map<string, NonNullable<EventResponseDto['deathsAtEvent']>>()
+    for (const link of links) {
+      const event = rawById.get(link.eventId)
+      if (!event || !link.person) continue
+      const death = describeDeathAtEvent(event, link.person, link.role, {
+        linkedViaDeathAgent: agentPairKeys.has(`${link.eventId}:${link.personId}`),
+      })
+      if (!death?.violent) continue
+      const bucket = deathsByEventId.get(link.eventId) ?? []
+      if (bucket.some((entry) => entry.personId === link.personId)) continue
+      bucket.push({
+        personId: link.personId,
+        name: displayPersonName(link.person),
+        label: death.label,
+        dateLabel: death.dateLabel,
+      })
+      deathsByEventId.set(link.eventId, bucket)
+    }
+    if (deathsByEventId.size === 0) return
+
+    const attach = (rows: EventResponseDto[] | undefined) => {
+      for (const row of rows ?? []) {
+        const deaths = deathsByEventId.get(row.id)
+        if (deaths) row.deathsAtEvent = deaths
+        attach(row.childEvents)
+      }
+    }
+    attach(dtos)
   }
 
   /**
@@ -2789,34 +2880,113 @@ export class EventController {
       start: partsOf(event.startEra, event.startYear, event.startMonth, event.startDay, event.startDate).year,
       end: partsOf(event.endEra, event.endYear, event.endMonth, event.endDay, event.endDate).year,
     }
-    if (eventYears.start != null) {
-      if (response.relatedPersons && response.relatedPersons.length > 0) {
-        const lifespans = await this.prisma.person.findMany({
-          where: { id: { in: response.relatedPersons.map((person) => person.personId) } },
-          select: {
-            id: true,
-            birthEra: true,
-            birthDate: true,
-            deathEra: true,
-            deathDate: true,
-            deathDatePrecision: true,
-            deathType: true,
-            deathCause: true,
+    if (response.relatedPersons && response.relatedPersons.length > 0) {
+      const directChildMap = new Map<string, any>()
+      for (const childEvent of event.childEvents ?? []) {
+        if (childEvent?.id) directChildMap.set(childEvent.id, childEvent)
+      }
+      for (const extraLink of event.extraChildLinks ?? []) {
+        const extraChild = extraLink?.childEvent
+        if (extraChild?.id && !extraChild.deletedAt && !directChildMap.has(extraChild.id)) {
+          directChildMap.set(extraChild.id, extraChild)
+        }
+      }
+      const relevantEventIds = [id, ...directChildMap.keys()]
+
+      const lifespans = await this.prisma.person.findMany({
+        where: { id: { in: response.relatedPersons.map((person) => person.personId) } },
+        select: {
+          id: true,
+          birthEra: true,
+          birthDate: true,
+          deathEra: true,
+          deathDate: true,
+          deathDatePrecision: true,
+          deathType: true,
+          deathCause: true,
+          deathAgents: {
+            where: { eventId: { in: relevantEventIds } },
+            select: { eventId: true },
           },
-        })
-        const lifespanById = new Map(lifespans.map((row) => [row.id, row]))
-        for (const person of response.relatedPersons) {
-          const row = lifespanById.get(person.personId)
-          person.lifespanWarning = row
+        },
+      })
+      const lifespanById = new Map(lifespans.map((row) => [row.id, row]))
+      const unresolvedChildCandidates: string[] = []
+
+      for (const person of response.relatedPersons) {
+        const row = lifespanById.get(person.personId)
+        person.lifespanWarning =
+          row && eventYears.start != null
             ? describeLifespanMismatch(
                 eventYears,
                 signedYearOfDate(row.birthEra, row.birthDate),
                 signedYearOfDate(row.deathEra, row.deathDate),
               )
             : null
-          person.deathAtEvent = row ? describeDeathAtEvent(event, row) : null
+        if (!row) {
+          person.deathAtEvent = null
+          continue
+        }
+        const directAgentMatch = row.deathAgents.some((agent) => agent.eventId === id)
+        const childAgentRow = row.deathAgents.find(
+          (agent) => agent.eventId != null && agent.eventId !== id && directChildMap.has(agent.eventId),
+        )
+        const matched = describeDeathAtEvent(event, row, person.role, {
+          linkedViaDeathAgent: directAgentMatch || Boolean(childAgentRow),
+        })
+        if (matched && childAgentRow?.eventId && !directAgentMatch) {
+          const subTitle = directChildMap.get(childAgentRow.eventId)?.title
+          person.deathAtEvent = {
+            ...matched,
+            cause: matched.cause
+              ? subTitle && !matched.cause.includes(subTitle)
+                ? `${subTitle} — ${matched.cause}`
+                : matched.cause
+              : (subTitle ?? null),
+          }
+        } else {
+          person.deathAtEvent = matched
+        }
+
+        if (!person.deathAtEvent && directChildMap.size > 0 && row.deathDate) {
+          unresolvedChildCandidates.push(person.personId)
         }
       }
+
+      // 다년 묶음 사건(예: 임진왜란·제2차 세계 대전)에서 하위 전투·사건 참여 기록으로 전사·피살이 확인되면 상위 참여 목록에도 반영한다.
+      if (unresolvedChildCandidates.length > 0 && directChildMap.size > 0) {
+        const childLinks = await this.prisma.personEvent.findMany({
+          where: {
+            personId: { in: unresolvedChildCandidates },
+            eventId: { in: [...directChildMap.keys()] },
+          },
+          select: { personId: true, eventId: true, role: true },
+        })
+        for (const childLink of childLinks) {
+          const targetPerson = response.relatedPersons.find(
+            (person) => person.personId === childLink.personId,
+          )
+          if (!targetPerson || targetPerson.deathAtEvent) continue
+          const childEvent = directChildMap.get(childLink.eventId)
+          const row = lifespanById.get(childLink.personId)
+          if (!childEvent || !row) continue
+          const childDeath = describeDeathAtEvent(childEvent, row, childLink.role)
+          if (childDeath?.violent) {
+            const subTitle = childEvent.title as string | undefined
+            targetPerson.deathAtEvent = {
+              ...childDeath,
+              cause: childDeath.cause
+                ? subTitle && !childDeath.cause.includes(subTitle)
+                  ? `${subTitle} — ${childDeath.cause}`
+                  : childDeath.cause
+                : (subTitle ?? null),
+            }
+          }
+        }
+      }
+    }
+
+    if (eventYears.start != null) {
       if (response.relatedHistoricalCountries) {
         const relationByHistoricalId = new Map(
           (event.countryRelations ?? [])

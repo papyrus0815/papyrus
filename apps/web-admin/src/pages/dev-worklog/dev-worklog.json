@@ -1,5 +1,37 @@
 [
   {
+    "id": "wl-20261231-047",
+    "date": "2026-12-31",
+    "title": "사건에 의한 인물 사망 디자인 통일 및 판정·조망 롤업 보강",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "사건에 의해 사망한 인물의 초상을 흑백(그레이스케일) 추모 톤으로 낮추고 조화(LuFlower2) 원장 배지로 웹·모바일 사건 화면 전반을 통일했으며, 재난 사고사·가해 기록 사건 연결·다년 전쟁 하위 사건 전사 롤업 판정을 보강했다.",
+    "details": [
+      "서버 describeDeathAtEvent 보강 — 재해·사고(DISASTER) 사건의 ACCIDENT 인과 인정, PersonDeathAgent.eventId 명시 연결 시 시차·정밀도 무관 확정, 다년 전쟁(COLLECTION)에서 직접 역할 단서('전사·처형·피살·자결·순직') 및 하위 사건 인과 사망 롤업 반영",
+      "묶음 사건 조망 API(EventOverviewPerson)에 deathAtEvent 파생 추가 및 조망 인물 표(PersonsPanel)에 사망 배지·사건별 사망 라벨 표시",
+      "참여 탭 보드(ActorPersonRow) 및 원장 표(ActorsLedgerTable) — 사건 인과 사망자 초상 그레이스케일 + 4면 1px 추모 배지(LuFlower2) + 사인 보조 캡션 추가(원장 표 누락 해소)",
+      "전쟁 대진표(WarLedgerStrip)의 서구권 십자(' †') 기호를 초상 그레이스케일 + 우하단 조화 추모 코너 마크로 교체, 우측 사실 장부(DetailFacts) 주요 인물 칩·호버 미니 카드(ProseEntityHoverPeek)에도 동일 추모 시각 적용",
+      "모바일 앱 사건 상세 인물 행(PersonRow)도 무채색 추모 배지·코너 꽃 마크 및 기간 중 별세(비인과 사망) 구분으로 웹과 통일"
+    ],
+    "files": [
+      "apps/api/src/libs/event/application/person-participation.ts",
+      "apps/api/src/libs/event/application/person-participation.spec.ts",
+      "apps/api/src/libs/event/presentation/event.controller.ts",
+      "apps/api/src/libs/event/application/event-overview.service.ts",
+      "apps/web-admin/src/pages/events/detail/components/actors/actors.styles.ts",
+      "apps/web-admin/src/pages/events/detail/components/actors/person-row.tsx",
+      "apps/web-admin/src/pages/events/detail/components/actors/actors-ledger-table.tsx",
+      "apps/web-admin/src/pages/events/detail/components/war-ledger-strip.tsx",
+      "apps/web-admin/src/pages/events/detail/components/detail-facts.tsx",
+      "apps/web-admin/src/pages/events/detail/components/prose-entity-peek.tsx",
+      "apps/web-admin/src/pages/events/overview/event-overview.lib.ts",
+      "apps/web-admin/src/pages/events/overview/overview-sections.tsx",
+      "apps/mobile/src/widgets/event-detail/participant-rows.tsx"
+    ],
+    "commit": null,
+    "author": "Antigravity"
+  },
+  {
     "id": "wl-20261231-046",
     "date": "2026-12-31",
     "title": "모바일 앱 — 사건 상세 되풀이 걷어 내기, 병기의 부대와 하위 사건의 국면 정하기",

@@ -1,11 +1,12 @@
 import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { formatPersonDisplayName, keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
-import { Typography } from '@/src/shared/theme/tokens'
+import { BrandMark, Typography } from '@/src/shared/theme/tokens'
 import {
   COUNTRY_ROLE_LABELS,
   type CountryEntry,
@@ -118,6 +119,15 @@ export function PersonRow({ entry }: { entry: PersonEntry }) {
   const offices = (entry.officesAtEvent ?? []).filter(
     (office) => office !== entry.role,
   )
+  const death = entry.deathAtEvent
+  const isEventCausedDeath = Boolean(death && death.violent !== false)
+  const deathCauseText = death?.cause?.trim() || null
+  const showDeathCause = Boolean(
+    isEventCausedDeath &&
+      deathCauseText &&
+      !(entry.role && entry.role.includes(deathCauseText)) &&
+      !(entry.note && entry.note.includes(deathCauseText)),
+  )
 
   return (
     <Pressable
@@ -127,24 +137,82 @@ export function PersonRow({ entry }: { entry: PersonEntry }) {
       }}
       style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
     >
-      <AvatarThumb
-        uri={entry.person?.profileImageUrl}
-        name={displayName}
-        size={36}
-      />
+      <View style={styles.avatarWrap}>
+        <View style={isEventCausedDeath ? styles.memorialAvatarDim : undefined}>
+          <AvatarThumb
+            uri={entry.person?.profileImageUrl}
+            name={displayName}
+            size={36}
+          />
+        </View>
+        {isEventCausedDeath ? (
+          <View
+            style={[
+              styles.memorialCorner,
+              {
+                backgroundColor: BrandMark.background,
+                borderColor: colors.bg.canvas,
+              },
+            ]}
+          >
+            <Ionicons name="flower-outline" size={9.5} color="#FAFAFA" />
+          </View>
+        ) : null}
+      </View>
       <View style={styles.body}>
-        <Text style={[styles.name, { color: colors.text.primary }]}>
-          {displayName}
-          {entry.deathAtEvent ? (
-            <Text style={[styles.role, { color: colors.text.danger }]}>
-              {'  '}
-              {entry.deathAtEvent.label}
-            </Text>
+        <View style={styles.nameLine}>
+          <Text style={[styles.name, { color: colors.text.primary }]}>
+            {displayName}
+          </Text>
+          {death ? (
+            <View
+              style={[
+                styles.deathPill,
+                isEventCausedDeath
+                  ? {
+                      backgroundColor: colors.bg.subtle,
+                      borderColor: colors.border.strong,
+                      borderWidth: 1,
+                    }
+                  : {
+                      backgroundColor: colors.bg.subtle,
+                      borderColor: 'transparent',
+                      borderWidth: 1,
+                    },
+              ]}
+            >
+              {isEventCausedDeath ? (
+                <Ionicons
+                  name="flower-outline"
+                  size={10.5}
+                  color={colors.text.primary}
+                />
+              ) : null}
+              <Text
+                style={[
+                  styles.deathPillText,
+                  {
+                    color: isEventCausedDeath
+                      ? colors.text.primary
+                      : colors.text.muted,
+                  },
+                ]}
+              >
+                {!isEventCausedDeath ? '기간 중 ' : ''}
+                {death.label}
+                {death.dateLabel ? ` · ${death.dateLabel}` : ''}
+              </Text>
+            </View>
           ) : null}
-        </Text>
+        </View>
         {entry.role ? (
           <Text style={[Typography.bodyMd, { color: colors.text.secondary }]}>
             {keepWords(entry.role)}
+          </Text>
+        ) : null}
+        {showDeathCause ? (
+          <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
+            {keepWords(`사인 · ${deathCauseText}`)}
           </Text>
         ) : null}
         {offices.length > 0 ? (
@@ -176,11 +244,34 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 8,
   },
+  avatarWrap: {
+    position: 'relative',
+  },
+  memorialAvatarDim: {
+    opacity: 0.76,
+  },
+  memorialCorner: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 15,
+    height: 15,
+    borderRadius: 7.5,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   body: {
     flex: 1,
     minHeight: 36,
     justifyContent: 'center',
-    gap: 1,
+    gap: 2,
+  },
+  nameLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
   },
   name: {
     fontSize: 15,
@@ -190,5 +281,18 @@ const styles = StyleSheet.create({
   role: {
     fontSize: 12,
     fontWeight: '500',
+  },
+  deathPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3.5,
+    paddingHorizontal: 7,
+    paddingVertical: 1.5,
+    borderRadius: 999,
+  },
+  deathPillText: {
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: '600',
   },
 })

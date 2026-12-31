@@ -385,12 +385,23 @@ export function describeExistenceMismatch(
 // ─── 사건 당시 사망·전사·처형·피살 파생 ─────────────────────────────────────
 
 export interface DeathAtEventInfo {
-  /** 표시 라벨 — '전사' · '처형' · '피살' · '자결' · '병사' · '사고사' · '사망' */
+  /** 표시 라벨 — '전사' · '처형' · '피살' · '자결' · '순직' · '사고사' · '병사' · '사망' */
   label: string
   /** 사망 시점 짧은 표기 — '1919.1.15' */
   dateLabel: string | null
-  /** 사망 원인 상세(Person.deathCause) */
+  /** 사망 원인 상세(Person.deathCause 또는 하위 사건 맥락) */
   cause: string | null
+  /**
+   * 사건 **때문에** 숨졌나 — 전사·처형·피살·자결(사망 유형), 재해·사고 사건의 사고사,
+   * 가해 기록(PersonDeathAgent.eventId) 명시 연결, 또는 유형이 비어 있을 때 참여 역할 글의
+   * '전사·피살·처형·순직…'(충돌·재해 사건이면 '사망'도). false면 기간과 겹쳤을 뿐인 병사·자연사('기간 중 별세').
+   */
+  violent: boolean
+}
+
+export interface DescribeDeathAtEventOptions {
+  /** PersonDeathAgent.eventId가 이 사건(또는 하위 사건)을 직접 가리키는가 */
+  linkedViaDeathAgent?: boolean
 }
 
 const DEATH_TYPE_LABEL: Record<string, string> = {
@@ -405,6 +416,60 @@ const DEATH_TYPE_LABEL: Record<string, string> = {
 }
 
 const VIOLENT_DEATH_TYPES = new Set(['BATTLE', 'EXECUTION', 'ASSASSINATION', 'SUICIDE'])
+const NON_CAUSAL_DEATH_TYPES = new Set(['ILLNESS', 'NATURAL'])
+
+/** 사망 유형이 '판정 못 함'인 값 — 이때만 참여 역할 글을 본다(유형이 있으면 유형이 정본). */
+const UNDECIDED_DEATH_TYPES = new Set(['', 'UNKNOWN', 'OTHER'])
+
+/**
+ * 참여 역할 글에서 읽는 사망 단서 — 순서대로 첫 일치. '암살·살해'는 가해자 역할
+ * ('이토 히로부미 암살 실행')에도 쓰여 넣지 않는다.
+ */
+const ROLE_DEATH_CUES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/전사/, '전사'],
+  [/처형|사형 집행/, '처형'],
+  [/피살|사살|피격|살해당/, '피살'],
+  [/자결|자살/, '자결'],
+  [/순직/, '순직'],
+  [/사고사|참사|참변|희생|추락사|익사|압사/, '사고사'],
+]
+
+/** 맨 '사망'을 '사건 중 사망'으로 읽어도 되는 사건 유형 — 충돌·폭력·재해·사법 */
+const DEADLY_EVENT_TYPES = new Set([
+  'WAR',
+  'BATTLE',
+  'UPRISING',
+  'ATTACK',
+  'PROTEST_VIOLENCE',
+  'POLITICAL_VIOLENCE',
+  'DISASTER',
+  'CRIME',
+  'JUSTICE',
+])
+
+/** 사고사(ACCIDENT)를 사건 인과 사망으로 인정하는 사건 유형 */
+const ACCIDENT_CAUSAL_EVENT_TYPES = new Set(['DISASTER'])
+
+function readDirectRoleDeathCue(role: string | null | undefined): string | null {
+  const text = role?.trim()
+  if (!text) return null
+  for (const [pattern, label] of ROLE_DEATH_CUES) {
+    if (pattern.test(text)) return label
+  }
+  return null
+}
+
+function readRoleDeathCue(
+  role: string | null | undefined,
+  eventType: string | null | undefined,
+): string | null {
+  const direct = readDirectRoleDeathCue(role)
+  if (direct) return direct
+  const text = role?.trim()
+  if (!text) return null
+  if (/사망/.test(text) && DEADLY_EVENT_TYPES.has(eventType ?? '')) return '사망'
+  return null
+}
 
 function extractEventDateParts(
   era: string | null | undefined,
@@ -424,13 +489,33 @@ function extractEventDateParts(
   return { year: base.year, month: resolvedMonth, day: resolvedDay }
 }
 
+function formatPersonDeathDateLabel(
+  deathEra: string | null | undefined,
+  deathDate: Date | null | undefined,
+  deathDatePrecision: string | null | undefined,
+): string | null {
+  if (!deathDate) return null
+  const deathYear = signedYearOfDate(deathEra, deathDate)
+  if (deathYear == null) return null
+  const deathPrecision = deathDatePrecision ?? 'day'
+  const deathMonth = deathPrecision === 'year' ? null : deathDate.getUTCMonth() + 1
+  const deathDay = deathPrecision === 'day' ? deathDate.getUTCDate() : null
+  const yearStr = formatSignedYear(deathYear)
+  return deathMonth != null
+    ? deathDay != null
+      ? `${yearStr}.${deathMonth}.${deathDay}`
+      : `${yearStr}.${deathMonth}`
+    : yearStr
+}
+
 /**
- * 참여 인물이 이 사건 도중(또는 교전·진압 직후 체포·부상으로 수일 내) 사망했으면
- * `{ label, dateLabel, cause }`를 돌려준다. 저장하지 않는 읽기 파생.
+ * 참여 인물이 이 사건 도중(또는 교전·진압 직후 체포·부상으로 수일 내, 또는 가해 기록 명시 연결) 사망했으면
+ * `{ label, dateLabel, cause, violent }`를 돌려준다. 저장하지 않는 읽기 파생.
  */
 export function describeDeathAtEvent(
   event: {
     kind?: string | null
+    type?: string | null
     startEra?: string | null
     startYear?: number | null
     startMonth?: number | null
@@ -451,7 +536,25 @@ export function describeDeathAtEvent(
     deathType?: string | null
     deathCause?: string | null
   },
+  /** 참여 역할 글(PersonEvent.role) — 사망 유형이 비었을 때의 단서 */
+  role?: string | null,
+  options?: DescribeDeathAtEventOptions,
 ): DeathAtEventInfo | null {
+  const deathType = person.deathType ?? ''
+  const linkedViaAgent = Boolean(options?.linkedViaDeathAgent) && !NON_CAUSAL_DEATH_TYPES.has(deathType)
+  const directRoleCue = !NON_CAUSAL_DEATH_TYPES.has(deathType) ? readDirectRoleDeathCue(role) : null
+  const roleCue = UNDECIDED_DEATH_TYPES.has(deathType) ? readRoleDeathCue(role, event.type) : null
+
+  // PersonDeathAgent.eventId로 이 사건이 직접 연결된 피살·처형·전사 인물은 날짜 정밀도·유예일과 무관하게 확정한다.
+  if (linkedViaAgent) {
+    return {
+      label: DEATH_TYPE_LABEL[deathType] ?? directRoleCue ?? roleCue ?? '사망',
+      dateLabel: formatPersonDeathDateLabel(person.deathEra, person.deathDate, person.deathDatePrecision),
+      cause: person.deathCause?.trim() || null,
+      violent: true,
+    }
+  }
+
   if (!person.deathDate) return null
   const deathYear = signedYearOfDate(person.deathEra, person.deathDate)
   if (deathYear == null) return null
@@ -480,10 +583,14 @@ export function describeDeathAtEvent(
   )
   const end = rawEnd.year != null ? rawEnd : start
 
-  // 다년 묶음 사건(예: 제1차 세계 대전)에서는 개별 하위 전투·사건에서 표시하므로 생략
-  if (event.kind === 'COLLECTION' && end.year! - start.year > 1) return null
+  const isAccidentCausal =
+    deathType === 'ACCIDENT' &&
+    (ACCIDENT_CAUSAL_EVENT_TYPES.has(event.type ?? '') || readRoleDeathCue(role, event.type) != null)
+  const isViolent = VIOLENT_DEATH_TYPES.has(deathType) || isAccidentCausal || roleCue != null
+  // 다년 사건(임진왜란·세계 대전 등)은 단순 날짜 겹침 오탐을 막되, 이 사건 참여 역할에 '전사·처형·피살·자결·순직'을 직접 적었으면 허용한다.
+  const allowLongSpan = directRoleCue != null
 
-  const isViolent = VIOLENT_DEATH_TYPES.has(person.deathType ?? '')
+  if (!allowLongSpan && event.kind === 'COLLECTION' && end.year! - start.year > 1) return null
 
   if (
     start.year > 0 &&
@@ -500,13 +607,13 @@ export function describeDeathAtEvent(
     const endMs = Date.UTC(end.year!, end.month - 1, end.day)
     const deathMs = Date.UTC(deathYear, deathMonth - 1, deathDay)
     const durationDays = Math.max(0, Math.round((endMs - startMs) / 86_400_000))
-    if (durationDays > 365) return null
+    if (!allowLongSpan && durationDays > 365) return null
     // 단기 교전·봉기·진압 직후 포로 처형·부상 사망(예: 1.10~12 진압 후 1.15 리프크네히트·룩셈부르크 처형)은 7일 유예
     const graceDays = isViolent && durationDays <= 60 ? 7 : 0
     if (deathMs < startMs || deathMs > endMs + graceDays * 86_400_000) return null
   } else {
     // 연·월 단위 정밀도일 때는 전사·처형·피살·자결 같은 비자연사만 매칭(같은 해 자연사 오탐 방지)
-    if (!isViolent || end.year! - start.year > 1) return null
+    if (!isViolent || (!allowLongSpan && end.year! - start.year > 1)) return null
     const startRange = keyRange(start.year, start.month, start.day)
     const endRange = keyRange(end.year, end.month, end.day)
     const deathRange = keyRange(deathYear, deathMonth, deathDay)
@@ -514,17 +621,10 @@ export function describeDeathAtEvent(
     if (deathRange[1] < startRange[0] || deathRange[0] > endRange[1]) return null
   }
 
-  const yearStr = formatSignedYear(deathYear)
-  const dateLabel =
-    deathMonth != null
-      ? deathDay != null
-        ? `${yearStr}.${deathMonth}.${deathDay}`
-        : `${yearStr}.${deathMonth}`
-      : yearStr
-
   return {
-    label: DEATH_TYPE_LABEL[person.deathType ?? ''] ?? '사망',
-    dateLabel,
+    label: roleCue ?? DEATH_TYPE_LABEL[deathType] ?? directRoleCue ?? '사망',
+    dateLabel: formatPersonDeathDateLabel(person.deathEra, person.deathDate, person.deathDatePrecision),
     cause: person.deathCause?.trim() || null,
+    violent: isViolent,
   }
 }

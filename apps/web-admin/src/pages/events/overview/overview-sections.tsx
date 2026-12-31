@@ -10,6 +10,7 @@ import {
   LuChevronDown,
   LuChevronRight,
   LuCircleHelp,
+  LuFlower2,
   LuGroup,
   LuMaximize2,
   LuMinimize2,
@@ -1767,7 +1768,7 @@ export function PersonsPanel({
               </tr>
             </thead>
             <tbody>
-              {shownPersons.map(({ person, events }) => {
+              {shownPersons.map(({ person, events, causalDeath }) => {
                 const displayName = getPersonDisplayName({
                   name: person.name ?? '',
                   surname: person.surname,
@@ -1778,33 +1779,70 @@ export function PersonsPanel({
                 return (
                 <tr key={person.personId}>
                   <td>
-                    {onPersonClick ? (
-                      <S.RowTitleButton
-                        type="button"
-                        onClick={() => onPersonClick(person.personId)}
-                        aria-label={`${displayName} 인물 정보 열기`}
-                      >
-                        {displayName}
-                      </S.RowTitleButton>
-                    ) : (
-                      displayName
-                    )}
-                  </td>
-                  <td>
-                    {events.map((event, index) => (
-                      <span key={event.id}>
-                        {index > 0 && ', '}
+                    <OverviewPersonNameWrap>
+                      {onPersonClick ? (
                         <S.RowTitleButton
                           type="button"
-                          onClick={() => onOpen(event.id)}
-                          style={{ whiteSpace: 'normal' }}
+                          onClick={() => onPersonClick(person.personId)}
+                          aria-label={`${displayName} 인물 정보 열기`}
                         >
-                          {numberById.has(event.id) ? `${numberById.get(event.id)}. ` : ''}
-                          {event.title}
+                          {displayName}
                         </S.RowTitleButton>
-                        {event.role && <S.Muted> ({event.role})</S.Muted>}
-                      </span>
-                    ))}
+                      ) : (
+                        displayName
+                      )}
+                      {causalDeath && (
+                        <OverviewDeathPill
+                          title={
+                            [
+                              `${causalDeath.eventTitle} — ${causalDeath.label}`,
+                              causalDeath.dateLabel,
+                              causalDeath.cause,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')
+                          }
+                        >
+                          <LuFlower2 size={10.5} aria-hidden />
+                          <span>
+                            {causalDeath.label}
+                            {causalDeath.dateLabel ? ` · ${causalDeath.dateLabel}` : ''}
+                          </span>
+                        </OverviewDeathPill>
+                      )}
+                    </OverviewPersonNameWrap>
+                  </td>
+                  <td>
+                    {events.map((eventItem, index) => {
+                      const eventKilled = Boolean(
+                        eventItem.deathAtEvent && eventItem.deathAtEvent.violent !== false,
+                      )
+                      return (
+                        <span key={eventItem.id}>
+                          {index > 0 && ', '}
+                          <S.RowTitleButton
+                            type="button"
+                            onClick={() => onOpen(eventItem.id)}
+                            style={{ whiteSpace: 'normal' }}
+                          >
+                            {numberById.has(eventItem.id) ? `${numberById.get(eventItem.id)}. ` : ''}
+                            {eventItem.title}
+                          </S.RowTitleButton>
+                          {(eventItem.role || eventKilled) && (
+                            <S.Muted>
+                              {' ('}
+                              {[
+                                eventItem.role,
+                                eventKilled ? eventItem.deathAtEvent?.label : null,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                              {')'}
+                            </S.Muted>
+                          )}
+                        </span>
+                      )
+                    })}
                   </td>
                 </tr>
                 )
@@ -1816,6 +1854,33 @@ export function PersonsPanel({
     </S.Panel>
   )
 }
+
+const OverviewPersonNameWrap = styled.span`
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+`
+
+const OverviewDeathPill = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+  padding: 1px 7px;
+  border-radius: ${RADIUS.PILL};
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#e4e4e7' : '#27272a')};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? 'rgba(244, 244, 245, 0.09)' : 'rgba(24, 24, 27, 0.055)'};
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark' ? 'rgba(244, 244, 245, 0.2)' : 'rgba(24, 24, 27, 0.16)'};
+  cursor: ${({ title }) => (title ? 'help' : 'default')};
+`
 
 export function MilitaryUnitsPanel({
   units,

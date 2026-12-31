@@ -7,6 +7,7 @@ import {
   FiChevronDown,
   FiEdit2,
 } from 'react-icons/fi'
+import { LuFlower2 } from 'react-icons/lu'
 import { MdDragIndicator } from 'react-icons/md'
 
 import { getUploadImageUrl } from '@/shared/api/upload'
@@ -29,6 +30,7 @@ import {
   PersonAvatar,
   PersonAvatarBtn,
   PersonBody,
+  PersonDeathCauseLine,
   PersonMetaLine,
   PersonNameBtn,
   PersonNameLine,
@@ -104,6 +106,15 @@ export function ActorPersonRow({
   const hasNote = Boolean(entry.note && entry.note.trim())
   const hasRole = Boolean(entry.role && entry.role.trim())
   const offices = entry.officesAtEvent ?? []
+  const isEventCausedDeath = Boolean(entry.deathAtEvent && entry.deathAtEvent.violent !== false)
+  const deathCauseText = entry.deathAtEvent?.cause?.trim() || null
+  const showDeathCauseLine = Boolean(
+    !compact &&
+      isEventCausedDeath &&
+      deathCauseText &&
+      !(entry.role && entry.role.includes(deathCauseText)) &&
+      !(entry.note && entry.note.includes(deathCauseText)),
+  )
   const currentParticipation = participationValueOf(entry) || 'none'
   const selectedCountryOption =
     currentParticipation !== 'none'
@@ -234,6 +245,7 @@ export function ActorPersonRow({
               <PersonAvatar
                 $hasImage={Boolean(avatarUrl)}
                 $compact={compact}
+                $memorial={isEventCausedDeath}
                 style={avatarUrl ? undefined : nameHueStyle(fullName)}
               >
                 {avatarUrl ? (
@@ -273,14 +285,18 @@ export function ActorPersonRow({
 
             {entry.deathAtEvent && (
               <DeathAtEventBadge
+                $during={!isEventCausedDeath}
                 title={
                   entry.deathAtEvent.cause
                     ? `${entry.deathAtEvent.label}${entry.deathAtEvent.dateLabel ? ` (${entry.deathAtEvent.dateLabel})` : ''} — ${entry.deathAtEvent.cause}`
                     : undefined
                 }
               >
-                {entry.deathAtEvent.label}
-                {entry.deathAtEvent.dateLabel ? ` · ${entry.deathAtEvent.dateLabel}` : ''}
+                {isEventCausedDeath ? <LuFlower2 size={11} aria-hidden /> : '기간 중 '}
+                <span>
+                  {entry.deathAtEvent.label}
+                  {entry.deathAtEvent.dateLabel ? ` · ${entry.deathAtEvent.dateLabel}` : ''}
+                </span>
               </DeathAtEventBadge>
             )}
             {entry.lifespanWarning && (
@@ -350,6 +366,11 @@ export function ActorPersonRow({
           <PersonRoleLine $compact={compact} onDoubleClick={() => !readOnly && onOpenEdit()}>
             {entry.role}
           </PersonRoleLine>
+        )}
+        {showDeathCauseLine && (
+          <PersonDeathCauseLine $compact={compact}>
+            <span>사인 · {deathCauseText}</span>
+          </PersonDeathCauseLine>
         )}
         {hasNote && (
           <PersonNoteLine

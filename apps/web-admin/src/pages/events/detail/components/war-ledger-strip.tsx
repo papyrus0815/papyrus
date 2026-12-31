@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 
 import { useQuery } from '@tanstack/react-query'
 import { FiFileText, FiMap } from 'react-icons/fi'
-import styled from 'styled-components'
+import { LuFlower2 } from 'react-icons/lu'
+import styled, { css } from 'styled-components'
 
 import { formatObservationValue } from '@/entities/evidence/lib/format-observation'
 import { listEventMapFeatures } from '@/shared/api/event-map-features'
@@ -227,8 +228,17 @@ export function WarLedgerStrip({
               const name = personNameOf(entry)
               const rawImage = entry.person?.profileImageUrl
               const image = rawImage ? getUploadImageUrl(rawImage) || rawImage : null
-              const killed = Boolean(entry.deathAtEvent)
-              const caption = [name, entry.role, killed ? entry.deathAtEvent?.label : null]
+              const killed = entry.deathAtEvent?.violent !== false && Boolean(entry.deathAtEvent)
+              const deathSummary = killed
+                ? [
+                    entry.deathAtEvent?.label,
+                    entry.deathAtEvent?.dateLabel,
+                    entry.deathAtEvent?.cause ? `(${entry.deathAtEvent.cause})` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')
+                : null
+              const caption = [name, entry.role, deathSummary]
                 .filter(Boolean)
                 .join(' · ')
               return (
@@ -240,17 +250,21 @@ export function WarLedgerStrip({
                   data-tip={caption}
                   aria-label={caption}
                 >
-                  <Face style={image ? undefined : nameHueStyle(name)}>
-                    {image ? (
-                      <img src={image} alt="" loading="lazy" decoding="async" />
-                    ) : (
-                      name.trim().slice(0, 1)
+                  <FaceWrap>
+                    <Face $memorial={killed} style={image ? undefined : nameHueStyle(name)}>
+                      {image ? (
+                        <img src={image} alt="" loading="lazy" decoding="async" />
+                      ) : (
+                        name.trim().slice(0, 1)
+                      )}
+                    </Face>
+                    {killed && (
+                      <MemorialCornerMark aria-hidden>
+                        <LuFlower2 size={9.5} />
+                      </MemorialCornerMark>
                     )}
-                  </Face>
-                  <PersonName>
-                    {name}
-                    {killed ? ' †' : ''}
-                  </PersonName>
+                  </FaceWrap>
+                  <PersonName>{name}</PersonName>
                 </Person>
               )
             })}
@@ -472,7 +486,12 @@ const Person = styled.button`
   }
 `
 
-const Face = styled.span`
+const FaceWrap = styled.span`
+  position: relative;
+  display: inline-flex;
+`
+
+const Face = styled.span<{ $memorial?: boolean }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -483,6 +502,22 @@ const Face = styled.span`
   font-size: 17px;
   font-weight: 700;
   ${({ theme }) => nameToneCss(theme.mode)}
+  transition:
+    filter 0.18s ease,
+    box-shadow 0.18s ease;
+
+  ${({ $memorial, theme }) =>
+    $memorial &&
+    css`
+      filter: grayscale(82%) contrast(0.95);
+      box-shadow: 0 0 0 1px
+        ${theme.mode === 'dark' ? 'rgba(244, 244, 245, 0.3)' : 'rgba(24, 24, 27, 0.24)'};
+
+      ${Person}:hover:not(:disabled) &,
+      ${Person}:focus-visible & {
+        filter: grayscale(0%) contrast(1);
+      }
+    `}
 
   img {
     display: block;
@@ -491,6 +526,22 @@ const Face = styled.span`
     object-fit: cover;
     object-position: center 20%;
   }
+`
+
+const MemorialCornerMark = styled.span`
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: ${({ theme }) => (theme.mode === 'dark' ? '#3f3f46' : '#27272a')};
+  color: #fafafa;
+  border: 1px solid ${({ theme }) => theme.colors.background.primary};
+  pointer-events: none;
 `
 
 const PersonName = styled.span`

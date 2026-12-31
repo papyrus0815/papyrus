@@ -50,6 +50,8 @@ export interface EventDetailPerson {
     label: string
     dateLabel: string | null
     cause: string | null
+    /** 사건 때문에 숨졌나(전사·처형·피살·자결) — false면 기간 중 별세(병사·자연사). 낙관 갱신 행엔 없을 수 있다 */
+    violent?: boolean
   } | null
   /** 진영(D1) */
   sideId?: string | null

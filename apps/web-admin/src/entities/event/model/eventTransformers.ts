@@ -196,6 +196,8 @@ export const transformEventsFromApi = (
       relatedCountries: evt.relatedCountries,
       relatedHistoricalCountries: evt.relatedHistoricalCountries,
       keywords: evt.keywords ?? undefined,
+      // 사건 중 숨진 인물 — 매핑을 빠뜨리면 서버가 보내도 조용히 사라진다(위 kind와 같은 사고)
+      deathsAtEvent: (evt as { deathsAtEvent?: HistoricalEvent['deathsAtEvent'] }).deathsAtEvent,
       /**
        * 등록 시각 — '등록순' 정렬(SORT_OPTIONS.CREATED)의 유일한 근거다.
        * 서버 응답에는 원래 실려 오는데 여기서 매핑되지 않아, 목록에서 등록 축으로

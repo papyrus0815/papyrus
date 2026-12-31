@@ -8,6 +8,7 @@ import { formatEventDate } from '../domain/event-date'
 import { assertEventOwnership } from '../domain/event-ownership'
 import type { TerritoryTransferMethodValue } from '../presentation/dto/territory-transfer.dto'
 import { normalizeTerritoryGeometry } from './event-territory-transfer.service'
+import { type DeathAtEventInfo, describeDeathAtEvent } from './person-participation'
 
 /**
  * 최상위 사건 조망 — 하위 사건 **전부**를 한 번에, 집계에 필요한 사실만 실어 준다.
@@ -51,6 +52,7 @@ export interface EventOverviewPerson {
   profileImageUrl: string | null
   role: string | null
   sideId: string | null
+  deathAtEvent?: DeathAtEventInfo | null
 }
 
 export interface EventOverviewDeployedUnit {
@@ -310,6 +312,15 @@ const NODE_INCLUDE = {
           middleName: true,
           nameDisplayOrder: true,
           profileImageUrl: true,
+          deathEra: true,
+          deathDate: true,
+          deathDatePrecision: true,
+          deathType: true,
+          deathCause: true,
+          deathAgents: {
+            where: { eventId: { not: null } },
+            select: { eventId: true },
+          },
           country: { select: { defaultNameDisplayOrder: true } },
         },
       },
@@ -849,17 +860,28 @@ export class EventOverviewService {
         endDay: phase.endDay,
       })),
       countries,
-      persons: row.persons.map((participation) => ({
-        personId: participation.personId,
-        name: participation.person?.name ?? null,
-        surname: participation.person?.surname ?? null,
-        middleName: participation.person?.middleName ?? null,
-        nameDisplayOrder: participation.person?.nameDisplayOrder ?? null,
-        defaultNameDisplayOrder: participation.person?.country?.defaultNameDisplayOrder ?? null,
-        profileImageUrl: participation.person?.profileImageUrl ?? null,
-        role: participation.role ?? null,
-        sideId: participation.sideId ?? null,
-      })),
+      persons: row.persons.map((participation) => {
+        const linkedPerson = participation.person
+        const linkedViaDeathAgent = Boolean(
+          linkedPerson?.deathAgents?.some((agent) => agent.eventId === row.id),
+        )
+        return {
+          personId: participation.personId,
+          name: linkedPerson?.name ?? null,
+          surname: linkedPerson?.surname ?? null,
+          middleName: linkedPerson?.middleName ?? null,
+          nameDisplayOrder: linkedPerson?.nameDisplayOrder ?? null,
+          defaultNameDisplayOrder: linkedPerson?.country?.defaultNameDisplayOrder ?? null,
+          profileImageUrl: linkedPerson?.profileImageUrl ?? null,
+          role: participation.role ?? null,
+          sideId: participation.sideId ?? null,
+          deathAtEvent: linkedPerson
+            ? describeDeathAtEvent(row, linkedPerson, participation.role, {
+                linkedViaDeathAgent,
+              })
+            : null,
+        }
+      }),
       sides: row.sides.map((side) => ({
         id: side.id,
         name: side.name,

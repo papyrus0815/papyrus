@@ -20,9 +20,9 @@ import { createPortal } from 'react-dom'
 
 import { useQuery } from '@tanstack/react-query'
 import { FiCalendar, FiMapPin, FiShield } from 'react-icons/fi'
-import { LuHourglass } from 'react-icons/lu'
+import { LuFlower2, LuHourglass } from 'react-icons/lu'
 import { Link } from 'react-router-dom'
-import styled, { keyframes } from 'styled-components'
+import styled, { css, keyframes } from 'styled-components'
 
 import {
   MOTION,
@@ -104,6 +104,15 @@ interface DetailFactsProps {
 const COUNTRIES_PER_ROLE = 4
 /** 주요 인물 한 줄에 세우는 인물 수 — 넘치면 '외 N'(참여 행위자 섹션으로). */
 const PERSONS_PREVIEW_LIMIT = 4
+/** 숨진 인물 줄에 이름으로 세우는 인원 — 넘치면 '+N'(참여 행위자 섹션으로). */
+const DEATHS_PREVIEW_LIMIT = 5
+
+/** '2025.6.13' → '6.13' — 연도는 사실 칸 맨 위 날짜가 이미 말한다. 연·월만이면 그대로. */
+function shortDeathDate(dateLabel: string): string {
+  const parts = dateLabel.split('.')
+  return parts.length >= 3 ? `${parts[parts.length - 2]}.${parts[parts.length - 1]}` : dateLabel
+}
+
 /** 참전 부대 한 줄에 세우는 부대 수 — 넘치면 '외 N'(전투서열 섹션으로). */
 const UNITS_PREVIEW_LIMIT = 4
 
@@ -337,6 +346,10 @@ export function DetailFacts({
   )
 
   const relatedPersons = event.relatedPersons ?? []
+  const personsWithDeath = (relatedPersons as EventPersonEntry[]).filter((entry) => entry.deathAtEvent)
+  // violent가 없는 행(낙관 갱신 직후 등)은 사건 중 사망으로 둔다 — 서버가 보낸 값이 오면 바로 갈린다
+  const deathsInEvent = personsWithDeath.filter((entry) => entry.deathAtEvent!.violent !== false)
+  const deathsDuringEvent = personsWithDeath.filter((entry) => entry.deathAtEvent!.violent === false)
   const parent = event.parentEvent
   const extraParentCount = event.extraParents?.length ?? 0
   const treaties = event.treaties ?? []
@@ -547,6 +560,89 @@ export function DetailFacts({
           </FactRow>
         )}
 
+        {/* 사건 중 숨진 인물 — 사상자 수치 바로 아래, '누가'를 세운다. 참여 인물의 사망 기록에서
+            서버가 파생(deathAtEvent). 전사·처형·피살·자결은 이름으로, 기간과 겹쳤을 뿐인 병사·자연사는
+            아래 옅은 한 줄('기간 중 별세')로 가른다 — 같은 무게로 두면 흑선 내항 중 병사한 쇼군이
+            12일 전쟁 개전 첫날 숨진 사령관과 같은 줄에 선다. */}
+        {(deathsInEvent.length > 0 || deathsDuringEvent.length > 0) && (
+          <FactRow
+            label={deathsInEvent.length > 0 ? `숨진 인물 ${deathsInEvent.length}` : '기간 중 별세'}
+            wide
+          >
+            <StackedLines>
+              {deathsInEvent.length > 0 && (
+                <DeathList>
+                  {deathsInEvent.slice(0, DEATHS_PREVIEW_LIMIT).map((entry) => {
+                    const displayName = personNameOf(entry)
+                    const death = entry.deathAtEvent!
+                    const rawAvatar = entry.person?.profileImageUrl
+                    const avatarSrc = rawAvatar ? getUploadImageUrl(rawAvatar) || rawAvatar : null
+                    const tip = [
+                      `${displayName} · ${death.label}${death.dateLabel ? ` ${death.dateLabel}` : ''}`,
+                      death.cause,
+                    ]
+                      .filter(Boolean)
+                      .join('\n')
+                    const token = (
+                      <>
+                        <MiniPersonAvatar
+                          aria-hidden
+                          $memorial
+                          style={avatarSrc ? undefined : nameHueStyle(displayName)}
+                        >
+                          {avatarSrc ? (
+                            <img src={avatarSrc} alt="" loading="lazy" decoding="async" />
+                          ) : (
+                            <span>{displayName.trim().slice(0, 1) || '·'}</span>
+                          )}
+                        </MiniPersonAvatar>
+                        <DeathName>{displayName}</DeathName>
+                        <DeathCaption>
+                          <LuFlower2 size={11} aria-hidden />
+                          <span>
+                            {death.label}
+                            {death.dateLabel ? ` ${shortDeathDate(death.dateLabel)}` : ''}
+                          </span>
+                        </DeathCaption>
+                      </>
+                    )
+                    return onPersonClick ? (
+                      <DeathRowButton
+                        key={entry.personId}
+                        type="button"
+                        data-tip={tip}
+                        onClick={() => onPersonClick(entry.personId)}
+                      >
+                        {token}
+                      </DeathRowButton>
+                    ) : (
+                      <DeathRowStatic key={entry.personId} data-tip={tip}>
+                        {token}
+                      </DeathRowStatic>
+                    )
+                  })}
+                  {deathsInEvent.length > DEATHS_PREVIEW_LIMIT && (
+                    <JumpButton type="button" onClick={() => jumpTo('actors')}>
+                      +{deathsInEvent.length - DEATHS_PREVIEW_LIMIT}
+                    </JumpButton>
+                  )}
+                </DeathList>
+              )}
+              {deathsDuringEvent.length > 0 && (
+                <DuringEventLine data-tip="사건 기간과 겹쳤지만 사건 때문에 숨진 것은 아닌 인물(병사·자연사 등)">
+                  {deathsInEvent.length > 0 && <span>기간 중 별세 · </span>}
+                  {deathsDuringEvent
+                    .map((entry) => {
+                      const death = entry.deathAtEvent!
+                      return `${personNameOf(entry)}(${death.label}${death.dateLabel ? ` ${shortDeathDate(death.dateLabel)}` : ''})`
+                    })
+                    .join(', ')}
+                </DuringEventLine>
+              )}
+            </StackedLines>
+          </FactRow>
+        )}
+
         {/* 헤더에서 국가·인물을 뺐으므로 우측 사실 장부가 참여국과 주요 인물을 요약한다 */}
         {!hideParticipants && roleGroups.length > 0 && roleGroups.map((group) => {
           const shown = group.countries.slice(0, COUNTRIES_PER_ROLE)
@@ -600,9 +696,16 @@ export function DetailFacts({
                   const rawAvatar = typedEntry.person?.profileImageUrl
                   const avatarSrc = rawAvatar ? getUploadImageUrl(rawAvatar) || rawAvatar : null
                   const initialChar = displayName.trim().slice(0, 1) || '·'
+                  const isEventCausedDeath = Boolean(
+                    typedEntry.deathAtEvent && typedEntry.deathAtEvent.violent !== false,
+                  )
                   const personToken = (
                     <>
-                      <MiniPersonAvatar aria-hidden style={avatarSrc ? undefined : nameHueStyle(displayName)}>
+                      <MiniPersonAvatar
+                        aria-hidden
+                        $memorial={isEventCausedDeath}
+                        style={avatarSrc ? undefined : nameHueStyle(displayName)}
+                      >
                         {avatarSrc ? (
                           <img src={avatarSrc} alt="" loading="lazy" decoding="async" />
                         ) : (
@@ -610,6 +713,11 @@ export function DetailFacts({
                         )}
                       </MiniPersonAvatar>
                       <span>{displayName}</span>
+                      {isEventCausedDeath && (
+                        <InlineMemorialFlower aria-hidden>
+                          <LuFlower2 size={11} />
+                        </InlineMemorialFlower>
+                      )}
                     </>
                   )
                   return onPersonClick ? (
@@ -825,6 +933,7 @@ function EntityPeekPortal({ state }: { state: EntityPeekState }) {
   const roleText = entry.role?.trim() || null
   const noteText = entry.note?.trim() || null
   const initialChar = displayName.trim().slice(0, 1) || '·'
+  const isEventCausedDeath = Boolean(entry.deathAtEvent && entry.deathAtEvent.violent !== false)
 
   return createPortal(
     <PeekCard
@@ -833,7 +942,7 @@ function EntityPeekPortal({ state }: { state: EntityPeekState }) {
       aria-hidden
     >
       <PeekHeader>
-        <PeekAvatar>
+        <PeekAvatar $memorial={isEventCausedDeath}>
           {avatarSrc ? (
             <img src={avatarSrc} alt="" decoding="async" />
           ) : (
@@ -845,7 +954,15 @@ function EntityPeekPortal({ state }: { state: EntityPeekState }) {
           {(countryName || entry.deathAtEvent) && (
             <PeekMetaRow>
               {countryName && <PeekBadge>{countryName}</PeekBadge>}
-              {entry.deathAtEvent && <PeekSubMeta>{entry.deathAtEvent.label}</PeekSubMeta>}
+              {entry.deathAtEvent && (
+                <PeekSubMeta>
+                  {isEventCausedDeath ? <LuFlower2 size={10.5} aria-hidden /> : '기간 중 '}
+                  <span>
+                    {entry.deathAtEvent.label}
+                    {entry.deathAtEvent.dateLabel ? ` · ${entry.deathAtEvent.dateLabel}` : ''}
+                  </span>
+                </PeekSubMeta>
+              )}
             </PeekMetaRow>
           )}
         </PeekHeadText>
@@ -1364,7 +1481,7 @@ const FlagGlyph = styled.span`
   line-height: 1;
 `
 
-const MiniPersonAvatar = styled.span`
+const MiniPersonAvatar = styled.span<{ $memorial?: boolean }>`
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -1377,7 +1494,17 @@ const MiniPersonAvatar = styled.span`
   ${({ theme }) => nameToneCss(theme.mode)}
   font-size: 10px;
   font-weight: 800;
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.18s ease;
+
+  ${({ $memorial, theme }) =>
+    $memorial &&
+    css`
+      filter: grayscale(82%) contrast(0.95);
+      box-shadow: 0 0 0 1px
+        ${theme.mode === 'dark' ? 'rgba(244, 244, 245, 0.28)' : 'rgba(24, 24, 27, 0.22)'};
+    `}
 
   img {
     width: 100%;
@@ -1385,6 +1512,14 @@ const MiniPersonAvatar = styled.span`
     object-fit: cover;
     display: block;
   }
+`
+
+const InlineMemorialFlower = styled.span`
+  display: inline-flex;
+  align-items: center;
+  color: ${metaText};
+  opacity: 0.85;
+  flex-shrink: 0;
 `
 
 const PersonButton = styled.button`
@@ -1408,6 +1543,7 @@ const PersonButton = styled.button`
 
     ${MiniPersonAvatar} {
       transform: scale(1.08);
+      filter: grayscale(0%) contrast(1);
     }
   }
 
@@ -1427,6 +1563,55 @@ const PersonStaticToken = styled.span`
   gap: 5px;
   font-size: 13px;
   font-weight: 500;
+`
+
+/** 숨진 인물 — 한 줄에 한 명, 사인·날짜는 오른쪽 끝에 세로로 맞춘 작은 장부 */
+const DeathList = styled.span`
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+`
+
+const DeathRowButton = styled(PersonButton)`
+  display: flex;
+  width: 100%;
+  text-align: left;
+`
+
+const DeathRowStatic = styled(PersonStaticToken)`
+  display: flex;
+  width: 100%;
+`
+
+const DeathName = styled.span`
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`
+
+/** 숨진 인물 이름 옆 '✿ 전사 6.13' — 옅은 보조 글자, 오른쪽 끝 */
+const DeathCaption = styled.span`
+  flex-shrink: 0;
+  margin-left: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  color: ${metaText};
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+`
+
+/** 기간 중 별세 — 사건 때문이 아닌 죽음은 이름을 칩으로 세우지 않고 옅은 한 줄로만 */
+const DuringEventLine = styled.span`
+  font-size: 12px;
+  line-height: 1.5;
+  color: ${metaText};
+  cursor: default;
 `
 
 const MilitaryUnitFactLink = styled(Link)`
@@ -1514,7 +1699,7 @@ const PeekHeader = styled.div`
   min-width: 0;
 `
 
-const PeekAvatar = styled.div`
+const PeekAvatar = styled.div<{ $memorial?: boolean }>`
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -1528,6 +1713,7 @@ const PeekAvatar = styled.div`
   font-size: 13px;
   font-weight: 700;
   color: ${metaText};
+  ${({ $memorial }) => ($memorial ? 'filter: grayscale(82%) contrast(0.95);' : '')}
 
   img {
     width: 100%;
@@ -1577,6 +1763,9 @@ const PeekBadge = styled.span`
 `
 
 const PeekSubMeta = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-size: 11px;
   color: ${metaText};
 `

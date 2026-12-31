@@ -256,4 +256,6 @@ export interface HistoricalEvent {
   relatedHistoricalCountries?: Array<{ id: string; name: string; role?: string | null }> // 관련 역사적 국가
   /** 키워드 (동일 사건 매핑/검색용) */
   keywords?: string[] | null
+  /** 사건 중 숨진 참여 인물(전사·처형·피살·자결 등) — 목록 응답에서 서버가 파생, 없으면 생략 */
+  deathsAtEvent?: Array<{ personId: string; name: string; label: string; dateLabel: string | null }>
 }

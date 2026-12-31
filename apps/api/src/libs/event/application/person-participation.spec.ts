@@ -266,6 +266,7 @@ describe('describeDeathAtEvent — 사건 중 전사·처형·피살 파생', ()
       label: '처형',
       dateLabel: '1919.1.15',
       cause: '근위기병소총사단(자유군단)에 체포되어 즉결 처형',
+      violent: true,
     })
   })
 
@@ -289,5 +290,150 @@ describe('describeDeathAtEvent — 사건 중 전사·처형·피살 파생', ()
       deathCause: null,
     }
     expect(describeDeathAtEvent(suppressionEvent, laterDeath)).toBeNull()
+  })
+
+  const twelveDayWar = {
+    kind: 'SINGLE',
+    type: 'WAR',
+    startEra: 'AD',
+    startYear: 2025,
+    startDate: new Date('2025-06-13T00:00:00.000Z'),
+    startDatePrecision: 'day',
+    endEra: 'AD',
+    endYear: 2025,
+    endDate: new Date('2025-06-24T00:00:00.000Z'),
+    endDatePrecision: 'day',
+  }
+  const diedOnOpeningDay = {
+    deathEra: 'AD',
+    deathDate: new Date('2025-06-13T00:00:00.000Z'),
+    deathDatePrecision: 'day',
+    deathType: null,
+    deathCause: null,
+  }
+
+  it('사망 유형이 비었으면 참여 역할 글의 단서로 사건 중 사망을 가린다', () => {
+    expect(
+      describeDeathAtEvent(twelveDayWar, diedOnOpeningDay, 'IRGC 총사령관 — 개전 첫날 사망'),
+    ).toEqual({ label: '사망', dateLabel: '2025.6.13', cause: null, violent: true })
+    expect(describeDeathAtEvent(twelveDayWar, diedOnOpeningDay, '사단장 · 전사')).toMatchObject({
+      label: '전사',
+      violent: true,
+    })
+  })
+
+  it("맨 '사망'은 충돌·재해 사건에서만 사건 중 사망으로 읽는다 — 건설 중 병사한 기사는 기간 중 별세", () => {
+    const construction = { ...twelveDayWar, type: 'CONSTRUCTION' }
+    expect(
+      describeDeathAtEvent(construction, diedOnOpeningDay, '총감독(1870-04 ~ 1871-11 사망)'),
+    ).toMatchObject({ label: '사망', violent: false })
+  })
+
+  it('사망 유형이 있으면 유형이 정본 — 병사는 역할 글과 무관하게 기간 중 별세', () => {
+    const illness = { ...diedOnOpeningDay, deathType: 'ILLNESS' }
+    expect(describeDeathAtEvent(twelveDayWar, illness, '전사 보도가 있었으나 병사')).toMatchObject({
+      label: '병사',
+      violent: false,
+    })
+  })
+
+  it('재해·사고(DISASTER) 사건에서 ACCIDENT(사고사)는 사건에 의한 사망(violent: true)으로 분류한다', () => {
+    const disasterEvent = {
+      kind: 'SINGLE',
+      type: 'DISASTER',
+      startEra: 'AD',
+      startYear: 1912,
+      startDate: new Date('1912-04-14T00:00:00.000Z'),
+      startDatePrecision: 'day',
+      endEra: 'AD',
+      endYear: 1912,
+      endDate: new Date('1912-04-15T00:00:00.000Z'),
+      endDatePrecision: 'day',
+    }
+    const captain = {
+      deathEra: 'AD',
+      deathDate: new Date('1912-04-15T00:00:00.000Z'),
+      deathDatePrecision: 'day',
+      deathType: 'ACCIDENT',
+      deathCause: '선박 침몰',
+    }
+    expect(describeDeathAtEvent(disasterEvent, captain, '선장')).toEqual({
+      label: '사고사',
+      dateLabel: '1912.4.15',
+      cause: '선박 침몰',
+      violent: true,
+    })
+
+    // 반면 회담(SUMMIT) 도중 별개의 교통사고로 사망한 경우는 기간 중 별세(violent: false)로 남는다
+    const summitEvent = { ...disasterEvent, type: 'SUMMIT' }
+    expect(describeDeathAtEvent(summitEvent, captain, '수행원')).toMatchObject({
+      label: '사고사',
+      violent: false,
+    })
+  })
+
+  it('PersonDeathAgent.eventId 명시 연결(linkedViaDeathAgent)이 있으면 시차·다년 여부와 무관하게 사건 인과 사망으로 확정한다', () => {
+    const assassinationEvent = {
+      kind: 'SINGLE',
+      type: 'ATTACK',
+      startEra: 'AD',
+      startYear: 1881,
+      startDate: new Date('1881-07-02T00:00:00.000Z'),
+      startDatePrecision: 'day',
+      endEra: 'AD',
+      endYear: 1881,
+      endDate: new Date('1881-07-02T00:00:00.000Z'),
+      endDatePrecision: 'day',
+    }
+    // 피격 79일 후 사망해 7일 유예를 넘겼더라도 가해 기록 사건 연결이 있으면 매칭된다
+    const garfield = {
+      deathEra: 'AD',
+      deathDate: new Date('1881-09-19T00:00:00.000Z'),
+      deathDatePrecision: 'day',
+      deathType: 'ASSASSINATION',
+      deathCause: '총상 합병증 및 패혈증',
+    }
+    expect(describeDeathAtEvent(assassinationEvent, garfield)).toBeNull()
+    expect(
+      describeDeathAtEvent(assassinationEvent, garfield, '제20대 미국 대통령', {
+        linkedViaDeathAgent: true,
+      }),
+    ).toEqual({
+      label: '피살',
+      dateLabel: '1881.9.19',
+      cause: '총상 합병증 및 패혈증',
+      violent: true,
+    })
+  })
+
+  it('다년 전쟁(COLLECTION)이라도 참여 역할에 전사·처형·피살 단서가 명시되면 사건 중 사망으로 표시한다', () => {
+    const imjinWar = {
+      kind: 'COLLECTION',
+      type: 'WAR',
+      startEra: 'AD',
+      startYear: 1592,
+      startDate: new Date('1592-05-23T00:00:00.000Z'),
+      startDatePrecision: 'day',
+      endEra: 'AD',
+      endYear: 1598,
+      endDate: new Date('1598-12-16T00:00:00.000Z'),
+      endDatePrecision: 'day',
+    }
+    const yiSunSin = {
+      deathEra: 'AD',
+      deathDate: new Date('1598-12-16T00:00:00.000Z'),
+      deathDatePrecision: 'day',
+      deathType: 'BATTLE',
+      deathCause: '노량 해전 유탄 피격',
+    }
+    // 역할 단서가 없는 다년 COLLECTION은 하위 사건 오탐 방지를 위해 생략
+    expect(describeDeathAtEvent(imjinWar, yiSunSin, '삼도수군통제사')).toBeNull()
+    // 참여 역할에 전사 등이 명시되어 있으면 다년 전쟁에서도 인정
+    expect(describeDeathAtEvent(imjinWar, yiSunSin, '삼도수군통제사 · 노량 해전 전사')).toEqual({
+      label: '전사',
+      dateLabel: '1598.12.16',
+      cause: '노량 해전 유탄 피격',
+      violent: true,
+    })
   })
 })
