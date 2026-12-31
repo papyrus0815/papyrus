@@ -51,7 +51,8 @@ export function TimelineTab({
   const [phaseMenuOpen, setPhaseMenuOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const [linkPickerOpen, setLinkPickerOpen] = useState(false)
-  const [childPickerOpen, setChildPickerOpen] = useState(false)
+  const [childPickerFor, setChildPickerFor] = useState<'reason' | 'phase' | null>(null)
+  const [movingChild, setMovingChild] = useState<EventItem | null>(null)
   const [parentLink, setParentLink] = useState<ParentLink | null>(null)
 
   // 하위 목록에는 묶인 까닭이 오지 않는다 — 적힌 것을 모르고 덮지 않게 그 사건에서 읽는다
@@ -77,6 +78,31 @@ export function TimelineTab({
   const childEvents = sortByStart(event.childEvents ?? [])
   const extraChildren = event.extraChildren ?? []
   const phases = sortPhases(event.phases ?? [])
+  const moveToPhase = async (child: EventItem, phaseId: string | null) => {
+    try {
+      await eventsApi.update(child.id, { phaseId })
+      await queryClient.invalidateQueries({ queryKey: qk.events.detail(event.id) })
+      haptics.success()
+    } catch (err) {
+      haptics.error()
+      showDialog('자리를 옮기지 못했어요', formatErrorMessage(err))
+    }
+  }
+  const listPhaseChoices = (child: EventItem): ActionItem[] => {
+    const chosenId = phases.find((phase) => phase.id === child.phaseId)?.id ?? null
+    return [
+      { id: null, label: '날짜에 맞춰 두기' },
+      ...phases.map((phase, index) => ({
+        id: phase.id,
+        label: `${index + 1}. ${phase.title}`,
+      })),
+    ].map((choice) => ({
+      key: choice.id ?? 'auto',
+      label: choice.label,
+      icon: choice.id === chosenId ? 'checkmark-circle' : 'ellipse-outline',
+      onPress: () => void moveToPhase(child, choice.id),
+    }))
+  }
   const phaseActions: ActionItem[] = [
     {
       key: 'phase-ai',
@@ -241,7 +267,17 @@ export function TimelineTab({
                   key: 'reason',
                   label: '묶인 까닭 적기 · 빼기',
                   icon: 'git-branch-outline' as const,
-                  onPress: () => setChildPickerOpen(true),
+                  onPress: () => setChildPickerFor('reason'),
+                },
+              ]
+            : []),
+          ...(childEvents.length > 0 && phases.length > 0
+            ? [
+                {
+                  key: 'move',
+                  label: '하위 사건을 다른 국면으로',
+                  icon: 'swap-vertical-outline' as const,
+                  onPress: () => setChildPickerFor('phase'),
                 },
               ]
             : []),
@@ -278,7 +314,7 @@ export function TimelineTab({
         />
       ) : null}
       <EntityPickerModal
-        visible={childPickerOpen}
+        visible={childPickerFor !== null}
         title="어느 하위 사건인가요"
         allowClear={false}
         placeholder="사건 이름으로 찾기"
@@ -289,9 +325,17 @@ export function TimelineTab({
         }))}
         onSelect={(option) => {
           const child = childEvents.find((item) => item.id === option?.id)
-          if (child) void openChildLink(child)
+          if (!child) return
+          if (childPickerFor === 'phase') setMovingChild(child)
+          else void openChildLink(child)
         }}
-        onClose={() => setChildPickerOpen(false)}
+        onClose={() => setChildPickerFor(null)}
+      />
+      <ActionSheet
+        visible={movingChild !== null}
+        title={movingChild ? `‘${movingChild.title}’의 자리` : ''}
+        actions={movingChild ? listPhaseChoices(movingChild) : []}
+        onClose={() => setMovingChild(null)}
       />
       {parentLink ? (
         <ParentLinkSheet

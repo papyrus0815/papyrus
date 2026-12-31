@@ -8,6 +8,8 @@ import { CountryMark } from './participant-rows'
 import { SIDE_OUTCOME_LABELS, type SideMembers } from './participants.lib'
 
 const MAX_MARKS = 4
+/** 넘치면 하나 덜 보이고 '+3'이 설 자리를 낸다 */
+const countShown = (total: number) => (total > MAX_MARKS ? MAX_MARKS - 1 : total)
 
 function SideColumn({ members }: { members: SideMembers }) {
   const { colors } = useTheme()
@@ -15,14 +17,14 @@ function SideColumn({ members }: { members: SideMembers }) {
   const outcomeLabel = side.outcome
     ? (SIDE_OUTCOME_LABELS[side.outcome] ?? side.outcome)
     : null
-  const hiddenCount = countries.length - MAX_MARKS
+  const hiddenCount = countries.length - countShown(countries.length)
   const { main, note } = splitNameNote(side.name)
 
   return (
     <View style={styles.column}>
       <View style={styles.marks}>
         {(countries.length > 0
-          ? countries.slice(0, MAX_MARKS)
+          ? countries.slice(0, countShown(countries.length))
           : [{ id: side.id, name: side.name, emoji: null }]
         ).map((country, markIndex) => (
           <View

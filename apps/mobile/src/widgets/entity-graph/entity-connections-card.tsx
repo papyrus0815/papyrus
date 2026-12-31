@@ -131,10 +131,13 @@ export function EntityConnectionsCard({
   kind,
   entityId,
   title = '이어진 기록',
+  shownIds,
 }: {
   kind: SupportedSubjectKind
   entityId: string
   title?: string
+  /** 같은 화면의 다른 자리에 이미 나온 것 — 되풀이하지 않는다 */
+  shownIds?: ReadonlySet<string>
 }) {
   const { colors } = useTheme()
   const [selectedKind, setSelectedKind] = useState<string>('ALL')
@@ -146,8 +149,11 @@ export function EntityConnectionsCard({
   })
 
   const connections = useMemo(
-    () => mergeByTarget(connectionsQuery.data?.edges ?? []),
-    [connectionsQuery.data],
+    () =>
+      mergeByTarget(connectionsQuery.data?.edges ?? []).filter(
+        ({ target }) => !shownIds?.has(target.id),
+      ),
+    [connectionsQuery.data, shownIds],
   )
 
   const kindTabs = useMemo(() => {

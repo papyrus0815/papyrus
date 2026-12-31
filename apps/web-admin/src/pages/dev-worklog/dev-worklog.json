@@ -1,5 +1,29 @@
 [
   {
+    "id": "wl-20261231-046",
+    "date": "2026-12-31",
+    "title": "모바일 앱 — 사건 상세 되풀이 걷어 내기, 병기의 부대와 하위 사건의 국면 정하기",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "결과 탭은 두 진영을 마주 세워 견주고, 다른 탭에 이미 나온 나라·인물은 연관 탭에서 되풀이하지 않는다. 웹에서만 되던 병기의 부대 지정과 하위 사건의 국면 지정을 앱에 넣었다.",
+    "details": [
+      "병력과 피해 — 진영이 둘이면 가운데에서 양쪽으로 뻗는 막대로 비교, 나라별 수치는 지표로 묶고 많은 순으로",
+      "이어진 기록 — 참여·전개·결과에 이미 나온 대상은 제외(EntityConnectionsCard shownIds)",
+      "개요·연관 탭의 빈 항목도 맨 아래 나란한 칸으로 모음, 키워드는 8개까지 보이고 나머지는 펼치기",
+      "병기를 쓴 부대 고르기(deployedUnitId), 하위 사건을 다른 국면으로 옮기기(phaseId, 날짜대로 되돌리기 포함)"
+    ],
+    "files": [
+      "apps/mobile/src/widgets/event-detail/side-numbers.tsx",
+      "apps/mobile/src/widgets/event-detail/context-tab.tsx",
+      "apps/mobile/src/widgets/event-detail/story-tab.tsx",
+      "apps/mobile/src/widgets/event-detail/timeline-tab.tsx",
+      "apps/mobile/src/widgets/event-detail/weapon-sheet.tsx",
+      "apps/mobile/src/widgets/entity-graph/entity-connections-card.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-045",
     "date": "2026-12-31",
     "title": "모바일 앱 — 사건에 병기·기관 적기, AI로 국면 나누기",

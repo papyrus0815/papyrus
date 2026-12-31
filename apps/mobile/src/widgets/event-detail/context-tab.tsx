@@ -1,7 +1,9 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useQuery } from '@tanstack/react-query'
 import type { EventContextLink } from '@/src/shared/api/event-extras.types'
+import { commentsApi, qk } from '@/src/shared/api/endpoints'
 import type { EventItem, EventRelationItem } from '@/src/shared/api/types'
 import { formatEventPeriod, formatStructuredDate } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
@@ -9,12 +11,13 @@ import { nav } from '@/src/shared/lib/nav'
 import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Typography } from '@/src/shared/theme/tokens'
+import { AddTiles } from '@/src/shared/ui/add-tiles'
 import { DetailSection } from '@/src/shared/ui/detail-section'
-import { DashedSlot } from '@/src/shared/ui/form-fields'
 import { SectionAddButton } from '@/src/shared/ui/section-add-button'
 import { EntityConnectionsCard } from '@/src/widgets/entity-graph/entity-connections-card'
 import { CommentsSection } from './comments-section'
 import { EventLinkPicker } from './event-link-picker'
+import { collectCountries } from './participants.lib'
 import { describeRelation, RELATION_TYPES } from './relation.lib'
 import { RelationSheet, type RelationTarget } from './relation-sheet'
 
@@ -67,6 +70,26 @@ function rankRelation(relation: EventRelationItem): number {
   return relation.direction === 'incoming' ? 0 : 1
 }
 
+/** 참여·전개·결과 탭이나 이 탭 위쪽에 이미 나온 것들 */
+function listShownIds(event: EventItem): string[] {
+  return [
+    event.parentEvent?.id,
+    ...collectCountries(event).map((country) => country.id),
+    ...(event.relatedPersons ?? []).map((entry) => entry.personId),
+    ...(event.sides ?? []).flatMap((side) => [
+      ...side.participants.map(
+        (member) => member.historicalCountryId ?? member.countryId,
+      ),
+      ...side.persons.map((member) => member.personId),
+    ]),
+    ...(event.extraParents ?? []).map((parent) => parent.id),
+    ...(event.childEvents ?? []).map((child) => child.id),
+    ...(event.extraChildren ?? []).map((child) => child.id),
+    ...(event.treaties ?? []).map((treaty) => treaty.id),
+    ...(event.organizations ?? []).map((org) => org.organizationId),
+  ].filter((id): id is string => Boolean(id))
+}
+
 /** 연관 — 앞뒤로 이어진 사건, 조약, 선전포고, 배경이 된 것들, 한마디 */
 export function ContextTab({
   event,
@@ -84,6 +107,18 @@ export function ContextTab({
   const { colors } = useTheme()
   const [pickerOpen, setPickerOpen] = useState(false)
   const [relationTarget, setRelationTarget] = useState<RelationTarget | null>(null)
+  const [writingComment, setWritingComment] = useState(false)
+  // 서버는 하위 사건의 한마디를 받지 않는다
+  const takesComments = !event.parentEventId
+  const commentsQuery = useQuery({
+    queryKey: qk.comments(event.id),
+    queryFn: () => commentsApi.list(event.id),
+    enabled: takesComments,
+  })
+  const shownIds = useMemo(
+    () => new Set([...listShownIds(event), ...relations.map((row) => row.event.id)]),
+    [event, relations],
+  )
   const divider = { borderTopColor: colors.border.hairline }
   const sortedRelations = [...relations].sort(
     (left, right) => rankRelation(left) - rankRelation(right),
@@ -95,21 +130,21 @@ export function ContextTab({
 
   return (
     <View style={styles.stack}>
-      <DetailSection
-        icon="git-compare-outline"
-        title="앞뒤로 이어진 사건"
-        count={relations.length}
-        rightAction={
-          <SectionAddButton
-            label="이어진 사건 추가"
-            onPress={() => setPickerOpen(true)}
-          />
-        }
-      >
-        {relationsLoading ? (
-          <ActivityIndicator size="small" color={colors.brand.primary} />
-        ) : null}
-        {sortedRelations.length > 0 ? (
+      {relationsLoading ? (
+        <ActivityIndicator size="small" color={colors.brand.primary} />
+      ) : null}
+      {sortedRelations.length > 0 ? (
+        <DetailSection
+          icon="git-compare-outline"
+          title="앞뒤로 이어진 사건"
+          count={relations.length}
+          rightAction={
+            <SectionAddButton
+              label="이어진 사건 추가"
+              onPress={() => setPickerOpen(true)}
+            />
+          }
+        >
           <View>
             {sortedRelations.map((relation, relationIndex) => (
               <View
@@ -164,20 +199,8 @@ export function ContextTab({
               </View>
             ))}
           </View>
-        ) : null}
-        {!relationsLoading && sortedRelations.length === 0 ? (
-          <Text style={[Typography.bodyMd, { color: colors.text.muted }]}>
-            {keepWords('아직 앞뒤가 비어 있어요. 무엇이 이 일을 불렀을까요?')}
-          </Text>
-        ) : null}
-      </DetailSection>
-      <DashedSlot
-        card
-        icon="sparkles"
-        label="AI로 원인과 결과 찾기"
-        hint="무엇이 이 일을 불렀고 무엇으로 이어졌는지 찾아요"
-        onPress={onFindCauses}
-      />
+        </DetailSection>
+      ) : null}
 
       {event.treaties && event.treaties.length > 0 ? (
         <DetailSection
@@ -324,9 +347,53 @@ export function ContextTab({
         </DetailSection>
       ) : null}
 
-      <EntityConnectionsCard kind="event" entityId={event.id} title="이어진 기록" />
-      {/* 서버는 하위 사건의 한마디를 받지 않는다 */}
-      {event.parentEventId ? null : <CommentsSection eventId={event.id} />}
+      <EntityConnectionsCard
+        kind="event"
+        entityId={event.id}
+        title="그 밖에 이어진 기록"
+        shownIds={shownIds}
+      />
+      {takesComments ? (
+        <CommentsSection
+          eventId={event.id}
+          writing={writingComment}
+          onWritingChange={setWritingComment}
+        />
+      ) : null}
+
+      <AddTiles
+        tiles={[
+          ...(relationsLoading || relations.length > 0
+            ? []
+            : [
+                {
+                  key: 'relation',
+                  icon: 'git-compare-outline' as const,
+                  label: '이어진 사건',
+                  hint: '무엇이 이 일을 불렀고 무엇으로 이어졌는지 이어요',
+                  onPress: () => setPickerOpen(true),
+                },
+              ]),
+          {
+            key: 'causes',
+            icon: 'sparkles',
+            label: 'AI로 앞뒤 찾기',
+            hint: '이 일의 원인과 결과가 된 사건을 찾아 드려요',
+            onPress: onFindCauses,
+          },
+          ...(takesComments && commentsQuery.data?.length === 0
+            ? [
+                {
+                  key: 'comment',
+                  icon: 'chatbubble-outline' as const,
+                  label: '한마디',
+                  hint: '떠오른 생각이나 나중에 확인할 것을 적어 두세요',
+                  onPress: () => setWritingComment(true),
+                },
+              ]
+            : []),
+        ]}
+      />
 
       {pickerOpen ? (
         <EventLinkPicker

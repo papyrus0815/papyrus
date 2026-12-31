@@ -10,7 +10,7 @@ import { Typography } from '@/src/shared/theme/tokens'
 import { BottomSheet } from '@/src/shared/ui/bottom-sheet'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { showDialog } from '@/src/shared/ui/dialog'
-import { DashedSlot, GrowingInput, SheetButton } from '@/src/shared/ui/form-fields'
+import { GrowingInput, SheetButton } from '@/src/shared/ui/form-fields'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
 import { SectionAddButton } from '@/src/shared/ui/section-add-button'
 
@@ -25,11 +25,18 @@ function formatWrittenAt(iso: string): string {
   return `${written.getFullYear()}.${written.getMonth() + 1}.${written.getDate()}`
 }
 
-/** 이 사건에 남긴 한마디들 */
-export function CommentsSection({ eventId }: { eventId: string }) {
+/** 이 사건에 남긴 한마디들 — 아직 없으면 쓰는 창만 연다 */
+export function CommentsSection({
+  eventId,
+  writing,
+  onWritingChange,
+}: {
+  eventId: string
+  writing: boolean
+  onWritingChange: (writing: boolean) => void
+}) {
   const { colors } = useTheme()
   const queryClient = useQueryClient()
-  const [writing, setWriting] = useState(false)
   const [text, setText] = useState('')
   const commentsQuery = useQuery({
     queryKey: qk.comments(eventId),
@@ -45,7 +52,7 @@ export function CommentsSection({ eventId }: { eventId: string }) {
       await refresh()
       haptics.success()
       setText('')
-      setWriting(false)
+      onWritingChange(false)
     },
     onError: (err) => {
       haptics.error()
@@ -76,21 +83,13 @@ export function CommentsSection({ eventId }: { eventId: string }) {
 
   return (
     <>
-      {comments.length === 0 ? (
-        <DashedSlot
-          card
-          icon="chatbubble-outline"
-          label="한마디 남기기"
-          hint="떠오른 생각이나 나중에 확인할 것을 적어 두세요"
-          onPress={() => setWriting(true)}
-        />
-      ) : (
+      {comments.length === 0 ? null : (
         <DetailSection
           icon="chatbubble-outline"
           title="한마디"
           count={comments.length}
           rightAction={
-            <SectionAddButton label="한마디 추가" onPress={() => setWriting(true)} />
+            <SectionAddButton label="한마디 추가" onPress={() => onWritingChange(true)} />
           }
         >
           <View style={styles.list}>
@@ -140,7 +139,7 @@ export function CommentsSection({ eventId }: { eventId: string }) {
           visible
           closable={!createMutation.isPending}
           title="한마디 남기기"
-          onClose={() => setWriting(false)}
+          onClose={() => onWritingChange(false)}
           footer={
             <SheetButton
               label="남기기"

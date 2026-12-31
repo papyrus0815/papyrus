@@ -6,7 +6,7 @@ import type {
   SideWeapon,
   TerritoryTransfer,
 } from '@/src/shared/api/event-extras.types'
-import type { EventItem } from '@/src/shared/api/types'
+import type { EventItem, EventSideUnitView } from '@/src/shared/api/types'
 import { formatEraSpan, formatStructuredDate } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
@@ -26,7 +26,7 @@ import {
 } from './outcome.lib'
 import { collectCountries, type SideMembers } from './participants.lib'
 import { CountryRow } from './participant-rows'
-import { describeNumberSources, NumberRow, SideNumbers } from './side-numbers'
+import { describeNumberSources, OtherNumbers, SideNumbers } from './side-numbers'
 import { TerritorySheet } from './territory-sheet'
 import { WeaponPicker, WeaponSheet, type WeaponTarget } from './weapon-sheet'
 import { WeaponsSection } from './weapons-section'
@@ -38,15 +38,14 @@ export function OutcomeTab({
   observations,
   territories,
   weapons,
-  unitNames,
+  sideUnits,
 }: {
   event: EventItem
   sideMembers: readonly SideMembers[]
   observations: readonly EventObservation[]
   territories: readonly TerritoryTransfer[]
   weapons: Record<string, SideWeapon[]>
-  /** 부대 줄 번호 → 부대 이름 */
-  unitNames: ReadonlyMap<string, string>
+  sideUnits: readonly EventSideUnitView[]
 }) {
   const { colors } = useTheme()
   const [numberSheet, setNumberSheet] = useState<{
@@ -66,7 +65,7 @@ export function OutcomeTab({
   const labelOf = (observation: EventObservation) =>
     subjects.find((subject) => subject.subjectId === observation.subjectId)
       ?.label ??
-    unitNames.get(observation.subjectId) ??
+    sideUnits.find((unit) => unit.id === observation.subjectId)?.unit.name ??
     '참여 부대'
   const sourceLine = describeNumberSources(observations)
 
@@ -153,14 +152,11 @@ export function OutcomeTab({
           ) : null}
           {otherNumbers.length > 0 ? (
             <View style={sideRows.length > 0 ? [styles.divided, divider] : null}>
-              {otherNumbers.map((observation) => (
-                <NumberRow
-                  key={observation.id}
-                  label={labelOf(observation)}
-                  observation={observation}
-                  onPress={() => setNumberSheet({ editing: observation })}
-                />
-              ))}
+              <OtherNumbers
+                observations={otherNumbers}
+                labelOf={labelOf}
+                onPressObservation={(editing) => setNumberSheet({ editing })}
+              />
             </View>
           ) : null}
           {event.warCost ? (
@@ -352,6 +348,7 @@ export function OutcomeTab({
           eventId={event.id}
           countries={countries}
           sideMembers={sideMembers}
+          sideUnits={sideUnits}
           target={weaponTarget}
           onClose={() => setWeaponTarget(null)}
         />

@@ -9,7 +9,7 @@ import type {
 } from '@/src/shared/api/event-extras.types'
 import { eventsApi, qk, weaponsApi } from '@/src/shared/api/endpoints'
 import { formatErrorMessage } from '@/src/shared/api/http'
-import type { EventItem } from '@/src/shared/api/types'
+import type { EventItem, EventSideUnitView } from '@/src/shared/api/types'
 import { parseEventIsoDate, toSignedYear } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { BottomSheet } from '@/src/shared/ui/bottom-sheet'
@@ -89,12 +89,14 @@ export function WeaponSheet({
   eventId,
   countries,
   sideMembers,
+  sideUnits,
   target,
   onClose,
 }: {
   eventId: string
   countries: readonly CountryEntry[]
   sideMembers: readonly SideMembers[]
+  sideUnits: readonly EventSideUnitView[]
   target: WeaponTarget
   onClose: () => void
 }) {
@@ -110,6 +112,7 @@ export function WeaponSheet({
   )
   const [newKind, setNewKind] = useState<WeaponKind | null>(null)
   const [makerId, setMakerId] = useState<string | null>(null)
+  const [unitId, setUnitId] = useState(saved?.deployedUnitId ?? null)
   const [quantity, setQuantity] = useState(saved?.quantity?.toString() ?? '')
   const [lost, setLost] = useState(saved?.lost?.toString() ?? '')
   const [role, setRole] = useState(saved?.role ?? '')
@@ -129,12 +132,20 @@ export function WeaponSheet({
         : target.name
   const makers = countries.filter((country) => Boolean(country.id))
 
+  const units = sideUnits.filter((unit) => unit.sideId === sideId)
+
+  const assertNew = (rows: SideWeaponInput[], input: SideWeaponInput) => {
+    if (rows.some((row) => weaponKey(row) === weaponKey(input)))
+      throw new Error(`‘${name}’은(는) 같은 자리에 이미 적혀 있어요. 그 줄을 눌러 고쳐 주세요.`)
+  }
+
   const mutation = useMutation({
     mutationFn: async (removing: boolean) => {
       // 목록째 보내므로 그사이 바뀐 것을 지우지 않게 새로 읽는다
       const latest = (await eventsApi.getSideWeapons(eventId))[sideId] ?? []
       const rows = latest.map(toWeaponInput)
       const values = {
+        deployedUnitId: unitId,
         quantity: toCount(quantity),
         lost: toCount(lost),
         role: role.trim() || null,
@@ -142,10 +153,14 @@ export function WeaponSheet({
       }
       if (saved) {
         const savedKey = weaponKey(saved)
-        const next = removing
-          ? rows.filter((row) => weaponKey(row) !== savedKey)
-          : rows.map((row) => (weaponKey(row) === savedKey ? { ...row, ...values } : row))
-        return eventsApi.syncSideWeapons(eventId, sideId, next)
+        const others = rows.filter((row) => weaponKey(row) !== savedKey)
+        if (removing) return eventsApi.syncSideWeapons(eventId, sideId, others)
+        assertNew(others, { ...toWeaponInput(saved), ...values })
+        return eventsApi.syncSideWeapons(
+          eventId,
+          sideId,
+          rows.map((row) => (weaponKey(row) === savedKey ? { ...row, ...values } : row)),
+        )
       }
       if (!kind) throw new Error('어떤 종류인지 골라 주세요.')
       let itemId = target.kind === 'catalog' ? target.item.id : ''
@@ -163,9 +178,8 @@ export function WeaponSheet({
         itemId = created.id
         await queryClient.invalidateQueries({ queryKey: qk.weapons })
       }
-      const input: SideWeaponInput = { kind, itemId, deployedUnitId: null, ...values }
-      if (rows.some((row) => weaponKey(row) === weaponKey(input)))
-        throw new Error(`‘${name}’은(는) 이 진영에 이미 적혀 있어요. 그 줄을 눌러 고쳐 주세요.`)
+      const input: SideWeaponInput = { kind, itemId, ...values }
+      assertNew(rows, input)
       return eventsApi.syncSideWeapons(eventId, sideId, [...rows, input])
     },
     onSuccess: async () => {
@@ -235,7 +249,6 @@ export function WeaponSheet({
               ? [
                   sideName,
                   getWeaponCategoryLabel(saved.kind, saved.categoryLabel),
-                  saved.deployedUnitName,
                 ]
                   .filter(Boolean)
                   .join(' · ')
@@ -278,11 +291,26 @@ export function WeaponSheet({
               label={members.side.name}
               color={members.color}
               selected={members.side.id === sideId}
-              onPress={() => setSideId(members.side.id)}
+              onPress={() => {
+                setSideId(members.side.id)
+                setUnitId(null)
+              }}
             />
           ))}
         </SheetGroup>
       )}
+      {units.length > 0 ? (
+        <SheetGroup label="어느 부대가 썼나요 (몰라도 돼요)">
+          {units.map((unit) => (
+            <ChoiceChip
+              key={unit.id}
+              label={unit.unit.name}
+              selected={unit.id === unitId}
+              onPress={() => setUnitId((prev) => (prev === unit.id ? null : unit.id))}
+            />
+          ))}
+        </SheetGroup>
+      ) : null}
       <View>
         <View style={styles.pair}>
           <View style={styles.flex}>

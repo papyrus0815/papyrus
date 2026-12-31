@@ -1224,11 +1224,7 @@ export default function EventDetailScreen() {
               observations={observations}
               territories={territories}
               weapons={weapons}
-              unitNames={
-                new Map(
-                  (sideUnitsQuery.data ?? []).map((unit) => [unit.id, unit.unit.name]),
-                )
-              }
+              sideUnits={sideUnitsQuery.data ?? []}
             />
           ) : null}
 
