@@ -14,6 +14,7 @@ import {
   nationsInArea,
 } from '../lib/country-pick-model'
 import type { Land, PlanePoint } from '../lib/world-land'
+import { AiFoundRow } from './ai-found'
 import { CountryPickMap } from './country-pick-map'
 import { NationRow } from './nation-row'
 
@@ -81,6 +82,7 @@ export function CountryPickStage({
         caption="땅은 오늘날 국경으로 어림한 것"
         emptyText={emptyText}
       />
+      <AiFoundRow kind="nations" />
       {nations.length > 0 && (
         <RowHead>
           <span>

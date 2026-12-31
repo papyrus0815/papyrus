@@ -228,7 +228,7 @@ const Emblem = styled.span<{ $tinted: boolean }>`
   }
 `
 
-const Stage = styled.div`
+export const Stage = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
   gap: 14px 12px;
@@ -239,7 +239,7 @@ const Stage = styled.div`
   }
 `
 
-const Plate = styled.button<{ $blank?: boolean }>`
+export const Plate = styled.button<{ $blank?: boolean }>`
   display: flex;
   flex-direction: column;
   align-items: stretch;

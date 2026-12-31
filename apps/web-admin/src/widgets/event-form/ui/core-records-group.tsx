@@ -8,7 +8,7 @@
  *
  * 받은 값은 초안(RegisterFacetDrafts)이고, 저장은 사건이 생긴 뒤 commitRegisterFacets가 각 정본 API로 한다.
  */
-import { Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from 'react'
+import { Fragment, lazy, type ReactNode, Suspense, useContext, useEffect, useMemo, useState } from 'react'
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -123,6 +123,7 @@ import {
   sideFromNation,
 } from '../lib/person-lineup-model'
 import { SIDE_SLOT_DOT } from '../lib/side-slot-dot'
+import { AiFoundContext, AiFoundRow } from './ai-found'
 import { IdentityMeta, IdentityText, PersonFace } from './participant-identity'
 import { OrganizationLineup, OrgEmblem } from './organization-lineup'
 import { PersonLineup, PersonPortrait } from './person-lineup'
@@ -304,7 +305,10 @@ export function CoreRecordsGroup({
       ),
     [drafts.sides.names.length],
   )
+  /** AI가 기구를 찾았으면 칸을 펴 둔다 — 점선 현판이 설 자리 */
+  const aiFoundOrganizations = Boolean(useContext(AiFoundContext)?.organizations.length)
   const showOrganizations =
+    aiFoundOrganizations ||
     fieldFacets.includes('organizations') ||
     expandedOptional.includes('organizations') ||
     drafts.organizations.length > 0
@@ -999,6 +1003,7 @@ export function CoreRecordsGroup({
             </SearchInsideButton>
           </QuickSearchAnchor>
         </OrgActionRow>
+        <AiFoundRow kind="organizations" />
         <LineupHead>
           <strong>
             {eventYear != null
@@ -4278,6 +4283,7 @@ function PersonListField({
             </SearchInsideButton>
           </QuickSearchAnchor>
         </OrgActionRow>
+        {coreRecordKey === 'persons' && <AiFoundRow kind="persons" />}
         <LineupHead>
           <strong>
             {personContext?.fromYear != null

@@ -115,6 +115,8 @@ export interface UnmatchedPersonCandidatesProps {
    * - 초안 카드를 '이름·생몰년·성별·국적 + 바로 생성' 1~2줄 요약으로 시작하며 부가 초안은 접어 둔다.
    */
   inlineMode?: boolean
+  /** 후보 하나만 담은 등록 창 — 칩 없이 바로 펼친다 */
+  solo?: boolean
   eventYear?: number | null
 }
 
@@ -214,6 +216,7 @@ export function UnmatchedPersonCandidates({
   embedded = false,
   groundingFor,
   inlineMode = false,
+  solo = false,
   eventYear = null,
 }: UnmatchedPersonCandidatesProps) {
   const [openName, setOpenName] = useState<string | null>(null)
@@ -229,7 +232,7 @@ export function UnmatchedPersonCandidates({
    */
   useEffect(() => {
     const region = regionRef.current
-    if (!region || !openName) return
+    if (!region || !openName || solo) return
     const handleEscape = (keyEvent: KeyboardEvent) => {
       if (keyEvent.key !== 'Escape') return
       const target = keyEvent.target as HTMLElement | null
@@ -241,7 +244,7 @@ export function UnmatchedPersonCandidates({
     }
     region.addEventListener('keydown', handleEscape, true)
     return () => region.removeEventListener('keydown', handleEscape, true)
-  }, [openName])
+  }, [openName, solo])
   const [drafts, setDrafts] = useState<Record<string, DraftState>>({})
   const [genderByName, setGenderByName] = useState<
     Record<string, PersonAiDraftGender>
@@ -307,6 +310,13 @@ export function UnmatchedPersonCandidates({
     }
     if (!drafts[candidate.name]) loadDraft(candidate)
   }
+
+  const soloOpenedRef = useRef(false)
+  useEffect(() => {
+    if (!solo || soloOpenedRef.current || !candidates[0]) return
+    soloOpenedRef.current = true
+    toggle(candidates[0])
+  })
 
   const chooseCreateNew = (candidate: EventFormAssistUnmatchedPerson) => {
     setCreateNewNames((prev) => new Set(prev).add(candidate.name))
@@ -564,6 +574,7 @@ export function UnmatchedPersonCandidates({
           </DismissBtn>
         </Head>
       )}
+      {!solo && (
       <Chips>
         {candidates.map((candidate) => {
           const isOpen = openName === candidate.name
@@ -609,6 +620,7 @@ export function UnmatchedPersonCandidates({
           )
         })}
       </Chips>
+      )}
 
       {candidates
         .filter((candidate) => candidate.name === openName)

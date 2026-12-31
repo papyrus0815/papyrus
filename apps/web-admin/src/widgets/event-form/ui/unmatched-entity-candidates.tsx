@@ -11,7 +11,7 @@
  * - 미등록 연관 사건은 저장 직후 '다음 사건으로 이어 작성'하도록 예약할 수 있다.
  * 미등록 인물 후보와 같은 평평한 띠 — 카드 안 카드를 만들지 않는다.
  */
-import { Suspense, lazy, useContext, useState } from 'react'
+import { Suspense, lazy, useContext, useEffect, useRef, useState } from 'react'
 
 import { QueryClientContext } from '@tanstack/react-query'
 import { FiCheck, FiPlus, FiRefreshCw, FiSearch, FiX } from 'react-icons/fi'
@@ -145,6 +145,8 @@ export interface UnmatchedEntityCandidatesProps {
   embedded?: boolean
   /** 모달 팝업 대신 해당 줄 아래에 인라인 검색창을 펼친다 (AI 스튜디오 사이드바용) */
   inlineMode?: boolean
+  /** 후보 하나만 담은 등록 창 — 이름 줄은 창 제목이 대신한다 */
+  solo?: boolean
 }
 
 type CountryDraftState =
@@ -317,6 +319,7 @@ export function UnmatchedEntityCandidates({
   onDismiss,
   embedded = false,
   inlineMode = false,
+  solo = false,
 }: UnmatchedEntityCandidatesProps) {
   const queryClient = useContext(QueryClientContext)
   const canCreateHistorical = useCanCreateHistoricalCountry()
@@ -363,14 +366,6 @@ export function UnmatchedEntityCandidates({
     org: EventFormAssistUnmatchedOrganization
     modal: 'ORGANIZATION' | 'POLITICAL_PARTY' | 'COMPANY'
   } | null>(null)
-
-  if (
-    participants.length === 0 &&
-    organizations.length === 0 &&
-    relatedEvents.length === 0
-  ) {
-    return null
-  }
 
   const loadCountryDraft = (participant: EventFormAssistParticipant) => {
     setCountryDrafts((prev) => ({
@@ -869,6 +864,30 @@ export function UnmatchedEntityCandidates({
     }
   }
 
+  /* 후보 하나만 담은 창 — 비슷한 기존 자료가 없으면 AI 초안부터 바로 받는다 */
+  const soloOpenedRef = useRef(false)
+  useEffect(() => {
+    if (!solo || soloOpenedRef.current) return
+    soloOpenedRef.current = true
+    const [participant] = participants
+    const [organization] = organizations
+    if (participant && canCreateHistorical && !participant.possibleMatches?.length) {
+      toggleCountryAiDraft(participant)
+    } else if (organization && organization.possibleMatches.length === 0) {
+      if (organization.kindHint === 'COMPANY') toggleCompanyAiDraft(organization)
+      else if (organization.kindHint === 'POLITICAL_PARTY') togglePartyAiDraft(organization)
+      else toggleOrganizationAiDraft(organization)
+    }
+  })
+
+  if (
+    participants.length === 0 &&
+    organizations.length === 0 &&
+    relatedEvents.length === 0
+  ) {
+    return null
+  }
+
   return (
     <Region
       role="region"
@@ -900,6 +919,7 @@ export function UnmatchedEntityCandidates({
 
           return (
             <Row key={`country:${participant.name}`}>
+              {!solo && (
               <RowHead>
                 <Category>참여국</Category>
                 <strong>{participant.name}</strong>
@@ -912,6 +932,7 @@ export function UnmatchedEntityCandidates({
                   빼기
                 </SkipBtn>
               </RowHead>
+              )}
               {matches.length > 0 && (
                 <Matches>
                   <MatchLead>이미 등록된 나라일 수 있음</MatchLead>
@@ -1125,6 +1146,7 @@ export function UnmatchedEntityCandidates({
 
           return (
             <Row key={`org:${organization.name}`}>
+              {!solo && (
               <RowHead>
                 <Category>
                   {primaryModal === 'COMPANY'
@@ -1142,6 +1164,7 @@ export function UnmatchedEntityCandidates({
                   빼기
                 </SkipBtn>
               </RowHead>
+              )}
               {organization.possibleMatches.length > 0 ? (
                 <Matches>
                   <MatchLead>이미 등록된 조직일 수 있음</MatchLead>

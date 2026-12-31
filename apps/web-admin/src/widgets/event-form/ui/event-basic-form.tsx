@@ -168,6 +168,13 @@ import {
   untouchedAiFields,
 } from '@/widgets/event-form/lib/ai-filled'
 import { AiFilledContext } from '@/widgets/event-form/ui/ai-filled-mark'
+import {
+  AiFoundContext,
+  type AiFoundKind,
+  aiFoundRowId,
+  type AiFoundValue,
+} from '@/widgets/event-form/ui/ai-found'
+import { AiFoundModal } from '@/widgets/event-form/ui/ai-found-modal'
 import { AiFoundBlock } from '@/widgets/event-form/ui/ai-found-block'
 import { activeInk } from '@/pages/events/create/event-create.styles'
 import { useHistoricalCountryFormModal } from '@/widgets/historical-country/historical-country-form/model/use-historical-country-form-modal.hook'
@@ -4073,6 +4080,46 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       </AiFoundBlock>
     ) : null
 
+  /* AI가 찾은 새 자료 — 등록 페이지에서는 고르는 자리에 점선 카드로 세운다 */
+  const aiFoundEnabled = aiSidebarMode && !isEditMode
+  const [aiFoundStage, setAiFoundStage] = useState<ReadonlySet<AiFoundKind>>(new Set())
+  const [openAiFound, setOpenAiFound] = useState<{ kind: AiFoundKind; name: string } | null>(null)
+  const handleAiFoundStage = useCallback((kind: AiFoundKind, present: boolean) => {
+    setAiFoundStage((previous) => {
+      if (previous.has(kind) === present) return previous
+      const next = new Set(previous)
+      if (present) next.add(kind)
+      else next.delete(kind)
+      return next
+    })
+  }, [])
+  /** 이름을 주면 그 하나만, 안 주면 그 종류를 모두 뺀다 */
+  const dropAiFound = (kind: AiFoundKind, name?: string) => {
+    const keep = (item: { name: string }) => name !== undefined && item.name !== name
+    if (kind === 'nations') setAiUnmatchedParticipants((prev) => prev.filter(keep))
+    else if (kind === 'persons') setAiUnmatchedPersons((prev) => prev.filter(keep))
+    else setAiUnmatchedOrganizations((prev) => prev.filter(keep))
+  }
+  const showAiFound = (kind: AiFoundKind) => {
+    const row = document.getElementById(aiFoundRowId(kind))
+    row?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    row?.focus({ preventScroll: true })
+  }
+  const aiFoundGroundingFor = aiGrounding.result
+    ? (name: string) => personGroundingOf(aiGrounding, name) ?? []
+    : undefined
+  const aiFoundValue: AiFoundValue | null = aiFoundEnabled
+    ? {
+        nations: aiUnmatchedParticipants,
+        persons: aiUnmatchedPersons,
+        organizations: aiUnmatchedOrganizations,
+        isDoubtful: (name) => aiFoundGroundingFor?.(name).length === 0,
+        onOpen: (kind, name) => setOpenAiFound({ kind, name }),
+        onClear: (kind) => dropAiFound(kind),
+        onStageChange: handleAiFoundStage,
+      }
+    : null
+
   const coreRecordsGroupElement = !isEditMode ? (
     <CoreRecordsGroup
       type={eventType}
@@ -5134,13 +5181,53 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           return mainStageNode
         }
 
+        const foundStageNode = (
+          <AiFoundContext.Provider value={aiFoundValue}>
+            {mainStageNode}
+            {openAiFound && aiFoundValue && (
+              <AiFoundModal
+                key={`${openAiFound.kind}:${openAiFound.name}`}
+                target={openAiFound}
+                found={aiFoundValue}
+                onClose={() => setOpenAiFound(null)}
+                onSkip={(kind, name) => {
+                  dropAiFound(kind, name)
+                  setOpenAiFound(null)
+                }}
+                personProps={{
+                  eventTitle: title,
+                  eventYear:
+                    countryHintYearRange?.startYear ?? countryHintYearRange?.endYear ?? null,
+                  fallbackCountryFor: unmatchedPersonCountryFor,
+                  countryNameOf,
+                  modernCountries: availableCountries,
+                  historicalCountries: availableHistoricalCountries,
+                  onLinked: handleUnmatchedPersonLinked,
+                  groundingFor: aiFoundGroundingFor,
+                }}
+                entityProps={{
+                  eventTitle: title,
+                  eventYear:
+                    countryHintYearRange?.startYear ?? countryHintYearRange?.endYear ?? null,
+                  defaultCountryId: primaryParticipantModernId,
+                  defaultHistoricalCountryId: primaryParticipantHistId,
+                  modernCountries: availableCountries,
+                  historicalCountries: availableHistoricalCountries,
+                  onLinkParticipant: handleLinkUnmatchedParticipant,
+                  onLinkOrganization: handleLinkUnmatchedOrganization,
+                }}
+              />
+            )}
+          </AiFoundContext.Provider>
+        )
+
         if (!aiPanelOpen) {
           return (
             <StudioSingleCenteredColumn
               $intro={Boolean(!isEditMode && isDomainIntroOpen)}
             >
               {sideStepControlsNode}
-              {mainStageNode}
+              {foundStageNode}
             </StudioSingleCenteredColumn>
           )
         }
@@ -5149,7 +5236,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           <StudioTwoColumnGrid>
             <StudioFormColumn>
               {sideStepControlsNode}
-              {mainStageNode}
+              {foundStageNode}
             </StudioFormColumn>
             <StudioSidebarColumn>
               <EventAiStudioSidebar
@@ -5175,6 +5262,8 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                 }}
                 onUndoAi={aiUndoSnapshot ? handleUndoAiAssist : undefined}
                 onClose={() => setAiPanelOpen(false)}
+                foundOnStage={aiFoundStage}
+                onShowFound={showAiFound}
                 initialPromptSeed={initialAiPromptSeed}
                 grounding={aiGrounding}
                 hasGroundingInput={Boolean(aiGroundingInput)}

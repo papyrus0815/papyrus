@@ -34,6 +34,7 @@ import {
   listBatchReadyAiCandidates,
   runBatchCreateAiCandidates,
 } from '../lib/batch-create-ai-candidates'
+import { AI_FOUND_LABEL, type AiFoundKind } from './ai-found'
 import { type AiBatchReady, AiBatchRegisterModal } from './ai-batch-register-modal'
 import { EventAiComposer } from './event-ai-composer'
 import {
@@ -138,7 +139,12 @@ export interface EventAiStudioSidebarProps {
   onSkipRelatedEvent: (related: EventFormAssistUnmatchedRelatedEvent) => void
   onClearRelatedEvents: () => void
   onClose?: () => void
+  /** 왼쪽 고르는 자리에 점선 카드로 이미 서 있는 종류 — 여기서는 목록을 되풀이하지 않는다 */
+  foundOnStage?: ReadonlySet<AiFoundKind>
+  onShowFound?: (kind: AiFoundKind) => void
 }
+
+const NOTHING_ON_STAGE: ReadonlySet<AiFoundKind> = new Set()
 
 export function EventAiStudioSidebar({
   eventTitle,
@@ -192,6 +198,8 @@ export function EventAiStudioSidebar({
   onSkipRelatedEvent,
   onClearRelatedEvents,
   onClose,
+  foundOnStage = NOTHING_ON_STAGE,
+  onShowFound,
 }: EventAiStudioSidebarProps) {
   const queryClient = useQueryClient()
   const [batchCreating, setBatchCreating] = useState(false)
@@ -212,16 +220,28 @@ export function EventAiStudioSidebar({
 
   const isStepFiltered = activeStudioStep >= 2 && activeStudioStep <= 5
 
+  const stagedRows = (
+    [
+      ['nations', unmatchedParticipants.length],
+      ['persons', unmatchedPersons.length],
+      ['organizations', unmatchedOrganizations.length],
+    ] as const
+  ).filter(([kind, count]) => count > 0 && foundOnStage.has(kind))
+
   const showParticipantsSection =
     unmatchedParticipants.length > 0 &&
+    !foundOnStage.has('nations') &&
     (!isStepFiltered || activeStudioStep === 3)
   const showPersonsSection =
-    unmatchedPersons.length > 0 && (!isStepFiltered || activeStudioStep === 4)
+    unmatchedPersons.length > 0 &&
+    !foundOnStage.has('persons') &&
+    (!isStepFiltered || activeStudioStep === 4)
   const showMilitaryUnitsSection =
     unmatchedMilitaryUnits.length > 0 &&
     (!isStepFiltered || activeStudioStep === 4)
   const showOrganizationsSection =
     unmatchedOrganizations.length > 0 &&
+    !foundOnStage.has('organizations') &&
     (!isStepFiltered || activeStudioStep === 4)
   const showRelatedEventsSection =
     unmatchedRelatedEvents.length > 0 &&
@@ -380,6 +400,18 @@ export function EventAiStudioSidebar({
             <QueueTitle>남은 확인 {totalPendingCount}</QueueTitle>
             <QueueHint>AI가 찾았지만 아직 등록되지 않은 자료입니다</QueueHint>
           </QueueHeader>
+        )}
+
+        {stagedRows.length > 0 && onShowFound && (
+          <OtherSteps aria-label="이 단계에서 찾은 자료">
+            {stagedRows.map(([kind, count]) => (
+              <button key={kind} type="button" onClick={() => onShowFound(kind)}>
+                <span>새 {AI_FOUND_LABEL[kind]}</span>
+                <b>{count}</b>
+                <FiChevronRight size={14} aria-hidden="true" />
+              </button>
+            ))}
+          </OtherSteps>
         )}
 
         {(showParticipantsSection ||

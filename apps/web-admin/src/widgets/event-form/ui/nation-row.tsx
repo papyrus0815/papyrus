@@ -7,7 +7,7 @@
 import { useState } from 'react'
 
 import { FiCheck } from 'react-icons/fi'
-import styled from 'styled-components'
+import styled, { css } from 'styled-components'
 
 import type { CountryPin } from '../lib/country-pick-model'
 import { NATION_REASON_LABEL } from '../lib/nation-order'
@@ -106,7 +106,7 @@ export function NationRow({
   )
 }
 
-const Row = styled.div`
+export const Row = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));
   gap: 8px;
@@ -116,7 +116,7 @@ const Row = styled.div`
   }
 `
 
-const Mark = styled.span`
+export const Mark = styled.span`
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -130,7 +130,8 @@ const Mark = styled.span`
   background: ${({ theme }) => (theme.mode === 'dark' ? '#26262a' : '#eef0f4')};
 `
 
-const NationButton = styled.button`
+/** $blank — 아직 등록되지 않은 나라(AI가 찾음)는 점선 */
+export const NationButton = styled.button<{ $blank?: boolean }>`
   display: flex;
   align-items: center;
   gap: 9px;
@@ -144,6 +145,12 @@ const NationButton = styled.button`
   text-align: left;
   cursor: pointer;
   transition: border-color 0.14s ease, background-color 0.14s ease;
+  ${({ $blank, theme }) =>
+    $blank &&
+    css`
+      border: 1px dashed ${theme.colors.border.default};
+      background: transparent;
+    `}
 
   .text {
     flex: 1;

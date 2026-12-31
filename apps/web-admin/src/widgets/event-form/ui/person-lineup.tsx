@@ -183,7 +183,7 @@ export function PersonLineup({
   )
 }
 
-const Stage = styled.div`
+export const Stage = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   gap: 14px 12px;
@@ -194,7 +194,7 @@ const Stage = styled.div`
   }
 `
 
-const Portrait = styled.span<{ $blank?: boolean }>`
+export const Portrait = styled.span<{ $blank?: boolean }>`
   position: absolute;
   inset: 0;
   display: flex;
@@ -222,7 +222,7 @@ const Portrait = styled.span<{ $blank?: boolean }>`
   }
 `
 
-const Figure = styled.button<{ $blank?: boolean }>`
+export const Figure = styled.button<{ $blank?: boolean }>`
   display: flex;
   flex-direction: column;
   align-items: stretch;
