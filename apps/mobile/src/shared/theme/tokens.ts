@@ -388,46 +388,47 @@ export function getDomainBarColor(
   return scheme === 'dark' ? def.dark : def.color
 }
 
+/** 세부 이름 — 웹(event-type-registry)과 같은 말을 쓴다 */
 export const EVENT_TYPE_LABELS: Record<string, string> = {
   WAR: '전쟁',
   BATTLE: '전투·작전',
-  UPRISING: '봉기·반란',
-  ATTACK: '습격·테러',
-  PROTEST_VIOLENCE: '시위·유혈사태',
-  POLITICAL_VIOLENCE: '암살·정변',
-  MOBILIZATION: '동원·파병',
-  MILITARY_FORMATION: '군제·부대 창설',
-  TREATY: '조약·협정',
-  SUMMIT: '정상회담·회의',
-  WAR_DECLARATION: '선전포고·단교',
-  DECLARATION: '선언·성명',
-  VISIT: '순방·사절',
-  CRISIS: '외교 위기',
-  EXPANSION: '팽창·정복',
-  STATEHOOD: '건국·멸망·체제전환',
-  TERRITORY: '영토 변동',
-  POWER_CHANGE: '즉위·취임·퇴위',
-  POWER_STRUGGLE: '권력 투쟁·숙청',
-  ELECTION: '선거·국민투표',
+  UPRISING: '봉기·혁명·정변',
+  ATTACK: '암살·학살',
+  PROTEST_VIOLENCE: '시위·집회·소요',
+  POLITICAL_VIOLENCE: '폭력·테러',
+  MOBILIZATION: '동원·배치·지령',
+  MILITARY_FORMATION: '군 창설·편제·준군사조직',
+  TREATY: '조약·협정·가입',
+  SUMMIT: '회담·회의·교섭',
+  WAR_DECLARATION: '선전포고',
+  DECLARATION: '선언·통첩·연설',
+  VISIT: '방문·사절',
+  CRISIS: '위기',
+  EXPANSION: '진출·식민',
+  STATEHOOD: '건국·멸망·독립',
+  TERRITORY: '영토 변경',
+  POWER_CHANGE: '즉위·취임·실각',
+  POWER_STRUGGLE: '내분·권력투쟁',
+  ELECTION: '선거',
   LAW_POLICY: '법령·정책·개혁',
-  INSTITUTION: '기관·제도 신설',
-  INCIDENT: '사건·스캔들',
-  MOVEMENT: '사회·민주화 운동',
-  PARTY_RALLY: '정당·전당대회',
-  JUSTICE: '재판·판결',
-  ARREST_DETENTION: '체포·구금·망명',
-  CRIME: '범죄·참사',
-  COMPANY: '기업·창업·인수',
-  MARKET: '금융·시장 충격',
-  PRODUCT: '제품·서비스 출시',
-  CONSTRUCTION: '건축·토목 준공',
-  DISASTER: '자연·사회 재난',
-  DISCOVERY: '발견·탐험·발명',
-  CREATION: '저술·예술 창작',
+  INSTITUTION: '기관·조직 설립',
+  INCIDENT: '탄압·음모·스캔들',
+  MOVEMENT: '운동·캠페인',
+  PARTY_RALLY: '정당·집회·선전',
+  JUSTICE: '사법·재판',
+  ARREST_DETENTION: '치안·체포·구금',
+  CRIME: '범죄',
+  COMPANY: '기업 활동',
+  MARKET: '시장·지표',
+  PRODUCT: '제품·기술 발표',
+  CONSTRUCTION: '건설·개통',
+  DISASTER: '재해·사고',
+  DISCOVERY: '발견·학술',
+  CREATION: '창제·저작·작품',
   PRESS_PUBLICATION: '언론·출판',
-  CONVERSION: '종교 개종·공의회',
-  MIGRATION: '이주·디아스포라',
-  PERSONAL: '개인사',
+  CONVERSION: '개종·세례',
+  MIGRATION: '이주·천도',
+  PERSONAL: '인물 행적',
 }
 
 export const DOMAIN_RECOMMENDED_TYPES: Record<EventDomainKey, string[]> = {
@@ -440,6 +441,16 @@ export const DOMAIN_RECOMMENDED_TYPES: Record<EventDomainKey, string[]> = {
   RELIGION: ['CONVERSION', 'INSTITUTION', 'MOVEMENT', 'UPRISING'],
   SCIENCE: ['DISCOVERY', 'PRODUCT', 'CONSTRUCTION', 'INSTITUTION'],
   OTHER: ['INCIDENT', 'PERSONAL', 'DISASTER', 'CREATION'],
+}
+
+const FIGHTING_TYPES = new Set(['WAR', 'BATTLE', 'MOBILIZATION'])
+
+/** 정치 묶음 안의 전투처럼 싸움이 분명한 사건은 군사로 본다 */
+export function getEventMarkDomain<Domain extends string | null | undefined>(
+  domain: Domain,
+  type?: string | null,
+): Domain | 'MILITARY' {
+  return type && FIGHTING_TYPES.has(type) ? 'MILITARY' : domain
 }
 
 export function getEventTypeLabel(type?: string | null): string | null {

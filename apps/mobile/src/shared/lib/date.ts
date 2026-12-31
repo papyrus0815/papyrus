@@ -70,6 +70,27 @@ export function parseEventIsoDate(iso?: string | null): StructuredHistoricalDate
 }
 
 /**
+ * 일어난 순서로 늘어놓은 새 배열 — 날짜를 모르는 것은 맨 뒤.
+ * 서버는 서기 1000년 이전 사건을 순서 없이 내려주므로 받은 순서를 믿지 않는다.
+ */
+export function sortByStart<Item extends { startDate?: string | null }>(
+  items: readonly Item[],
+): Item[] {
+  const keyOf = (item: Item) => {
+    const parsed = parseEventIsoDate(item.startDate)
+    if (!parsed) return Number.POSITIVE_INFINITY
+    const signedYear = parsed.era === 'BC' ? -parsed.year : parsed.year
+    return signedYear * 10000 + (parsed.month ?? 0) * 100 + (parsed.day ?? 0)
+  }
+  return items
+    .map((item) => ({ item, key: keyOf(item) }))
+    .sort((left, right) =>
+      left.key === right.key ? 0 : left.key < right.key ? -1 : 1,
+    )
+    .map(({ item }) => item)
+}
+
+/**
  * 사건 날짜 포맷 (precision 반영)
  */
 export function formatEventDate(

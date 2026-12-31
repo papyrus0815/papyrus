@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +16,7 @@ import { formatErrorMessage } from '@/src/shared/api/http'
 import type { RagCitationItem, RagQueryResponse } from '@/src/shared/api/types'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
+import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { ScreenHeader, SectionCard } from '@/src/shared/ui/primitives'
 import { RichContent } from '@/src/shared/ui/rich-content'
@@ -148,10 +147,7 @@ export default function AiCopilotScreen() {
         }
       />
 
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardRoom>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
@@ -467,7 +463,7 @@ export default function AiCopilotScreen() {
             </View>
           ))}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardRoom>
     </SafeAreaView>
   )
 }

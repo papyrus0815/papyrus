@@ -36,10 +36,12 @@ import {
   formatEventDuration,
   formatEventPeriod,
   formatStructuredDate,
+  sortByStart,
 } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { keepWords, stripHtmlToPlain } from '@/src/shared/lib/text'
+import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
   EntityPickerModal,
@@ -537,7 +539,7 @@ export default function EventDetailScreen() {
     (left, right) => (left.order ?? 0) - (right.order ?? 0),
   )
   const countrySwitches = event.countrySwitches ?? []
-  const childEvents = event.childEvents ?? []
+  const childEvents = sortByStart(event.childEvents ?? [])
   const extraChildren = event.extraChildren ?? []
   const relations = relationsQuery.data ?? []
 
@@ -1479,6 +1481,8 @@ export default function EventDetailScreen() {
                   count={childEvents.length}
                   rightAction={
                     <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="하위 사건 추가"
                       onPress={() => nav.toEventCreate(undefined, event.id)}
                       style={[
                         styles.inlineAddBtn,
@@ -1490,7 +1494,7 @@ export default function EventDetailScreen() {
                     >
                       <Ionicons name="add" size={13} color={colors.brand.primary} />
                       <Text style={[Typography.micro, { color: colors.brand.primary }]}>
-                        하위 추가
+                        추가
                       </Text>
                     </Pressable>
                   }
@@ -2147,48 +2151,229 @@ export default function EventDetailScreen() {
         animationType="fade"
         onRequestClose={() => setRelConfigTarget(null)}
       >
-        <Pressable
-          style={[styles.modalBackdrop, { backgroundColor: colors.bg.overlay }]}
-          onPress={() => setRelConfigTarget(null)}
-        >
+        <KeyboardRoom>
           <Pressable
-            onPress={(evt) => evt.stopPropagation()}
-            style={[
-              styles.aiSheet,
-              {
-                backgroundColor: colors.bg.elevated,
-                borderColor: colors.border.default,
-              },
-            ]}
+            style={[styles.modalBackdrop, { backgroundColor: colors.bg.overlay }]}
+            onPress={() => setRelConfigTarget(null)}
           >
-            <View style={styles.sheetTop}>
-              <Text
+            <Pressable
+              onPress={(evt) => evt.stopPropagation()}
+              style={[
+                styles.aiSheet,
+                {
+                  backgroundColor: colors.bg.elevated,
+                  borderColor: colors.border.default,
+                },
+              ]}
+            >
+              <View style={styles.sheetTop}>
+                <Text
+                  style={[
+                    Typography.titleLg,
+                    { color: colors.text.primary, fontWeight: '800' },
+                  ]}
+                >
+                  사건 연결 설정
+                </Text>
+                <Pressable onPress={() => setRelConfigTarget(null)}>
+                  <Ionicons name="close" size={20} color={colors.text.secondary} />
+                </Pressable>
+              </View>
+
+              <Text style={[Typography.caption, { color: colors.brand.primary }]}>
+                상대 사건: {relConfigTarget?.title}
+              </Text>
+
+              <View style={styles.targetRow}>
+                {(Object.keys(RELATION_TYPE_META) as EventRelationType[]).map(
+                  (typeKey) => {
+                    const active = newRelType === typeKey
+                    return (
+                      <Pressable
+                        key={typeKey}
+                        onPress={() => {
+                          haptics.selection()
+                          setNewRelType(typeKey)
+                        }}
+                        style={[
+                          styles.targetChip,
+                          {
+                            backgroundColor: active
+                              ? colors.brand.primarySoft
+                              : colors.bg.subtle,
+                            borderColor: active
+                              ? colors.brand.primary
+                              : 'transparent',
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            Typography.caption,
+                            {
+                              color: active
+                                ? colors.brand.primary
+                                : colors.text.secondary,
+                              fontWeight: active ? '700' : '500',
+                            },
+                          ]}
+                        >
+                          {RELATION_TYPE_META[typeKey].label}
+                        </Text>
+                      </Pressable>
+                    )
+                  },
+                )}
+              </View>
+
+              {RELATION_TYPE_META[newRelType].directional ? (
+                <View style={styles.targetRow}>
+                  {(
+                    [
+                      {
+                        key: 'outgoing',
+                        label: `이 사건 → 상대 사건 (${RELATION_TYPE_META[newRelType].outgoingLabel})`,
+                      },
+                      {
+                        key: 'incoming',
+                        label: `상대 사건 → 이 사건 (${RELATION_TYPE_META[newRelType].incomingLabel})`,
+                      },
+                    ] as const
+                  ).map((dirOpt) => {
+                    const active = newRelDir === dirOpt.key
+                    return (
+                      <Pressable
+                        key={dirOpt.key}
+                        onPress={() => {
+                          haptics.selection()
+                          setNewRelDir(dirOpt.key)
+                        }}
+                        style={[
+                          styles.dirChip,
+                          {
+                            backgroundColor: active
+                              ? colors.brand.primarySoft
+                              : colors.bg.subtle,
+                            borderColor: active
+                              ? colors.brand.primary
+                              : 'transparent',
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            Typography.caption,
+                            {
+                              color: active
+                                ? colors.brand.primary
+                                : colors.text.secondary,
+                            },
+                          ]}
+                        >
+                          {dirOpt.label}
+                        </Text>
+                      </Pressable>
+                    )
+                  })}
+                </View>
+              ) : null}
+
+              <TextInput
+                value={newRelDesc}
+                onChangeText={setNewRelDesc}
+                placeholder="인과·연관 설명 한 줄 (선택)"
+                placeholderTextColor={colors.text.muted}
                 style={[
-                  Typography.titleLg,
-                  { color: colors.text.primary, fontWeight: '800' },
+                  styles.focusInput,
+                  {
+                    backgroundColor: colors.bg.subtle,
+                    borderColor: colors.border.default,
+                    color: colors.text.primary,
+                  },
+                ]}
+              />
+
+              <Pressable
+                disabled={createRelationMutation.isPending}
+                onPress={() => createRelationMutation.mutate()}
+                style={[
+                  styles.aiSubmitBtn,
+                  { backgroundColor: colors.brand.primary },
                 ]}
               >
-                사건 연결 설정
-              </Text>
-              <Pressable onPress={() => setRelConfigTarget(null)}>
-                <Ionicons name="close" size={20} color={colors.text.secondary} />
+                {createRelationMutation.isPending ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text
+                    style={[
+                      Typography.titleSm,
+                      { color: '#FFFFFF', fontWeight: '700' },
+                    ]}
+                  >
+                    연결 저장
+                  </Text>
+                )}
               </Pressable>
-            </View>
+            </Pressable>
+          </Pressable>
+        </KeyboardRoom>
+      </Modal>
 
-            <Text style={[Typography.caption, { color: colors.brand.primary }]}>
-              상대 사건: {relConfigTarget?.title}
-            </Text>
+      {/* AI 서술 보강 모달 */}
+      <Modal
+        visible={aiModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setAiModalOpen(false)}
+      >
+        <KeyboardRoom>
+          <Pressable
+            style={[styles.modalBackdrop, { backgroundColor: colors.bg.overlay }]}
+            onPress={() => setAiModalOpen(false)}
+          >
+            <Pressable
+              onPress={(evt) => evt.stopPropagation()}
+              style={[
+                styles.aiSheet,
+                {
+                  backgroundColor: colors.bg.elevated,
+                  borderColor: colors.border.default,
+                },
+              ]}
+            >
+              <View style={styles.sheetTop}>
+                <Text
+                  style={[
+                    Typography.titleLg,
+                    { color: colors.text.primary, fontWeight: '800' },
+                  ]}
+                >
+                  AI 역사 서술 보강
+                </Text>
+                <Pressable onPress={() => setAiModalOpen(false)}>
+                  <Ionicons name="close" size={20} color={colors.text.secondary} />
+                </Pressable>
+              </View>
 
-            <View style={styles.targetRow}>
-              {(Object.keys(RELATION_TYPE_META) as EventRelationType[]).map(
-                (typeKey) => {
-                  const active = newRelType === typeKey
+              <Text style={[Typography.caption, { color: colors.text.secondary }]}>
+                아카이브 맥락을 참조해 ‘{event.title}’의 서술 단락을 작성합니다.
+              </Text>
+
+              <View style={styles.targetRow}>
+                {(
+                  [
+                    { key: 'narrative', label: '전개 단락 추가' },
+                    { key: 'background', label: '배경 작성' },
+                    { key: 'aftermath', label: '여파·의의 작성' },
+                  ] as const
+                ).map((targetOpt) => {
+                  const active = aiTarget === targetOpt.key
                   return (
                     <Pressable
-                      key={typeKey}
+                      key={targetOpt.key}
                       onPress={() => {
                         haptics.selection()
-                        setNewRelType(typeKey)
+                        setAiTarget(targetOpt.key)
                       }}
                       style={[
                         styles.targetChip,
@@ -2213,235 +2398,58 @@ export default function EventDetailScreen() {
                           },
                         ]}
                       >
-                        {RELATION_TYPE_META[typeKey].label}
-                      </Text>
-                    </Pressable>
-                  )
-                },
-              )}
-            </View>
-
-            {RELATION_TYPE_META[newRelType].directional ? (
-              <View style={styles.targetRow}>
-                {(
-                  [
-                    {
-                      key: 'outgoing',
-                      label: `이 사건 → 상대 사건 (${RELATION_TYPE_META[newRelType].outgoingLabel})`,
-                    },
-                    {
-                      key: 'incoming',
-                      label: `상대 사건 → 이 사건 (${RELATION_TYPE_META[newRelType].incomingLabel})`,
-                    },
-                  ] as const
-                ).map((dirOpt) => {
-                  const active = newRelDir === dirOpt.key
-                  return (
-                    <Pressable
-                      key={dirOpt.key}
-                      onPress={() => {
-                        haptics.selection()
-                        setNewRelDir(dirOpt.key)
-                      }}
-                      style={[
-                        styles.dirChip,
-                        {
-                          backgroundColor: active
-                            ? colors.brand.primarySoft
-                            : colors.bg.subtle,
-                          borderColor: active
-                            ? colors.brand.primary
-                            : 'transparent',
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          Typography.caption,
-                          {
-                            color: active
-                              ? colors.brand.primary
-                              : colors.text.secondary,
-                          },
-                        ]}
-                      >
-                        {dirOpt.label}
+                        {targetOpt.label}
                       </Text>
                     </Pressable>
                   )
                 })}
               </View>
-            ) : null}
 
-            <TextInput
-              value={newRelDesc}
-              onChangeText={setNewRelDesc}
-              placeholder="인과·연관 설명 한 줄 (선택)"
-              placeholderTextColor={colors.text.muted}
-              style={[
-                styles.focusInput,
-                {
-                  backgroundColor: colors.bg.subtle,
-                  borderColor: colors.border.default,
-                  color: colors.text.primary,
-                },
-              ]}
-            />
-
-            <Pressable
-              disabled={createRelationMutation.isPending}
-              onPress={() => createRelationMutation.mutate()}
-              style={[
-                styles.aiSubmitBtn,
-                { backgroundColor: colors.brand.primary },
-              ]}
-            >
-              {createRelationMutation.isPending ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text
-                  style={[
-                    Typography.titleSm,
-                    { color: '#FFFFFF', fontWeight: '700' },
-                  ]}
-                >
-                  연결 저장
-                </Text>
-              )}
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      {/* AI 서술 보강 모달 */}
-      <Modal
-        visible={aiModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setAiModalOpen(false)}
-      >
-        <Pressable
-          style={[styles.modalBackdrop, { backgroundColor: colors.bg.overlay }]}
-          onPress={() => setAiModalOpen(false)}
-        >
-          <Pressable
-            onPress={(evt) => evt.stopPropagation()}
-            style={[
-              styles.aiSheet,
-              {
-                backgroundColor: colors.bg.elevated,
-                borderColor: colors.border.default,
-              },
-            ]}
-          >
-            <View style={styles.sheetTop}>
-              <Text
+              <TextInput
+                value={aiFocusPrompt}
+                onChangeText={setAiFocusPrompt}
+                placeholder="강조할 관점이나 초점 (선택)"
+                placeholderTextColor={colors.text.muted}
                 style={[
-                  Typography.titleLg,
-                  { color: colors.text.primary, fontWeight: '800' },
+                  styles.focusInput,
+                  {
+                    backgroundColor: colors.bg.subtle,
+                    borderColor: colors.border.default,
+                    color: colors.text.primary,
+                  },
+                ]}
+              />
+
+              <Pressable
+                disabled={aiNarrativeMutation.isPending}
+                onPress={() => aiNarrativeMutation.mutate()}
+                style={[
+                  styles.aiSubmitBtn,
+                  {
+                    backgroundColor: colors.brand.primary,
+                    opacity: aiNarrativeMutation.isPending ? 0.65 : 1,
+                  },
                 ]}
               >
-                AI 역사 서술 보강
-              </Text>
-              <Pressable onPress={() => setAiModalOpen(false)}>
-                <Ionicons name="close" size={20} color={colors.text.secondary} />
-              </Pressable>
-            </View>
-
-            <Text style={[Typography.caption, { color: colors.text.secondary }]}>
-              아카이브 맥락을 참조해 ‘{event.title}’의 서술 단락을 작성합니다.
-            </Text>
-
-            <View style={styles.targetRow}>
-              {(
-                [
-                  { key: 'narrative', label: '전개 단락 추가' },
-                  { key: 'background', label: '배경 작성' },
-                  { key: 'aftermath', label: '여파·의의 작성' },
-                ] as const
-              ).map((targetOpt) => {
-                const active = aiTarget === targetOpt.key
-                return (
-                  <Pressable
-                    key={targetOpt.key}
-                    onPress={() => {
-                      haptics.selection()
-                      setAiTarget(targetOpt.key)
-                    }}
-                    style={[
-                      styles.targetChip,
-                      {
-                        backgroundColor: active
-                          ? colors.brand.primarySoft
-                          : colors.bg.subtle,
-                        borderColor: active
-                          ? colors.brand.primary
-                          : 'transparent',
-                      },
-                    ]}
-                  >
+                {aiNarrativeMutation.isPending ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <>
+                    <Ionicons name="sparkles-outline" size={16} color="#FFFFFF" />
                     <Text
                       style={[
-                        Typography.caption,
-                        {
-                          color: active
-                            ? colors.brand.primary
-                            : colors.text.secondary,
-                          fontWeight: active ? '700' : '500',
-                        },
+                        Typography.titleSm,
+                        { color: '#FFFFFF', fontWeight: '700' },
                       ]}
                     >
-                      {targetOpt.label}
+                      AI 서술 생성 및 반영
                     </Text>
-                  </Pressable>
-                )
-              })}
-            </View>
-
-            <TextInput
-              value={aiFocusPrompt}
-              onChangeText={setAiFocusPrompt}
-              placeholder="강조할 관점이나 초점 (선택)"
-              placeholderTextColor={colors.text.muted}
-              style={[
-                styles.focusInput,
-                {
-                  backgroundColor: colors.bg.subtle,
-                  borderColor: colors.border.default,
-                  color: colors.text.primary,
-                },
-              ]}
-            />
-
-            <Pressable
-              disabled={aiNarrativeMutation.isPending}
-              onPress={() => aiNarrativeMutation.mutate()}
-              style={[
-                styles.aiSubmitBtn,
-                {
-                  backgroundColor: colors.brand.primary,
-                  opacity: aiNarrativeMutation.isPending ? 0.65 : 1,
-                },
-              ]}
-            >
-              {aiNarrativeMutation.isPending ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <>
-                  <Ionicons name="sparkles-outline" size={16} color="#FFFFFF" />
-                  <Text
-                    style={[
-                      Typography.titleSm,
-                      { color: '#FFFFFF', fontWeight: '700' },
-                    ]}
-                  >
-                    AI 서술 생성 및 반영
-                  </Text>
-                </>
-              )}
+                  </>
+                )}
+              </Pressable>
             </Pressable>
           </Pressable>
-        </Pressable>
+        </KeyboardRoom>
       </Modal>
     </SafeAreaView>
   )

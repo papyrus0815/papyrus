@@ -9,6 +9,7 @@ import {
   formatEventPeriod,
   formatEventPeriodShort,
   parseEventIsoDate,
+  sortByStart,
 } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
@@ -19,6 +20,7 @@ import {
   getDomainBarColor,
   getDomainIconName,
   getDomainVisual,
+  getEventMarkDomain,
   getEventTypeLabel,
   Radii,
   Space,
@@ -76,7 +78,7 @@ export function formatCountryLine(event: EventItem, visibleCount: number): strin
 /** 하위 사건을 제목과 때만으로 줄줄이 */
 export function ChildEventList({ event }: { event: EventItem }) {
   const { colors } = useTheme()
-  const childList = event.childEvents ?? []
+  const childList = sortByStart(event.childEvents ?? [])
   const childCount = childList.length
   return (
     <View style={[styles.childList, { backgroundColor: colors.bg.subtle }]}>
@@ -413,7 +415,7 @@ export function EventTimelineItem({
           ]}
         />
         <View style={[styles.tlMark, { backgroundColor: colors.bg.elevated }]}>
-          <EventDomainMark domain={event.domain} />
+          <EventDomainMark domain={getEventMarkDomain(event.domain, event.type)} />
         </View>
       </View>
 

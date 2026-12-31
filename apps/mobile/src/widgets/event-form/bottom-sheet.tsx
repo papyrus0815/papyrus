@@ -1,8 +1,6 @@
 import React from 'react'
 import {
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,6 +9,7 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
@@ -39,10 +38,7 @@ export function BottomSheet({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardRoom>
         <Pressable
           accessible={false}
           style={[styles.backdrop, { backgroundColor: colors.bg.overlay }]}
@@ -89,7 +85,7 @@ export function BottomSheet({
             {footer ? <View style={styles.footer}>{footer}</View> : null}
           </Pressable>
         </Pressable>
-      </KeyboardAvoidingView>
+      </KeyboardRoom>
     </Modal>
   )
 }

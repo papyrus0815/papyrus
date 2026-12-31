@@ -1,5 +1,35 @@
 [
   {
+    "id": "wl-20261231-029",
+    "date": "2026-12-31",
+    "title": "모바일 앱 — 하위 사건 연도순, 글쇠판에 가리던 입력창",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "서기 1000년 이전 하위 사건이 뒤섞여 나오던 것을 연도순으로 바로잡고, 안드로이드에서 글쇠판이 입력창을 가리던 것을 모든 입력 화면에서 고쳤습니다.",
+    "details": [
+      "원인: 1000년 이전 사건은 서버의 정렬용 날짜가 비어 순서 없이 내려오는데 앱이 그대로 그림(묶음 9건 해당) → 앱에서 날짜순 정렬",
+      "글쇠판만큼 비켜 주는 공용 틀(KeyboardRoom)을 만들어 입력 화면 9곳에 적용",
+      "글쇠판을 내린 뒤 아래에 틈이 남지 않게 함",
+      "'+ 하위 추가' 단추 글자가 잘리던 것 수정",
+      "사건 종류 이름 35개를 웹과 같은 말로 통일(예: 습격·테러 → 암살·학살)",
+      "정치 묶음 안의 전투는 연표에서 군사 그림으로 보이고, AI 하위 사건 등록 때도 군사로 넣음(앱·웹)",
+      "AI가 모르는 월·일을 1월 1일로 채우지 않게 지시"
+    ],
+    "files": [
+      "apps/mobile/src/shared/lib/date.ts",
+      "apps/mobile/src/shared/ui/keyboard-room.tsx",
+      "apps/mobile/src/widgets/event-form/bottom-sheet.tsx",
+      "apps/mobile/src/entities/event/event-card.tsx",
+      "apps/mobile/src/shared/theme/tokens.ts",
+      "apps/mobile/app/event/[id].tsx",
+      "apps/mobile/app/(tabs)/profile.tsx",
+      "apps/web-admin/src/pages/events/detail/components/collection-child-suggestions-panel.tsx",
+      "apps/api/src/libs/ai/application/ai-event-collection-plan.service.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-027",
     "date": "2026-12-31",
     "title": "AI로 찾은 하위 사건의 개요를 사건 등록 AI와 같은 분량으로",

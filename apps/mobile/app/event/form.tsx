@@ -2,8 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -59,6 +57,7 @@ import {
   preserveRichHtmlIfUnchanged,
   stripHtmlToPlain,
 } from '@/src/shared/lib/text'
+import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
   EntityPickerModal,
@@ -1846,10 +1845,7 @@ export default function EventFormScreen() {
         onOpenAi={openAiSheet}
       />
 
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardRoom>
         <ScrollView
           ref={scrollRef}
           contentContainerStyle={styles.scrollContent}
@@ -2597,7 +2593,7 @@ export default function EventFormScreen() {
             )}
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardRoom>
 
       <EventAiSheet
         visible={aiSheetOpen}

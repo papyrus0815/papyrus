@@ -1,9 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import {
   FlatList,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -12,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { haptics } from '@/src/shared/lib/haptics'
+import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 import { AvatarThumb, EmptyState, SearchBar } from './primitives'
@@ -76,10 +75,7 @@ export function EntityPickerModal({
         edges={['top', 'bottom']}
         style={[styles.root, { backgroundColor: colors.bg.canvas }]}
       >
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
+        <KeyboardRoom>
           <View
             style={[
               styles.header,
@@ -201,7 +197,7 @@ export function EntityPickerModal({
               )
             }}
           />
-        </KeyboardAvoidingView>
+        </KeyboardRoom>
       </SafeAreaView>
     </Modal>
   )

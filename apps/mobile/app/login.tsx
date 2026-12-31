@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -24,6 +22,7 @@ import {
 } from '@/src/shared/api/http'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
+import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
@@ -142,10 +141,7 @@ export default function LoginScreen() {
   return (
     <View style={[styles.canvas, { backgroundColor: colors.bg.canvas }]}>
       <SafeAreaView edges={['top', 'bottom']} style={styles.flex}>
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
+        <KeyboardRoom>
           <ScrollView
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
@@ -525,7 +521,7 @@ export default function LoginScreen() {
               ) : null}
             </View>
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardRoom>
       </SafeAreaView>
     </View>
   )
