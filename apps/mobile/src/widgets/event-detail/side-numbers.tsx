@@ -7,10 +7,17 @@ import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Typography } from '@/src/shared/theme/tokens'
 import {
   formatObservation,
+  formatObservationRange,
   getObservationCenter,
   hasNoVerifiedSource,
   type SideMetricRow,
 } from './outcome.lib'
+
+/** 숫자 아래 작은 글 — 어림한 범위와 덧붙인 말 */
+const describeQualifier = (observation: EventObservation) =>
+  [formatObservationRange(observation), observation.qualifier]
+    .filter(Boolean)
+    .join(' · ')
 
 /** 지표마다 진영의 값을 막대로 견준다 — 누르면 고친다 */
 export function SideNumbers({
@@ -78,9 +85,9 @@ export function SideNumbers({
                       ]}
                     />
                   </View>
-                  {observation.qualifier ? (
+                  {describeQualifier(observation) ? (
                     <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-                      {keepWords(observation.qualifier)}
+                      {keepWords(describeQualifier(observation))}
                     </Text>
                   ) : null}
                 </Pressable>
@@ -183,14 +190,14 @@ function DuelNumbers({
                       />
                     ) : null}
                   </View>
-                  {observation?.qualifier ? (
+                  {observation && describeQualifier(observation) ? (
                     <Text
                       style={[
                         Typography.bodySm,
                         { color: colors.text.muted, textAlign: align },
                       ]}
                     >
-                      {keepWords(observation.qualifier)}
+                      {keepWords(describeQualifier(observation))}
                     </Text>
                   ) : null}
                 </Pressable>
@@ -246,9 +253,9 @@ export function OtherNumbers({
                   <Text style={[Typography.bodyMd, { color: colors.text.secondary }]}>
                     {keepWords(labelOf(observation))}
                   </Text>
-                  {observation.qualifier ? (
+                  {describeQualifier(observation) ? (
                     <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-                      {keepWords(observation.qualifier)}
+                      {keepWords(describeQualifier(observation))}
                     </Text>
                   ) : null}
                 </View>

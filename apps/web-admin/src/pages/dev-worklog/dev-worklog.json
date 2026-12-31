@@ -1,5 +1,31 @@
 [
   {
+    "id": "wl-20261231-048",
+    "date": "2026-12-31",
+    "title": "모바일 앱 — 넘어간 땅·병력과 피해·진영·전략을 AI로 채우기",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "웹 사건 상세에만 있던 AI 도우미 네 가지를 앱에 넣었다. 찾은 것을 보여 주고, 고른 것만 확인 창을 거쳐 담는다.",
+    "details": [
+      "결과 탭의 추가를 누르면 AI로 찾기와 직접 적기 중에 고른다(병력과 피해, 넘어간 땅)",
+      "참여 탭의 AI에게 맡기기 — 편 나누고 승패 정리, 양쪽의 목표와 전략 쓰기. 비어 있을 때만 보인다",
+      "이미 적은 값은 덮지 않고, 같은 나라 사이의 땅은 겹칠 수 있어 골라 두지 않는다. 새 진영을 빼면 그 진영에 넣을 나라도 함께 빠진다",
+      "범위가 있는 수치는 대표값만 크게 보이고 범위는 아랫줄로",
+      "쓰인 병기는 서버에 AI 기능이 없어 넣지 않았다"
+    ],
+    "files": [
+      "apps/mobile/src/widgets/event-detail/territory-finder.tsx",
+      "apps/mobile/src/widgets/event-detail/number-finder.tsx",
+      "apps/mobile/src/widgets/event-detail/side-finder.tsx",
+      "apps/mobile/src/widgets/event-detail/doctrine-finder.tsx",
+      "apps/mobile/src/widgets/event-detail/ai-picks-sheet.tsx",
+      "apps/mobile/src/widgets/event-detail/outcome-tab.tsx",
+      "apps/mobile/app/event/[id].tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-047",
     "date": "2026-12-31",
     "title": "사건에 의한 인물 사망 디자인 통일 및 판정·조망 롤업 보강",

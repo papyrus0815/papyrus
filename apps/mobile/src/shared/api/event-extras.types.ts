@@ -288,3 +288,94 @@ export interface EventGapFillResponse {
   fallbackNotice: string | null
   errorDetail: string | null
 }
+
+interface AiAnswerNotice {
+  fallbackNotice: string | null
+  errorDetail: string | null
+}
+
+/** AI가 찾은 넘어간 땅 — POST /ai/assist/event-territory */
+export interface EventTerritoryAssistResponse extends AiAnswerNotice {
+  suggestions: {
+    suggestionKey: string
+    from: TerritoryParty
+    to: TerritoryParty
+    regionName: string
+    method: TerritoryMethod
+    areaKm2: number | null
+    population: number | null
+    treatyId: string | null
+    note: string | null
+  }[]
+}
+
+/** AI가 찾은 병력과 피해 — POST /ai/assist/event-metrics */
+export interface EventMetricsAssistResponse extends AiAnswerNotice {
+  suggestions: (ObservationValueInput & {
+    suggestionKey: string
+    subjectType: ObservationSubjectType
+    subjectId: string
+    subjectLabel: string
+    metricKey: string
+    metricName: string
+    unit: string | null
+    startEra: EraKey
+    startYear: number | null
+  })[]
+}
+
+export type DoctrineField =
+  | 'objective'
+  | 'strategy'
+  | 'tactics'
+  | 'intelligence'
+  | 'logistics'
+
+/** AI가 쓴 진영별 목표와 전략 — POST /ai/assist/event-doctrine */
+export interface EventDoctrineAssistResponse extends AiAnswerNotice {
+  sides: ({
+    sideId: string
+    sideName: string
+    alreadyFilledFields: DoctrineField[]
+  } & Record<DoctrineField, string | null>)[]
+}
+
+/** 진영에 들고 난 때 */
+export interface SideMembershipPoint {
+  era: EraKey
+  year: number
+  month: number | null
+  day: number | null
+  precision: 'year' | 'month' | 'day'
+}
+
+export interface SuggestedSide {
+  sideKey: string
+  /** 새 진영이면 null */
+  existingSideId: string | null
+  currentName: string | null
+  name: string | null
+  outcome: 'VICTORY' | 'DEFEAT' | 'DRAW' | 'WITHDRAWAL' | 'INCONCLUSIVE' | null
+  outcomeNote: string | null
+  description: string | null
+}
+
+export interface SuggestedSideAssignment {
+  kind: 'COUNTRY' | 'PERSON' | 'ORGANIZATION' | 'POLITICAL_PARTY'
+  /** 나라는 'm:번호'·'h:번호', 인물은 인물 번호, 기구·정당은 사건과 이은 줄 번호 */
+  targetId: string
+  name: string
+  sideKey: string
+  /** 이미 그 진영에 있고 들고 난 때만 새로 적는다 */
+  sideAlreadyAssigned?: boolean
+  join?: SideMembershipPoint | null
+  joinReason?: string | null
+  withdraw?: SideMembershipPoint | null
+  withdrawReason?: string | null
+}
+
+/** AI가 정리한 진영 — POST /ai/assist/event-sides */
+export interface EventSidesAssistResponse extends AiAnswerNotice {
+  sides: SuggestedSide[]
+  assignments: SuggestedSideAssignment[]
+}

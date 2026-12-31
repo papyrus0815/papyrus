@@ -1,4 +1,8 @@
-import type { EventPhaseItem, SuggestedEventPhase } from './event-extras.types'
+import type {
+  EventPhaseItem,
+  SideMembershipPoint,
+  SuggestedEventPhase,
+} from './event-extras.types'
 import type { Era } from '../lib/date'
 import type { EventDomainKey } from '../theme/tokens'
 
@@ -945,6 +949,18 @@ export interface CreateEventPayload {
 export type UpdateEventPayload = Partial<CreateEventPayload> & {
   phaseId?: string | null
   warCost?: string
+  /** 적은 나라의 적은 칸만 고친다 */
+  relatedCountriesPatch?: {
+    countryId?: string
+    historicalCountryId?: string
+    sideId?: string
+    join?: SideMembershipPoint
+    joinReason?: string
+    withdraw?: SideMembershipPoint
+    withdrawReason?: string
+  }[]
+  /** 적은 인물의 적은 칸만 고친다 */
+  relatedPersonsPatch?: { personId: string; sideId: string }[]
   /** 상위 사건과 묶인 까닭 — 적은 쌍만 고친다 */
   parentLinkReasons?: { parentEventId: string; reason: string | null }[]
 }

@@ -17,6 +17,10 @@ export interface AiPick {
   detail?: string | null
   /** 처음에 골라 두지 않을 것 — 이미 있는 것과 겹칠 때 */
   unpicked?: boolean
+  /** 묻는 창에 적을 이름 — 제목만으로는 무엇인지 모를 때 */
+  confirmLabel?: string
+  /** 이것을 함께 골라야 담을 수 있다 */
+  requires?: string
   /** 바로 담을 수 없는 것 — 고르는 대신 다른 일을 한다 */
   action?: { label: string; onPress: () => void }
 }
@@ -27,6 +31,7 @@ export function AiPicksSheet<Pick extends AiPick>({
   waiting,
   emptyText,
   confirmTitle,
+  hint,
   load,
   apply,
   onClose,
@@ -35,6 +40,8 @@ export function AiPicksSheet<Pick extends AiPick>({
   waiting: string
   emptyText: string
   confirmTitle: (count: number) => string
+  /** 찾은 것 위에 한 줄로 알릴 말 */
+  hint?: string
   load: () => Promise<{ picks: Pick[]; notice: string | null }>
   /** 담지 못한 것의 이름을 돌려준다 */
   apply: (picks: Pick[]) => Promise<string[]>
@@ -79,7 +86,11 @@ export function AiPicksSheet<Pick extends AiPick>({
     }
   }, [find])
 
-  const chosenPicks = (picks ?? []).filter((pick) => chosen.has(pick.key))
+  const isBlocked = (pick: Pick) =>
+    pick.requires !== undefined && !chosen.has(pick.requires)
+  const chosenPicks = (picks ?? []).filter(
+    (pick) => chosen.has(pick.key) && !isBlocked(pick),
+  )
 
   const run = async () => {
     setApplying(true)
@@ -122,7 +133,7 @@ export function AiPicksSheet<Pick extends AiPick>({
             onPress={() =>
               showDialog(
                 confirmTitle(chosenPicks.length),
-                chosenPicks.map((pick) => pick.title).join('\n'),
+                chosenPicks.map((pick) => pick.confirmLabel ?? pick.title).join('\n'),
                 [
                   { text: '더 볼게요', style: 'cancel' },
                   { text: '담기', onPress: () => void run() },
@@ -151,6 +162,11 @@ export function AiPicksSheet<Pick extends AiPick>({
           {keepWords(notice ?? emptyText)}
         </Text>
       ) : null}
+      {hint && picks && picks.length > 0 ? (
+        <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
+          {keepWords(hint)}
+        </Text>
+      ) : null}
       {groups.map((group) => (
         <View key={group}>
           <Text style={[Typography.titleSm, styles.group, { color: colors.text.muted }]}>
@@ -159,7 +175,8 @@ export function AiPicksSheet<Pick extends AiPick>({
           {(picks ?? [])
             .filter((pick) => pick.group === group)
             .map((pick) => {
-              const isChosen = chosen.has(pick.key)
+              const blocked = isBlocked(pick)
+              const isChosen = chosen.has(pick.key) && !blocked
               const body = (
                 <View style={styles.flex}>
                   <Text style={[Typography.titleMd, { color: colors.text.primary }]}>
@@ -198,9 +215,9 @@ export function AiPicksSheet<Pick extends AiPick>({
                 <Pressable
                   key={pick.key}
                   accessibilityRole="checkbox"
-                  accessibilityState={{ checked: isChosen }}
-                  accessibilityLabel={pick.title}
-                  disabled={applying}
+                  accessibilityState={{ checked: isChosen, disabled: blocked }}
+                  accessibilityLabel={pick.confirmLabel ?? pick.title}
+                  disabled={applying || blocked}
                   onPress={() => {
                     haptics.selection()
                     setChosen((previous) => {
@@ -209,7 +226,7 @@ export function AiPicksSheet<Pick extends AiPick>({
                       return next
                     })
                   }}
-                  style={styles.row}
+                  style={[styles.row, blocked && styles.blocked]}
                 >
                   {body}
                   <Ionicons
@@ -230,5 +247,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   waiting: { alignItems: 'center', gap: 8, paddingVertical: 36 },
   group: { paddingBottom: 2 },
+  blocked: { opacity: 0.45 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 },
 })

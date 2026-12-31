@@ -7,7 +7,7 @@ import { keepWords, splitNameNote } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 import { CountryRow, PersonRow } from './participant-rows'
-import { SIDE_OUTCOME_LABELS, type SideMembers } from './participants.lib'
+import { DOCTRINE_FIELDS, SIDE_OUTCOME_LABELS, type SideMembers } from './participants.lib'
 
 const LONG_DESCRIPTION = 110
 
@@ -27,13 +27,10 @@ export function SideCard({
   const outcomeLabel = side.outcome
     ? (SIDE_OUTCOME_LABELS[side.outcome] ?? side.outcome)
     : null
-  const strategyRows = [
-    { label: '목표', text: side.objective },
-    { label: '전략', text: side.strategy },
-    { label: '전술', text: side.tactics },
-    { label: '첩보', text: side.intelligence },
-    { label: '보급', text: side.logistics },
-  ].filter((row) => Boolean(row.text))
+  const strategyRows = DOCTRINE_FIELDS.map(({ field, label }) => ({
+    label,
+    text: side[field],
+  })).filter((row) => Boolean(row.text))
   const sideName = splitNameNote(side.name)
   const isLongDescription = (side.description?.length ?? 0) > LONG_DESCRIPTION
   const dividerStyle = [styles.group, { borderTopColor: colors.border.hairline }]

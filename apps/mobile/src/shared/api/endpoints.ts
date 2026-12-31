@@ -8,7 +8,11 @@ import type {
   EventDepartmentLink,
   EventGapFillResponse,
   EventLinkCandidate,
+  EventDoctrineAssistResponse,
+  EventMetricsAssistResponse,
   EventObservation,
+  EventSidesAssistResponse,
+  EventTerritoryAssistResponse,
   EventPhaseInput,
   EventPhaseItem,
   MetricDefinition,
@@ -424,6 +428,16 @@ export const eventsApi = {
       `/events/${encodeURIComponent(id)}/political-parties`,
       { method: 'POST', body: dto },
     ),
+  setOrganizationSide: (id: string, relationId: string, sideId: string) =>
+    httpRequest<unknown>(
+      `/events/${encodeURIComponent(id)}/organizations/${encodeURIComponent(relationId)}`,
+      { method: 'PATCH', body: { sideId } },
+    ),
+  setPoliticalPartySide: (id: string, relationId: string, sideId: string) =>
+    httpRequest<unknown>(
+      `/events/${encodeURIComponent(id)}/political-parties/${encodeURIComponent(relationId)}`,
+      { method: 'PATCH', body: { sideId } },
+    ),
   removeRelation: (id: string, relationId: string) =>
     httpRequest<void>(
       `/events/${encodeURIComponent(id)}/relations/${encodeURIComponent(relationId)}`,
@@ -514,6 +528,8 @@ export const observationsApi = {
       subjectType: ObservationSubjectType
       subjectId: string
       metricKey: string
+      method?: 'ESTIMATED'
+      start?: { era: 'BC' | 'AD'; year: number }
     },
   ) =>
     httpRequest<EventObservation>('/observations', { method: 'POST', body: dto }),
@@ -791,6 +807,34 @@ export const aiApi = {
       method: 'POST',
       body: input,
       timeoutMs: 150000,
+    }),
+
+  suggestTerritories: (input: { eventId: string; preferredModel?: string }) =>
+    httpRequest<EventTerritoryAssistResponse>('/ai/assist/event-territory', {
+      method: 'POST',
+      body: input,
+      timeoutMs: 100000,
+    }),
+
+  suggestNumbers: (input: { eventId: string; preferredModel?: string }) =>
+    httpRequest<EventMetricsAssistResponse>('/ai/assist/event-metrics', {
+      method: 'POST',
+      body: input,
+      timeoutMs: 100000,
+    }),
+
+  suggestSides: (input: { eventId: string; preferredModel?: string }) =>
+    httpRequest<EventSidesAssistResponse>('/ai/assist/event-sides', {
+      method: 'POST',
+      body: input,
+      timeoutMs: 100000,
+    }),
+
+  suggestDoctrine: (input: { eventId: string; preferredModel?: string }) =>
+    httpRequest<EventDoctrineAssistResponse>('/ai/assist/event-doctrine', {
+      method: 'POST',
+      body: input,
+      timeoutMs: 100000,
     }),
 
   suggestPhases: (input: { eventId: string; preferredModel?: string }) =>

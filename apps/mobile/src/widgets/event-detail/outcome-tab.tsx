@@ -13,6 +13,7 @@ import { nav } from '@/src/shared/lib/nav'
 import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Typography } from '@/src/shared/theme/tokens'
+import { type ActionItem, ActionSheet } from '@/src/shared/ui/action-sheet'
 import { type AddTile, AddTiles } from '@/src/shared/ui/add-tiles'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { showDialog } from '@/src/shared/ui/dialog'
@@ -31,6 +32,8 @@ import { TerritorySheet } from './territory-sheet'
 import { WeaponPicker, WeaponSheet, type WeaponTarget } from './weapon-sheet'
 import { WeaponsSection } from './weapons-section'
 
+type OutcomeKind = 'numbers' | 'territory'
+
 /** 결과 — 얼마나 잃었고, 어느 땅이 넘어갔고, 무엇이 새로 생겼나 */
 export function OutcomeTab({
   event,
@@ -39,6 +42,7 @@ export function OutcomeTab({
   territories,
   weapons,
   sideUnits,
+  onAskAi,
 }: {
   event: EventItem
   sideMembers: readonly SideMembers[]
@@ -46,6 +50,7 @@ export function OutcomeTab({
   territories: readonly TerritoryTransfer[]
   weapons: Record<string, SideWeapon[]>
   sideUnits: readonly EventSideUnitView[]
+  onAskAi: (kind: OutcomeKind) => void
 }) {
   const { colors } = useTheme()
   const [numberSheet, setNumberSheet] = useState<{
@@ -54,6 +59,7 @@ export function OutcomeTab({
   const [territorySheet, setTerritorySheet] = useState<{
     editing: TerritoryTransfer | null
   } | null>(null)
+  const [adding, setAdding] = useState<OutcomeKind | null>(null)
   const [weaponPickerOpen, setWeaponPickerOpen] = useState(false)
   const [weaponTarget, setWeaponTarget] = useState<WeaponTarget | null>(null)
 
@@ -103,7 +109,7 @@ export function OutcomeTab({
             icon: 'stats-chart-outline' as const,
             label: '병력과 피해',
             hint: '얼마나 모였고 얼마나 다쳤는지 숫자로 남겨요',
-            onPress: () => setNumberSheet({ editing: null }),
+            onPress: () => setAdding('numbers'),
           },
         ]),
     ...(territories.length > 0
@@ -114,7 +120,7 @@ export function OutcomeTab({
             icon: 'map-outline' as const,
             label: '넘어간 땅',
             hint: '할양·병합·반환으로 주인이 바뀐 곳을 남겨요',
-            onPress: () => setTerritorySheet({ editing: null }),
+            onPress: () => setAdding('territory'),
           },
         ]),
     ...(!hasWeapons && (sideMembers.length > 0 || event.domain === 'MILITARY')
@@ -129,6 +135,26 @@ export function OutcomeTab({
         ]
       : []),
   ]
+  const addActions: ActionItem[] =
+    adding === null
+      ? []
+      : [
+          {
+            key: 'ai',
+            label: 'AI로 찾기',
+            icon: 'sparkles-outline',
+            onPress: () => onAskAi(adding),
+          },
+          {
+            key: 'write',
+            label: '직접 적기',
+            icon: 'create-outline',
+            onPress: () =>
+              adding === 'numbers'
+                ? setNumberSheet({ editing: null })
+                : setTerritorySheet({ editing: null }),
+          },
+        ]
   const divider = { borderTopColor: colors.border.hairline }
 
   return (
@@ -140,7 +166,7 @@ export function OutcomeTab({
           rightAction={
             <SectionAddButton
               label="수치 추가"
-              onPress={() => setNumberSheet({ editing: null })}
+              onPress={() => setAdding('numbers')}
             />
           }
         >
@@ -185,7 +211,7 @@ export function OutcomeTab({
           rightAction={
             <SectionAddButton
               label="넘어간 땅 추가"
-              onPress={() => setTerritorySheet({ editing: null })}
+              onPress={() => setAdding('territory')}
             />
           }
         >
@@ -334,6 +360,12 @@ export function OutcomeTab({
       ) : null}
 
       <AddTiles tiles={emptyTiles} />
+      <ActionSheet
+        visible={adding !== null}
+        title={adding === 'territory' ? '넘어간 땅' : '병력과 피해'}
+        actions={addActions}
+        onClose={() => setAdding(null)}
+      />
 
       {weaponPickerOpen ? (
         <WeaponPicker

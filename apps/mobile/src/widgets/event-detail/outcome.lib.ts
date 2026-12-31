@@ -44,7 +44,12 @@ export function formatBigNumber(raw: string | number): string {
 }
 
 /** '약 1.8만~2만명', '1,000명 이상' — 어림과 범위를 뭉개지 않는다 */
-export function formatObservation(observation: EventObservation): string {
+export function formatObservation(
+  observation: Pick<
+    EventObservation,
+    'value' | 'low' | 'high' | 'approx' | 'atLeast' | 'currency'
+  > & { metric: Pick<MetricDefinition, 'unit'> },
+): string {
   const { value, low, high, approx, atLeast, currency, metric } = observation
   const suffix = currency ? ` ${currency.name}` : getUnitSuffix(metric)
   const prefix = approx ? '약 ' : ''
@@ -52,16 +57,26 @@ export function formatObservation(observation: EventObservation): string {
     const base = value ?? low
     return base ? `${prefix}${formatBigNumber(base)}${suffix} 이상` : ''
   }
-  if (low !== null && high !== null) {
-    const range = `${formatBigNumber(low)}~${formatBigNumber(high)}${suffix}`
-    return value !== null
-      ? `${prefix}${formatBigNumber(value)}${suffix} (${range})`
-      : `${prefix}${range}`
-  }
+  if (value === null && low !== null && high !== null)
+    return `${prefix}${formatBigNumber(low)}~${formatBigNumber(high)}${suffix}`
   const single = value ?? low ?? high
   if (single === null) return ''
   const bound = value === null ? (low !== null ? ' 이상' : ' 이하') : ''
   return `${prefix}${formatBigNumber(single)}${suffix}${bound}`
+}
+
+/** 대표값과 함께 적힌 범위 — '120만~150만명 사이' */
+export function formatObservationRange({
+  value,
+  low,
+  high,
+  atLeast,
+  metric,
+}: Pick<EventObservation, 'value' | 'low' | 'high' | 'atLeast'> & {
+  metric: Pick<MetricDefinition, 'unit'>
+}): string | null {
+  if (atLeast || value === null || low === null || high === null) return null
+  return `${formatBigNumber(low)}~${formatBigNumber(high)}${getUnitSuffix(metric)} 사이`
 }
 
 /** 막대 길이를 정하는 대표값 */

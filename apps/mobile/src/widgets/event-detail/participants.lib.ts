@@ -1,3 +1,4 @@
+import type { DoctrineField } from '@/src/shared/api/event-extras.types'
 import type { EventItem, EventSideView } from '@/src/shared/api/types'
 
 export const COUNTRY_ROLE_LABELS: Record<string, string> = {
@@ -23,6 +24,15 @@ export const SIDE_OUTCOME_LABELS: Record<string, string> = {
   WITHDRAWAL: '철수',
   INCONCLUSIVE: '결론 없음',
 }
+
+/** 진영이 무엇을 노리고 어떻게 싸웠나 */
+export const DOCTRINE_FIELDS: { field: DoctrineField; label: string }[] = [
+  { field: 'objective', label: '목표' },
+  { field: 'strategy', label: '전략' },
+  { field: 'tactics', label: '전술' },
+  { field: 'intelligence', label: '첩보' },
+  { field: 'logistics', label: '보급' },
+]
 
 export interface CountryEntry {
   id: string

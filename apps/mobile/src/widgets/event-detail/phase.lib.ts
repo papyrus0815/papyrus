@@ -95,6 +95,23 @@ function eventStamp(event: EventItem): number | null {
   return toStamp(year, month, precision === 'month' ? 15 : day)
 }
 
+function eventStampSpan(event: EventItem): [number, number] | null {
+  const parsed = parseEventIsoDate(event.startDate)
+  const year = parsed ? toSignedYear(parsed.era, parsed.year) : null
+  if (!parsed || year === null) return null
+  const month = parsed.month ?? 1
+  const day = parsed.day ?? 1
+  const precision = event.startDatePrecision
+  if (precision === 'year' || (!precision && month === 1 && day === 1)) {
+    return [toStamp(year, 1, 1), toStamp(year, 12, 31)]
+  }
+  if (precision === 'month') {
+    return [toStamp(year, month, 1), toStamp(year, month, 31)]
+  }
+  const exact = toStamp(year, month, day)
+  return [exact, exact]
+}
+
 export interface Chapter {
   key: string
   /** 국면 밖의 사건을 모은 곳이면 null */
@@ -116,11 +133,28 @@ export function buildChapters(
   const outside = new Map<number, EventItem[]>()
   for (const event of events) {
     const stamp = eventStamp(event)
-    const home =
+    let home =
       ranges.find((range) => range.phase.id === event.phaseId) ??
       (stamp === null
         ? undefined
         : ranges.find((range) => stamp >= range.from && stamp <= range.to))
+    if (!home) {
+      const span = eventStampSpan(event)
+      if (span && span[0] < span[1]) {
+        let bestOverlap = -1
+        for (const range of ranges) {
+          const overlapStart = Math.max(range.from, span[0])
+          const overlapEnd = Math.min(range.to, span[1])
+          if (overlapStart <= overlapEnd) {
+            const width = overlapEnd - overlapStart
+            if (width > bestOverlap) {
+              bestOverlap = width
+              home = range
+            }
+          }
+        }
+      }
+    }
     if (home) {
       inside.get(home.phase.id)?.push(event)
       continue

@@ -51,23 +51,28 @@ import {
   type AgencyTarget,
 } from '@/src/widgets/event-detail/agency-sheet'
 import { ContextTab } from '@/src/widgets/event-detail/context-tab'
+import { DoctrineFinder } from '@/src/widgets/event-detail/doctrine-finder'
 import { EventLinkPicker } from '@/src/widgets/event-detail/event-link-picker'
 import { GapFiller } from '@/src/widgets/event-detail/gap-filler'
 import { NarrativeAiSheet } from '@/src/widgets/event-detail/narrative-ai-sheet'
+import { NumberFinder } from '@/src/widgets/event-detail/number-finder'
 import { OutcomeTab } from '@/src/widgets/event-detail/outcome-tab'
 import {
   type ParentLink,
   ParentLinkSheet,
 } from '@/src/widgets/event-detail/parent-link-sheet'
 import { PhaseFinder } from '@/src/widgets/event-detail/phase-finder'
+import { SideFinder } from '@/src/widgets/event-detail/side-finder'
 import { SiblingNav } from '@/src/widgets/event-detail/sibling-nav'
 import { StoryTab } from '@/src/widgets/event-detail/story-tab'
+import { TerritoryFinder } from '@/src/widgets/event-detail/territory-finder'
 import { TimelineTab } from '@/src/widgets/event-detail/timeline-tab'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { DetailTabs } from '@/src/shared/ui/detail-tabs'
 import { CountryRow, PersonRow } from '@/src/widgets/event-detail/participant-rows'
 import {
   collectCountries,
+  DOCTRINE_FIELDS,
   groupBySide,
 } from '@/src/widgets/event-detail/participants.lib'
 import { SideCard } from '@/src/widgets/event-detail/side-card'
@@ -83,7 +88,15 @@ type DetailTab = 'story' | 'actors' | 'timeline' | 'outcome' | 'context'
 
 const TABS: readonly DetailTab[] = ['story', 'actors', 'timeline', 'outcome', 'context']
 
-type AiTool = 'narrative' | 'gaps' | 'causes' | 'phases'
+type AiTool =
+  | 'narrative'
+  | 'gaps'
+  | 'causes'
+  | 'phases'
+  | 'sides'
+  | 'doctrine'
+  | 'numbers'
+  | 'territory'
 
 export default function EventDetailScreen() {
   const { id, tab } = useLocalSearchParams<{ id: string; tab?: string }>()
@@ -107,6 +120,7 @@ export default function EventDetailScreen() {
 
   const [aiMenuOpen, setAiMenuOpen] = useState(false)
   const [aiTool, setAiTool] = useState<AiTool | null>(null)
+  const [sideAiOpen, setSideAiOpen] = useState(false)
   const [parentPickerOpen, setParentPickerOpen] = useState(false)
   const [parentLink, setParentLink] = useState<ParentLink | null>(null)
 
@@ -500,6 +514,32 @@ export default function EventDetailScreen() {
     },
   ]
 
+  // 편이 덜 나뉘었거나 승패가 비었을 때, 양쪽이 무엇을 노렸는지 비었을 때만 권한다
+  const sideAiActions: ActionItem[] = [
+    ...(sides.length === 0 ||
+    looseCountries.length + loosePersons.length > 0 ||
+    sides.some((side) => !side.outcome)
+      ? [
+          {
+            key: 'sides',
+            label: '편 나누고 승패 정리하기',
+            icon: 'people-outline' as const,
+            onPress: () => setAiTool('sides'),
+          },
+        ]
+      : []),
+    ...(sides.some((side) => DOCTRINE_FIELDS.some(({ field }) => !side[field]))
+      ? [
+          {
+            key: 'doctrine',
+            label: '양쪽의 목표와 전략 쓰기',
+            icon: 'compass-outline' as const,
+            onPress: () => setAiTool('doctrine'),
+          },
+        ]
+      : []),
+  ]
+
   const aiActions: ActionItem[] = [
     {
       key: 'narrative',
@@ -518,6 +558,19 @@ export default function EventDetailScreen() {
       label: '원인과 결과 찾기',
       icon: 'git-compare-outline',
       onPress: () => setAiTool('causes'),
+    },
+    ...(actorsTotalCount > 0 ? sideAiActions : []),
+    {
+      key: 'numbers',
+      label: '병력과 피해 찾기',
+      icon: 'stats-chart-outline',
+      onPress: () => setAiTool('numbers'),
+    },
+    {
+      key: 'territory',
+      label: '넘어간 땅 찾기',
+      icon: 'map-outline',
+      onPress: () => setAiTool('territory'),
     },
     ...(event.kind === 'COLLECTION'
       ? [
@@ -1186,7 +1239,27 @@ export default function EventDetailScreen() {
                           onPress: () => setAgencyPickerOpen(true),
                         },
                       ]),
+                  ...(actorsTotalCount > 0 && sideAiActions.length > 0
+                    ? [
+                        {
+                          key: 'ai',
+                          icon: 'sparkles' as const,
+                          label: 'AI에게 맡기기',
+                          hint: '편을 나누고 승패와 전략을 정리해 줘요',
+                          onPress: () =>
+                            sideAiActions.length === 1
+                              ? sideAiActions[0].onPress()
+                              : setSideAiOpen(true),
+                        },
+                      ]
+                    : []),
                 ]}
+              />
+              <ActionSheet
+                visible={sideAiOpen}
+                title="AI에게 맡기기"
+                actions={sideAiActions}
+                onClose={() => setSideAiOpen(false)}
               />
               {agencyPickerOpen ? (
                 <AgencyPicker
@@ -1225,6 +1298,7 @@ export default function EventDetailScreen() {
               territories={territories}
               weapons={weapons}
               sideUnits={sideUnitsQuery.data ?? []}
+              onAskAi={setAiTool}
             />
           ) : null}
 
@@ -1308,6 +1382,22 @@ export default function EventDetailScreen() {
       ) : null}
       {aiTool === 'phases' ? (
         <PhaseFinder event={event} onClose={() => setAiTool(null)} />
+      ) : null}
+      {aiTool === 'sides' ? (
+        <SideFinder event={event} onClose={() => setAiTool(null)} />
+      ) : null}
+      {aiTool === 'doctrine' ? (
+        <DoctrineFinder eventId={event.id} onClose={() => setAiTool(null)} />
+      ) : null}
+      {aiTool === 'numbers' ? (
+        <NumberFinder eventId={event.id} onClose={() => setAiTool(null)} />
+      ) : null}
+      {aiTool === 'territory' ? (
+        <TerritoryFinder
+          eventId={event.id}
+          territories={territories}
+          onClose={() => setAiTool(null)}
+        />
       ) : null}
       {aiTool === 'causes' ? (
         <CausalFinder event={event} onClose={() => setAiTool(null)} />
