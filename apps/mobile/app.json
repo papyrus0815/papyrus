@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Papyrus",
+    "name": "파피루스",
     "slug": "papyrus-mobile",
-    "description": "Papyrus 역사 아카이브 — 사건, 인물, 국가, 왕조 연대기 모바일 애플리케이션",
+    "description": "파피루스 역사 아카이브 — 사건, 인물, 국가, 왕조 연대기 모바일 애플리케이션",
     "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -20,7 +20,7 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "CFBundleDisplayName": "Papyrus",
+        "CFBundleDisplayName": "파피루스",
         "NSPhotoLibraryUsageDescription": "인물 초상화 및 사건 대표 이미지를 아카이브에 업로드하기 위해 사진 보관함 접근 권한이 필요합니다.",
         "NSCameraUsageDescription": "인물 초상화 및 역사 사료 이미지를 촬영하여 업로드하기 위해 카메라 접근 권한이 필요합니다."
       },
@@ -56,7 +56,7 @@
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#0F0F14",
+        "backgroundColor": "#6366F1",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -76,9 +76,9 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 180,
           "resizeMode": "contain",
-          "backgroundColor": "#FAF8F5",
+          "backgroundColor": "#6366F1",
           "dark": {
-            "backgroundColor": "#0F0F14"
+            "backgroundColor": "#6366F1"
           }
         }
       ],

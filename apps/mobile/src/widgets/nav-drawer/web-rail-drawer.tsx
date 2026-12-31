@@ -16,7 +16,8 @@ import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
-import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { BrandMark, Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { PapyrusMark } from '@/src/shared/ui/papyrus-mark'
 
 export function WebRailDrawer({
   visible,
@@ -66,10 +67,12 @@ export function WebRailDrawer({
               onPress={() => goTab('/(tabs)')}
               style={[
                 styles.homeMarkBox,
-                { backgroundColor: colors.brand.primary },
+                { backgroundColor: BrandMark.background },
               ]}
+              accessibilityRole="button"
+              accessibilityLabel="홈으로"
             >
-              <Text style={styles.homeMarkLetter}>P</Text>
+              <PapyrusMark size={38} />
             </Pressable>
             <View style={styles.brandTextCol}>
               <Text
@@ -78,7 +81,7 @@ export function WebRailDrawer({
                   { color: colors.text.primary, fontWeight: '800' },
                 ]}
               >
-                Papyrus
+                파피루스
               </Text>
               <Text
                 style={[
@@ -400,11 +403,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  homeMarkLetter: {
-    color: '#FFFFFF',
-    fontSize: 19,
-    fontWeight: '800',
   },
   brandTextCol: {
     flex: 1,

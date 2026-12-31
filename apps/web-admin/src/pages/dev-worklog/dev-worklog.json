@@ -1,5 +1,28 @@
 [
   {
+    "id": "wl-20261231-037",
+    "date": "2026-12-31",
+    "title": "모바일 앱 — 이름을 '파피루스'로, 웃는 두루마리 로고와 펼쳐지는 시작 화면",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "앱 이름과 로고를 바꾸고, 켤 때 말린 두루마리가 펼쳐지는 시작 화면을 넣었다.",
+    "details": [
+      "앱 이름·홈·메뉴·로그인 표기를 파피루스로 통일(패키지 이름은 그대로라 덮어 설치됨)",
+      "로고 도형을 make-icons.mjs 한곳에서 아이콘·적응형·단색·시작 화면·파비콘으로 생성",
+      "휴대폰의 첫 화면을 이어받아 펼치고, 2.2초 넘게 걸리면 기다리는 말 표시, 움직임 줄이기 설정 존중",
+      "업데이트 창은 시작 화면이 끝난 뒤에 표시"
+    ],
+    "files": [
+      "apps/mobile/app.json",
+      "apps/mobile/app/_layout.tsx",
+      "apps/mobile/scripts/make-icons.mjs",
+      "apps/mobile/src/widgets/launch-splash/launch-splash.tsx",
+      "apps/mobile/src/shared/ui/papyrus-mark.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-036",
     "date": "2026-12-31",
     "title": "모바일 앱 — 업데이트 창에 재치와 '달라진 점', 내 서재·AI에게 묻기 새 단장",

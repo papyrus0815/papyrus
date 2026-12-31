@@ -24,7 +24,8 @@ import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
 import { useTheme } from '@/src/shared/theme/theme-provider'
-import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { BrandMark, Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { PapyrusMark } from '@/src/shared/ui/papyrus-mark'
 
 function getCleanLoginError(error: unknown): string {
   const currentUrl = getApiBaseUrl()
@@ -160,17 +161,13 @@ export default function LoginScreen() {
                 <View
                   style={[
                     styles.brandSquircle,
-                    { backgroundColor: colors.brand.primarySoft },
+                    { backgroundColor: BrandMark.background },
                   ]}
                 >
-                  <Ionicons
-                    name="book-outline"
-                    size={26}
-                    color={colors.brand.primary}
-                  />
+                  <PapyrusMark size={58} />
                 </View>
                 <Text style={[styles.welcomeTitle, { color: colors.text.primary }]}>
-                  Papyrus
+                  파피루스
                 </Text>
                 <Text style={[styles.welcomeSubtitle, { color: colors.text.secondary }]}>
                   역사 지식 아카이브
@@ -406,7 +403,7 @@ export default function LoginScreen() {
                   ) : null}
 
                   <Text style={[styles.serverHint, { color: colors.text.muted }]}>
-                    연결할 Papyrus API 서버 주소
+                    연결할 파피루스 서버 주소
                   </Text>
                   <TextInput
                     value={serverDraft}

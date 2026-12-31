@@ -61,6 +61,16 @@ export interface ColorPalette {
   }
 }
 
+/** 로고와 시작 화면의 색 — 밝은·어두운 화면에서 똑같다 */
+export const BrandMark = {
+  background: '#6366F1',
+  roll: '#FFFFFF',
+  sheet: '#FFF6E0',
+  ink: '#34378F',
+  cheek: '#FFB4A2',
+  softText: '#E0E2FF',
+} as const
+
 export const DarkPalette: ColorPalette = {
   scheme: 'dark',
   bg: {

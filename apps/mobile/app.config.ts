@@ -31,7 +31,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   const bundleIdentifier = isDevVariant ? `${baseBundleId}.dev` : baseBundleId
   const androidPackage = isDevVariant ? `${baseAndroidPkg}.dev` : baseAndroidPkg
-  const appName = isDevVariant ? 'Papyrus (Dev)' : (config.name ?? 'Papyrus')
+  const appName = isDevVariant ? '파피루스 (개발)' : (config.name ?? '파피루스')
 
   const existingPlugins = config.plugins ?? []
 

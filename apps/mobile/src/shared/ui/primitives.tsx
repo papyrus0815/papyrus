@@ -25,7 +25,9 @@ import {
   Radii,
   Space,
   Typography,
+  BrandMark,
 } from '@/src/shared/theme/tokens'
+import { PapyrusMark } from './papyrus-mark'
 
 /**
  * 정갈한 전역 메뉴 호출 버튼
@@ -53,10 +55,10 @@ export function RailTriggerButton({ onPress }: { onPress: () => void }) {
       <View
         style={[
           styles.pBadge,
-          { backgroundColor: colors.brand.primary },
+          { backgroundColor: BrandMark.background },
         ]}
       >
-        <Text style={styles.pBadgeText}>P</Text>
+        <PapyrusMark size={27} />
       </View>
       <Ionicons name="menu-outline" size={16} color={colors.text.secondary} />
     </Pressable>
@@ -706,11 +708,6 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  pBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 12.5,
-    fontWeight: '800',
   },
   headerWrap: {
     flexDirection: 'row',

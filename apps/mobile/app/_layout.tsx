@@ -1,8 +1,9 @@
-import React, { useEffect } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import React, { useCallback, useEffect, useState } from 'react'
+import { StyleSheet, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { Stack, useSegments } from 'expo-router'
+import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
@@ -10,7 +11,13 @@ import { useAuthStore } from '@/src/entities/session/auth-store'
 import { nav } from '@/src/shared/lib/nav'
 import { ThemeProvider, useTheme } from '@/src/shared/theme/theme-provider'
 import { AppUpdateModal } from '@/src/widgets/app-update/app-update-modal'
+import { LaunchSplash } from '@/src/widgets/launch-splash/launch-splash'
 import { RecordQuickActions } from '@/src/widgets/quick-actions/record-quick-actions'
+
+// 휴대폰이 띄운 첫 화면은 우리 시작 화면이 그려진 뒤에 걷는다
+void SplashScreen.preventAutoHideAsync().catch(() => undefined)
+// 같은 그림으로 이어지므로 서서히 지우면 오히려 겹쳐 보인다
+SplashScreen.setOptions({ duration: 0, fade: false })
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -28,6 +35,8 @@ function NavigationShell() {
   const bootstrap = useAuthStore((state) => state.bootstrap)
   const hydrateBookmarks = useBookmarkStore((state) => state.hydrate)
   const segments = useSegments()
+  const [splashing, setSplashing] = useState(true)
+  const endSplash = useCallback(() => setSplashing(false), [])
 
   useEffect(() => {
     void bootstrap()
@@ -46,18 +55,21 @@ function NavigationShell() {
     }
   }, [status, segments])
 
-  if (status === 'booting') {
-    return (
-      <View style={[styles.bootScreen, { backgroundColor: colors.bg.canvas }]}>
-        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-        <ActivityIndicator size="large" color={colors.brand.primary} />
-      </View>
-    )
-  }
+  const isBooting = status === 'booting'
 
   return (
+    <View style={[styles.flex, { backgroundColor: colors.bg.canvas }]}>
+      <StatusBar style={splashing || scheme === 'dark' ? 'light' : 'dark'} />
+      {isBooting ? null : <AppScreens splashing={splashing} />}
+      {splashing ? <LaunchSplash ready={!isBooting} onDone={endSplash} /> : null}
+    </View>
+  )
+}
+
+function AppScreens({ splashing }: { splashing: boolean }) {
+  const { colors } = useTheme()
+  return (
     <>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -88,7 +100,7 @@ function NavigationShell() {
         <Stack.Screen name="bookmarks" />
       </Stack>
       <RecordQuickActions />
-      <AppUpdateModal ready />
+      <AppUpdateModal ready={!splashing} />
     </>
   )
 }
@@ -109,9 +121,4 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  bootScreen: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 })

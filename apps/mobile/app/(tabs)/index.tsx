@@ -520,7 +520,7 @@ export default function HomeScreen() {
       <View style={styles.topUtilityBar}>
         <RailTriggerButton onPress={() => setDrawerOpen(true)} />
         <Text style={[styles.brandTitle, { color: colors.text.primary }]}>
-          Papyrus
+          파피루스
         </Text>
         <View style={styles.topRightIcons}>
           <HeaderIconButton
