@@ -14,7 +14,8 @@
 import { useState } from 'react'
 
 import { useQueryClient } from '@tanstack/react-query'
-import { FiArrowRight, FiCheck, FiX, FiZap } from 'react-icons/fi'
+import { FiCheck, FiChevronRight, FiX } from 'react-icons/fi'
+import { LuSparkles } from 'react-icons/lu'
 import styled from 'styled-components'
 
 import { militaryUnitQueryKeys } from '@/entities/military-unit'
@@ -26,14 +27,15 @@ import type {
   EventFormAssistUnmatchedRelatedEvent,
 } from '@/shared/api/ai-copilot'
 import type { EventFormGroundingCheck } from '@/shared/api/event-form-grounding'
-import { AiFormAssistPanel } from '@/shared/ui/ai-form-assist-bar'
 import type { CountryPickerProps } from '@/shared/ui/country-picker'
 
+import type { AiFilledKey, AiFilledValues } from '../lib/ai-filled'
 import {
-  countBatchReadyAiCandidates,
+  listBatchReadyAiCandidates,
   runBatchCreateAiCandidates,
 } from '../lib/batch-create-ai-candidates'
-
+import { type AiBatchReady, AiBatchRegisterModal } from './ai-batch-register-modal'
+import { EventAiComposer } from './event-ai-composer'
 import {
   type EventFormGrounding,
   EventFormGroundingChecks,
@@ -61,13 +63,6 @@ type CountryRef = {
   historicalCountryId?: string | null
 }
 
-const STEP_TITLE_KO: Record<2 | 3 | 4 | 5, string> = {
-  2: '2. 기본 정보',
-  3: '3. 참여 국가',
-  4: '4. 진영 · 인물',
-  5: '5. 맥락 · 위치',
-}
-
 export interface EventAiStudioSidebarProps {
   eventTitle: string
   activeStudioStep?: StudioStepNumber
@@ -80,6 +75,8 @@ export interface EventAiStudioSidebarProps {
   aiOverwrite: boolean
   onAiOverwriteChange: (next: boolean) => void
   aiLastSummary: string | null
+  aiFilled: AiFilledValues
+  onJumpToFilled: (key: AiFilledKey, step: 2 | 3 | 4 | 5) => void
   aiErrorMessage: string | null
   aiDiagnostics: ReadonlyArray<string>
   onRunAi: (promptText: string, modelId: string) => void
@@ -155,6 +152,8 @@ export function EventAiStudioSidebar({
   aiOverwrite,
   onAiOverwriteChange,
   aiLastSummary,
+  aiFilled,
+  onJumpToFilled,
   aiErrorMessage,
   aiDiagnostics,
   onRunAi,
@@ -200,7 +199,7 @@ export function EventAiStudioSidebar({
     completed: number
     total: number
   } | null>(null)
-  const [queueViewMode, setQueueViewMode] = useState<'step' | 'all'>('step')
+  const [batchListOpen, setBatchListOpen] = useState(false)
 
   const step3PendingCount = unmatchedParticipants.length
   const step4PendingCount =
@@ -211,17 +210,7 @@ export function EventAiStudioSidebar({
   const totalPendingCount =
     step3PendingCount + step4PendingCount + step5PendingCount
 
-  const isStepFiltered =
-    queueViewMode === 'step' && activeStudioStep >= 2 && activeStudioStep <= 5
-
-  const currentStepPendingCount =
-    activeStudioStep === 3
-      ? step3PendingCount
-      : activeStudioStep === 4
-        ? step4PendingCount
-        : activeStudioStep === 5
-          ? step5PendingCount
-          : 0
+  const isStepFiltered = activeStudioStep >= 2 && activeStudioStep <= 5
 
   const showParticipantsSection =
     unmatchedParticipants.length > 0 &&
@@ -238,10 +227,6 @@ export function EventAiStudioSidebar({
     unmatchedRelatedEvents.length > 0 &&
     (!isStepFiltered || activeStudioStep === 5)
 
-  const visiblePendingCount = isStepFiltered
-    ? currentStepPendingCount
-    : totalPendingCount
-
   const otherStepJumps: Array<{
     step: 3 | 4 | 5
     label: string
@@ -251,21 +236,21 @@ export function EventAiStudioSidebar({
     if (activeStudioStep !== 3 && step3PendingCount > 0) {
       otherStepJumps.push({
         step: 3,
-        label: '3. 참여 국가',
+        label: '참여 국가',
         count: step3PendingCount,
       })
     }
     if (activeStudioStep !== 4 && step4PendingCount > 0 && hasActorsStep) {
       otherStepJumps.push({
         step: 4,
-        label: `4. ${actorsStepLabel}`,
+        label: actorsStepLabel,
         count: step4PendingCount,
       })
     }
     if (activeStudioStep !== 5 && step5PendingCount > 0) {
       otherStepJumps.push({
         step: 5,
-        label: hasActorsStep ? '5. 맥락 · 위치' : '4. 맥락 · 위치',
+        label: '맥락 · 위치',
         count: step5PendingCount,
       })
     }
@@ -282,7 +267,7 @@ export function EventAiStudioSidebar({
             ? ['person']
             : []
 
-  const batchCandidateCount = countBatchReadyAiCandidates({
+  const batchReady = listBatchReadyAiCandidates({
     unmatchedParticipants,
     unmatchedMilitaryUnits,
     unmatchedPersons,
@@ -290,18 +275,23 @@ export function EventAiStudioSidebar({
     primaryParticipantModernId,
     primaryParticipantHistId,
   })
+  const batchCandidateCount = Object.values(batchReady).reduce(
+    (sum, items) => sum + items.length,
+    0,
+  )
 
-  const handleBatchCreateReady = async () => {
-    if (batchCreating || batchCandidateCount === 0) return
+  const handleBatchCreate = async (selected: AiBatchReady) => {
+    if (batchCreating) return
+    setBatchListOpen(false)
     setBatchCreating(true)
-    setBatchProgress({ completed: 0, total: batchCandidateCount })
+    setBatchProgress(null)
     try {
       await runBatchCreateAiCandidates({
         eventTitle,
-        unmatchedParticipants,
-        unmatchedMilitaryUnits,
-        unmatchedPersons,
-        unmatchedOrganizations,
+        unmatchedParticipants: selected.countries,
+        unmatchedMilitaryUnits: selected.units,
+        unmatchedPersons: selected.persons,
+        unmatchedOrganizations: selected.organizations,
         primaryParticipantModernId,
         primaryParticipantHistId,
         fallbackCountryForPerson,
@@ -349,165 +339,59 @@ export function EventAiStudioSidebar({
         )
       : []
 
-  const stepHeaderLabel =
-    activeStudioStep === 4
-      ? `4. ${actorsStepLabel}`
-      : activeStudioStep === 5 && !hasActorsStep
-        ? '4. 맥락 · 위치'
-        : activeStudioStep >= 2
-          ? STEP_TITLE_KO[activeStudioStep as 2 | 3 | 4 | 5]
-          : '전체'
-
   return (
-    <SidebarShell aria-label="AI 초안 및 미등록 항목 확인 사이드바">
-      <ScopeBar role="radiogroup" aria-label="AI 채우기 범위">
-        <ScopeLabel>채우기 범위</ScopeLabel>
-        <ScopeRightControls>
-          <ScopeSegment>
-            <ScopePill
-              type="button"
-              role="radio"
-              aria-checked={aiFillScope === 'full'}
-              $active={aiFillScope === 'full'}
-              onClick={() => onAiFillScopeChange('full')}
-              title="제목·기간·참여국은 물론 진영·핵심 인물·군부대·조약·연관 사건까지 한 번에 채웁니다"
-            >
-              전체 구성
-            </ScopePill>
-            <ScopePill
-              type="button"
-              role="radio"
-              aria-checked={aiFillScope === 'basic'}
-              $active={aiFillScope === 'basic'}
-              onClick={() => onAiFillScopeChange('basic')}
-              title="제목·기간·분야·참여국·위치 등 기본 골격만 채우고 인물·부대·조직 후보는 생략합니다"
-            >
-              기본 골격만
-            </ScopePill>
-          </ScopeSegment>
-          {onClose && (
-            <CollapseSidebarBtn
-              type="button"
-              onClick={onClose}
-              aria-label="우측 AI 사이드바 접기"
-              title="AI 사이드바 접기 (상단 AI 도우미 버튼으로 언제든 다시 열 수 있습니다)"
-            >
-              <FiX size={14} aria-hidden="true" />
-            </CollapseSidebarBtn>
-          )}
-        </ScopeRightControls>
-      </ScopeBar>
+    <SidebarShell aria-label="AI 도우미">
+      <SidebarHead>
+        <LuSparkles size={16} aria-hidden />
+        <h2>AI 도우미</h2>
+        {onClose && (
+          <CollapseSidebarBtn type="button" onClick={onClose} aria-label="AI 도우미 닫기" title="닫기">
+            <FiX size={16} aria-hidden="true" />
+          </CollapseSidebarBtn>
+        )}
+      </SidebarHead>
 
-      <AiFormAssistPanel
-        isOpen
-        hideCloseButton
+      <EventAiComposer
+        seedText={initialPromptSeed || eventTitle}
         loading={aiLoading}
-        title="AI 사건 초안 스튜디오"
-        subtitle={
-          aiFillScope === 'basic'
-            ? '제목·기간·분야·참여국·위치 등 핵심 골격만 빠르게 채웁니다.'
-            : '사건명·설명·사료 원문을 넣으면 각 단계 양식을 채우고, 지금 보고 있는 단계의 미등록 후보만 아래에 보여 줍니다.'
-        }
-        placeholder="사건명이나 설명·사료 원문을 붙여넣으세요..."
-        initialSeedText={initialPromptSeed || eventTitle}
-        overwriteExisting={aiOverwrite}
+        scope={aiFillScope}
+        onScopeChange={onAiFillScopeChange}
+        overwrite={aiOverwrite}
         onOverwriteChange={onAiOverwriteChange}
-        onRun={onRunAi}
-        onClose={() => undefined}
-        lastSummaryNote={aiLastSummary}
+        summary={aiLastSummary}
+        filled={aiFilled}
+        onJumpToFilled={onJumpToFilled}
         errorMessage={aiErrorMessage}
-        diagnosticNotes={aiDiagnostics}
+        diagnostics={aiDiagnostics}
+        onRun={onRunAi}
         onUndo={onUndoAi}
       />
 
-      <QueueCard aria-label="확인이 필요한 항목 큐">
-        <QueueHeader>
-          <QueueTitleGroup>
-            <QueueTitle>
-              {isStepFiltered
-                ? `${stepHeaderLabel} 확인 항목`
-                : '전체 확인 항목'}
-            </QueueTitle>
-            <QueueCountBadge $active={visiblePendingCount > 0}>
-              {visiblePendingCount}
-            </QueueCountBadge>
-          </QueueTitleGroup>
+      {totalPendingCount === 0 && (aiLastSummary || hasGroundingInput) && !aiLoading && (
+        <DoneLine>
+          <FiCheck size={14} aria-hidden="true" />더 확인할 것이 없습니다
+        </DoneLine>
+      )}
 
-          {activeStudioStep >= 2 && totalPendingCount > 0 && (
-            <FilterToggleGroup role="group" aria-label="확인 항목 표시 범위">
-              <FilterToggleBtn
-                type="button"
-                $active={queueViewMode === 'step'}
-                onClick={() => setQueueViewMode('step')}
-              >
-                이 단계 ({currentStepPendingCount})
-              </FilterToggleBtn>
-              <FilterToggleBtn
-                type="button"
-                $active={queueViewMode === 'all'}
-                onClick={() => setQueueViewMode('all')}
-              >
-                전체 ({totalPendingCount})
-              </FilterToggleBtn>
-            </FilterToggleGroup>
-          )}
-        </QueueHeader>
+      {(totalPendingCount > 0 || grounding.loading || matchingGroundingChecks.length > 0) && (
+      <QueueCard aria-label="남은 확인">
+        {totalPendingCount > 0 && (
+          <QueueHeader>
+            <QueueTitle>남은 확인 {totalPendingCount}</QueueTitle>
+            <QueueHint>AI가 찾았지만 아직 등록되지 않은 자료입니다</QueueHint>
+          </QueueHeader>
+        )}
 
-        {batchCandidateCount > 0 &&
-          (!isStepFiltered ||
-            activeStudioStep === 2 ||
-            activeStudioStep === 3 ||
-            activeStudioStep === 4) && (
-            <BatchCreateBtn
-              type="button"
-              disabled={batchCreating || aiLoading}
-              onClick={() => {
-                void handleBatchCreateReady()
-              }}
-              title="기존 중복 의심 후보가 없는 신규 국가·인물·군부대·기업·조직·정당을 AI 초안으로 한 번에 생성하고 양식에 연결합니다"
-            >
-              <FiZap size={12} aria-hidden="true" />
-              {batchCreating
-                ? batchProgress && batchProgress.total > 0
-                  ? `일괄 생성·연결 중 (${batchProgress.completed}/${batchProgress.total})…`
-                  : '일괄 생성·연결 중…'
-                : `확실한 후보 ${batchCandidateCount}건 한 번에 생성`}
-            </BatchCreateBtn>
-          )}
-
-        {visiblePendingCount === 0 ? (
-          <EmptyQueueState>
-            {totalPendingCount === 0 ? (
-              aiLastSummary || hasGroundingInput ? (
-                <>
-                  <DoneBadge>
-                    <FiCheck size={12.5} aria-hidden="true" />
-                    모든 단계의 미등록 후보가 정리되었습니다
-                  </DoneBadge>
-                  <span>상단 사건 등록 버튼으로 바로 저장할 수 있습니다.</span>
-                </>
-              ) : (
-                <span>
-                  위 입력칸에서 AI 채우기를 실행하면 각 단계 양식이 자동으로 채워지고, 현재 보고 있는 단계의 미등록 후보만 이곳에 나타납니다.
-                </span>
-              )
-            ) : (
-              <>
-                <DoneBadge>
-                  <FiCheck size={12.5} aria-hidden="true" />이 단계에는 미등록 후보가 없습니다
-                </DoneBadge>
-                <span>
-                  지금 바로 사건을 등록하거나, 아래 다른 단계의 후보만 골라 확인할 수 있습니다.
-                </span>
-              </>
-            )}
-          </EmptyQueueState>
-        ) : (
+        {(showParticipantsSection ||
+          showPersonsSection ||
+          showMilitaryUnitsSection ||
+          showOrganizationsSection ||
+          showRelatedEventsSection) && (
           <QueueSections>
             {showParticipantsSection && (
               <QueueSection>
                 <SectionHead>
-                  <strong>미등록 참여국 ({unmatchedParticipants.length})</strong>
+                  <strong>새 나라 {unmatchedParticipants.length}</strong>
                   <ClearTextBtn type="button" onClick={onClearParticipants}>
                     모두 비우기
                   </ClearTextBtn>
@@ -533,7 +417,7 @@ export function EventAiStudioSidebar({
             {showPersonsSection && (
               <QueueSection>
                 <SectionHead>
-                  <strong>미등록 인물 ({unmatchedPersons.length})</strong>
+                  <strong>새 인물 {unmatchedPersons.length}</strong>
                   <ClearTextBtn type="button" onClick={onClearPersons}>
                     모두 비우기
                   </ClearTextBtn>
@@ -564,7 +448,7 @@ export function EventAiStudioSidebar({
               <QueueSection>
                 <SectionHead>
                   <strong>
-                    미등록 군부대·사령부 ({unmatchedMilitaryUnits.length})
+                    새 부대 {unmatchedMilitaryUnits.length}
                   </strong>
                   <ClearTextBtn type="button" onClick={onClearMilitaryUnits}>
                     모두 비우기
@@ -593,7 +477,7 @@ export function EventAiStudioSidebar({
               <QueueSection>
                 <SectionHead>
                   <strong>
-                    미등록 조직·정당·기업 ({unmatchedOrganizations.length})
+                    새 기구·조직 {unmatchedOrganizations.length}
                   </strong>
                   <ClearTextBtn type="button" onClick={onClearOrganizations}>
                     모두 비우기
@@ -622,7 +506,7 @@ export function EventAiStudioSidebar({
               <QueueSection>
                 <SectionHead>
                   <strong>
-                    선행·후속 연관 사건 후보 ({unmatchedRelatedEvents.length})
+                    앞뒤 사건 {unmatchedRelatedEvents.length}
                   </strong>
                   <ClearTextBtn type="button" onClick={onClearRelatedEvents}>
                     모두 비우기
@@ -653,22 +537,33 @@ export function EventAiStudioSidebar({
         )}
 
         {otherStepJumps.length > 0 && onJumpToStudioStep && (
-          <OtherStepsBar aria-label="다른 단계 미등록 항목 바로가기">
-            <OtherStepsLabel>다른 단계 확인 대기</OtherStepsLabel>
-            <OtherStepsChips>
-              {otherStepJumps.map((jumpItem) => (
-                <OtherStepJumpBtn
-                  key={jumpItem.step}
-                  type="button"
-                  onClick={() => onJumpToStudioStep(jumpItem.step)}
-                >
-                  <span>{jumpItem.label}</span>
-                  <b>{jumpItem.count}</b>
-                  <FiArrowRight size={11.5} aria-hidden="true" />
-                </OtherStepJumpBtn>
-              ))}
-            </OtherStepsChips>
-          </OtherStepsBar>
+          <OtherSteps aria-label="다른 단계에 남은 확인">
+            {otherStepJumps.map((jumpItem) => (
+              <button
+                key={jumpItem.step}
+                type="button"
+                onClick={() => onJumpToStudioStep(jumpItem.step)}
+              >
+                <span>{jumpItem.label}</span>
+                <b>{jumpItem.count}</b>
+                <FiChevronRight size={14} aria-hidden="true" />
+              </button>
+            ))}
+          </OtherSteps>
+        )}
+
+        {batchCandidateCount > 0 && (
+          <BatchCreateBtn
+            type="button"
+            disabled={batchCreating || aiLoading}
+            onClick={() => setBatchListOpen(true)}
+          >
+            {batchCreating
+              ? batchProgress && batchProgress.total > 0
+                ? `등록하는 중 ${batchProgress.completed}/${batchProgress.total}`
+                : '등록하는 중'
+              : `새로 등록할 ${batchCandidateCount}건 보기`}
+          </BatchCreateBtn>
         )}
 
         {(grounding.loading || matchingGroundingChecks.length > 0) && (
@@ -687,6 +582,14 @@ export function EventAiStudioSidebar({
           </GroundingFooter>
         )}
       </QueueCard>
+      )}
+      {batchListOpen && (
+        <AiBatchRegisterModal
+          ready={batchReady}
+          onClose={() => setBatchListOpen(false)}
+          onRegister={(selected) => void handleBatchCreate(selected)}
+        />
+      )}
     </SidebarShell>
   )
 }
@@ -698,26 +601,29 @@ const SidebarShell = styled.aside`
   min-width: 0;
 `
 
-const ScopeBar = styled.div`
+const SidebarHead = styled.div`
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  padding: 0 2px;
-  border: none;
-  background: transparent;
+  min-height: 30px;
+  color: ${({ theme }) => (theme.mode === 'dark' ? '#c4b5fd' : '#7c3aed')};
+
+  h2 {
+    flex: 1;
+    margin: 0;
+    color: ${({ theme }) => theme.colors.text.primary};
+    font-size: 15px;
+    font-weight: 700;
+  }
 `
 
-const ScopeLabel = styled.span`
-  font-size: 11.5px;
-  font-weight: 650;
-  color: ${({ theme }) => theme.colors.text.secondary};
-`
-
-const ScopeRightControls = styled.div`
-  display: inline-flex;
+const DoneLine = styled.div`
+  display: flex;
   align-items: center;
   gap: 6px;
+  padding: 0 4px;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font-size: 12.5px;
 `
 
 const CollapseSidebarBtn = styled.button`
@@ -741,45 +647,11 @@ const CollapseSidebarBtn = styled.button`
   }
 `
 
-const ScopeSegment = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 2px;
-  border-radius: 999px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.07)'
-      : 'rgba(15, 23, 42, 0.06)'};
-`
-
-const ScopePill = styled.button<{ $active: boolean }>`
-  height: 25px;
-  padding: 0 11px;
-  border: none;
-  border-radius: 999px;
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: ${({ $active }) => ($active ? 650 : 500)};
-  cursor: pointer;
-  background: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? '#262932'
-        : '#ffffff'
-      : 'transparent'};
-  color: ${({ $active, theme }) =>
-    $active ? theme.colors.text.primary : theme.colors.text.secondary};
-`
-
 const QueueCard = styled.section`
   border-radius: 16px;
-  border: none;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.045)'
-      : 'rgba(15, 23, 42, 0.032)'};
-  padding: 14px 15px;
+  border: 1px solid ${({ theme }) => theme.colors.border.light};
+  background: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(255, 255, 255, 0.03)' : '#ffffff')};
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 11px;
@@ -787,87 +659,28 @@ const QueueCard = styled.section`
 
 const QueueHeader = styled.div`
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-`
-
-const QueueTitleGroup = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+  flex-direction: column;
+  gap: 2px;
 `
 
 const QueueTitle = styled.h3`
   margin: 0;
-  font-size: 13px;
-  font-weight: 700;
   color: ${({ theme }) => theme.colors.text.primary};
-`
-
-const QueueCountBadge = styled.span<{ $active: boolean }>`
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
+  font-size: 14.5px;
   font-weight: 700;
-  background: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? '#e5e7eb'
-        : '#111827'
-      : theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.06)'};
-  color: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? '#111827'
-        : '#ffffff'
-      : theme.colors.text.tertiary};
 `
 
-const FilterToggleGroup = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 999px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark'
-      ? 'rgba(255, 255, 255, 0.07)'
-      : 'rgba(15, 23, 42, 0.055)'};
-`
-
-const FilterToggleBtn = styled.button<{ $active: boolean }>`
-  height: 22px;
-  padding: 0 9px;
-  border: none;
-  border-radius: 999px;
-  font: inherit;
-  font-size: 11px;
-  font-weight: ${({ $active }) => ($active ? 700 : 500)};
-  cursor: pointer;
-  background: ${({ $active, theme }) =>
-    $active
-      ? theme.mode === 'dark'
-        ? '#262932'
-        : '#ffffff'
-      : 'transparent'};
-  color: ${({ $active, theme }) =>
-    $active ? theme.colors.text.primary : theme.colors.text.secondary};
+const QueueHint = styled.span`
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  font-size: 12px;
 `
 
 const BatchCreateBtn = styled.button`
   width: 100%;
-  height: 30px;
+  flex: none;
+  height: 38px;
   padding: 0 12px;
-  border-radius: 9px;
+  border-radius: 11px;
   border: 1px solid
     ${({ theme }) =>
       theme.mode === 'dark'
@@ -879,7 +692,7 @@ const BatchCreateBtn = styled.button`
       : 'rgba(15, 23, 42, 0.035)'};
   color: ${({ theme }) => theme.colors.text.primary};
   font: inherit;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 650;
   display: inline-flex;
   align-items: center;
@@ -898,25 +711,6 @@ const BatchCreateBtn = styled.button`
     opacity: 0.55;
     cursor: not-allowed;
   }
-`
-
-const EmptyQueueState = styled.div`
-  padding: 8px 2px 2px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  font-size: 12px;
-  line-height: 1.55;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-`
-
-const DoneBadge = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12.5px;
-  font-weight: 650;
-  color: ${({ theme }) => theme.colors.text.primary};
 `
 
 const QueueSections = styled.div`
@@ -970,58 +764,36 @@ const ClearTextBtn = styled.button`
   }
 `
 
-const OtherStepsBar = styled.div`
-  padding-top: 10px;
-  border-top: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(15, 23, 42, 0.07)'};
+const OtherSteps = styled.nav`
   display: flex;
   flex-direction: column;
-  gap: 6px;
-`
+  border-top: 1px solid ${({ theme }) => theme.colors.border.light};
 
-const OtherStepsLabel = styled.span`
-  font-size: 11px;
-  font-weight: 650;
-  color: ${({ theme }) => theme.colors.text.tertiary};
-`
-
-const OtherStepsChips = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-`
-
-const OtherStepJumpBtn = styled.button`
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid
-    ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.14)'
-        : 'rgba(15, 23, 42, 0.12)'};
-  background: transparent;
-  color: ${({ theme }) => theme.colors.text.primary};
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-
+  button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: ${({ theme }) => theme.colors.text.tertiary};
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  span {
+    flex: 1;
+    color: ${({ theme }) => theme.colors.text.secondary};
+    font-weight: 600;
+    text-align: left;
+  }
   b {
+    color: ${({ theme }) => theme.colors.text.primary};
     font-weight: 700;
   }
-
-  &:hover {
-    background: ${({ theme }) =>
-      theme.mode === 'dark'
-        ? 'rgba(255, 255, 255, 0.07)'
-        : 'rgba(15, 23, 42, 0.045)'};
+  button:hover span {
+    color: ${({ theme }) => theme.colors.text.primary};
   }
 `
 

@@ -93,14 +93,15 @@ function defaultBatchOrgScope(orgType: OrganizationType): OrganizationScope {
   return 'NATIONAL'
 }
 
-export function countBatchReadyAiCandidates(params: {
+/** 비슷한 기존 자료를 못 찾아 새로 등록할 만한 후보 — 등록 전 명단과 건수가 같은 기준을 쓴다 */
+export function listBatchReadyAiCandidates(params: {
   unmatchedParticipants?: ReadonlyArray<EventFormAssistParticipant>
   unmatchedMilitaryUnits: ReadonlyArray<EventFormAssistUnmatchedMilitaryUnit>
   unmatchedPersons: ReadonlyArray<EventFormAssistUnmatchedPerson>
   unmatchedOrganizations?: ReadonlyArray<EventFormAssistUnmatchedOrganization>
   primaryParticipantModernId?: string
   primaryParticipantHistId?: string
-}): number {
+}) {
   const readyCountries = (params.unmatchedParticipants ?? []).filter(
     (countryItem) => (countryItem.possibleMatches?.length ?? 0) === 0,
   )
@@ -124,11 +125,20 @@ export function countBatchReadyAiCandidates(params: {
   const readyOrganizations = (params.unmatchedOrganizations ?? []).filter(
     (orgItem) => (orgItem.possibleMatches?.length ?? 0) === 0,
   )
+  return {
+    countries: readyCountries,
+    units: readyUnits,
+    persons: readyPersons,
+    organizations: readyOrganizations,
+  }
+}
+
+export function countBatchReadyAiCandidates(
+  params: Parameters<typeof listBatchReadyAiCandidates>[0],
+): number {
+  const ready = listBatchReadyAiCandidates(params)
   return (
-    readyCountries.length +
-    readyUnits.length +
-    readyPersons.length +
-    readyOrganizations.length
+    ready.countries.length + ready.units.length + ready.persons.length + ready.organizations.length
   )
 }
 

@@ -160,6 +160,14 @@ import {
   type LinkedPersonSummary,
   UnmatchedPersonCandidates,
 } from '@/widgets/event-form/ui/unmatched-person-candidates'
+import {
+  type AiFilledKey,
+  type AiFilledValues,
+  canAiFill,
+  listAiFilled,
+  untouchedAiFields,
+} from '@/widgets/event-form/lib/ai-filled'
+import { AiFilledContext } from '@/widgets/event-form/ui/ai-filled-mark'
 import { AiFoundBlock } from '@/widgets/event-form/ui/ai-found-block'
 import { activeInk } from '@/pages/events/create/event-create.styles'
 import { useHistoricalCountryFormModal } from '@/widgets/historical-country/historical-country-form/model/use-historical-country-form-modal.hook'
@@ -595,9 +603,11 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     Boolean(aiSidebarMode && initialAiPromptSeed),
   )
   const [aiLoading, setAiLoading] = useState(false)
-  const [aiOverwrite, setAiOverwrite] = useState(true)
+  const [aiOverwrite, setAiOverwrite] = useState(false)
   const [aiFillScope, setAiFillScope] = useState<EventAiFillScope>('full')
   const [aiLastSummary, setAiLastSummary] = useState<string | null>(null)
+  /** AI가 채운 칸과 그때 넣은 값 — 값이 그대로인 칸에만 ✦가 붙는다 */
+  const [aiFilled, setAiFilled] = useState<AiFilledValues>({})
   const [aiErrorMessage, setAiErrorMessage] = useState<string | null>(null)
   const [aiDiagnostics, setAiDiagnostics] = useState<string[]>([])
   const [aiUnmatchedPersons, setAiUnmatchedPersons] = useState<
@@ -2840,6 +2850,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     setAiUnmatchedMilitaryUnits([])
     setAiUndoSnapshot(null)
     setAiLastSummary(null)
+    setAiFilled({})
     notify.info('AI 초안 채우기 이전 입력 상태로 되돌렸습니다.')
   }, [
     aiUndoSnapshot,
@@ -2962,61 +2973,63 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         })
 
         const shouldOverwrite = options?.keepExisting ? false : aiOverwrite
-        let filledCount = 0
+        const filled: AiFilledValues = {}
+        const mayFill = (key: AiFilledKey, current: string) =>
+          canAiFill(current, aiFilled[key], shouldOverwrite)
 
-        if (res.title && (shouldOverwrite || !title.trim())) {
+        if (res.title && (mayFill('title', title))) {
           setTitle(res.title)
-          filledCount += 1
+          filled.title = res.title
         }
-        if (res.subtitle && (shouldOverwrite || !subtitle.trim())) {
+        if (res.subtitle && (mayFill('subtitle', subtitle))) {
           setSubtitle(res.subtitle)
-          filledCount += 1
+          filled.subtitle = res.subtitle
         }
         if (
           res.originalTitle &&
-          (shouldOverwrite || !originalTitle.trim())
+          (mayFill('originalTitle', originalTitle))
         ) {
           setOriginalTitle(res.originalTitle)
-          filledCount += 1
+          filled.originalTitle = res.originalTitle
         }
-        if (res.description && (shouldOverwrite || !description.trim())) {
+        if (res.description && (mayFill('description', description))) {
           setDescription(res.description)
-          filledCount += 1
+          filled.description = res.description
         }
-        if (res.startDate && (shouldOverwrite || !startDate)) {
+        if (res.startDate && (mayFill('startDate', startDate))) {
           setStartDate(res.startDate)
           setStartDatePrecision(res.startDatePrecision)
-          filledCount += 1
+          filled.startDate = res.startDate
         }
-        if (res.endDate && (shouldOverwrite || !endDate)) {
+        if (res.endDate && (mayFill('endDate', endDate))) {
           setEndDate(res.endDate)
           setEndDatePrecision(res.endDatePrecision)
-          filledCount += 1
+          filled.endDate = res.endDate
         }
-        if (res.location && (shouldOverwrite || !location.trim())) {
+        if (res.location && (mayFill('location', location))) {
           setLocation(res.location)
-          filledCount += 1
+          filled.location = res.location ?? location
         }
         if (
           res.locationLatitude != null &&
           res.locationLongitude != null &&
-          (shouldOverwrite ||
+          (mayFill('location', location) ||
             (locationLatitude == null && locationLongitude == null))
         ) {
           setLocationLatitude(res.locationLatitude)
           setLocationLongitude(res.locationLongitude)
-          filledCount += 1
+          filled.location = res.location ?? location
         }
         if (res.locationNote && (shouldOverwrite || !locationNote.trim())) {
           setLocationNote(res.locationNote)
-          filledCount += 1
+          filled.location = res.location ?? location
         }
         if (
           res.keywords.length > 0 &&
-          (shouldOverwrite || keywords.length === 0)
+          (mayFill('keywords', keywords.join()))
         ) {
           setKeywords(res.keywords)
-          filledCount += 1
+          filled.keywords = res.keywords.join()
         }
 
         const resolvedDomain: EventDomainKey | '' = isEventDomainKey(res.domain)
@@ -3077,14 +3090,14 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         ) {
           categoryTouchedRef.current = true
           setCategory(resolvedDomain)
-          filledCount += 1
+          filled.category = `${effectiveDomain}/${effectiveSubtype ?? ''}`
         }
         if (
           resolvedSubtype &&
           ((shouldOverwrite && !preservePickedSubtype) || !eventType)
         ) {
           setEventType(resolvedSubtype)
-          filledCount += 1
+          filled.category = `${effectiveDomain}/${effectiveSubtype ?? ''}`
         }
         if (!isEditMode && (shouldOverwrite || !kindTouchedRef.current)) {
           kindTouchedRef.current = true
@@ -3162,7 +3175,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           if (shouldOverwrite || relatedCountries.length === 0) {
             finalParticipants = mappedParticipants
             setRelatedCountries(mappedParticipants)
-            filledCount += 1
+            filled.countries = '1'
           } else {
             const mappedByKey = new Map(
               mappedParticipants.map((row) => [participantKey(row), row]),
@@ -3202,7 +3215,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             if (additions.length > 0 || upgradedExisting) {
               finalParticipants = [...updatedExisting, ...additions]
               setRelatedCountries(finalParticipants)
-              filledCount += 1
+              filled.countries = '1'
             }
           }
         }
@@ -3223,7 +3236,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                 id: res.parentEvent.id,
                 title: res.parentEvent.title,
               })
-              filledCount += 1
+              filled.parent = '1'
             }
 
             if (res.relatedEvents && res.relatedEvents.length > 0) {
@@ -3245,7 +3258,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
               if (incomingRelated.length > 0) {
                 if (shouldOverwrite || relatedEvents.length === 0) {
                   setRelatedEvents(incomingRelated)
-                  filledCount += 1
+                  filled.related = '1'
                 } else {
                   const haveIds = new Set(
                     relatedEvents.map((item) => item.relatedEventId),
@@ -3255,7 +3268,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                   )
                   if (freshRelated.length > 0) {
                     setRelatedEvents([...relatedEvents, ...freshRelated])
-                    filledCount += 1
+                    filled.related = '1'
                   }
                 }
               }
@@ -3560,33 +3573,35 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           setFacetDrafts(candidateDrafts)
 
           if (
-            candidateDrafts.sides.names.some(
+            hasAnyAiSideSignal &&
+            (candidateDrafts.sides.names.some(
               (sideLabel) => sideLabel.trim().length > 0,
             ) ||
-            Object.keys(candidateDrafts.sides.assignment).length > 0
+              Object.keys(candidateDrafts.sides.assignment).length > 0)
           ) {
-            filledCount += 1
+            filled.sides = '1'
           }
           if (
-            candidateDrafts.persons.length > 0 ||
-            candidateDrafts.power.length > 0
+            aiPersons.length > 0 &&
+            (candidateDrafts.persons.length > 0 || candidateDrafts.power.length > 0)
           ) {
-            filledCount += 1
+            filled.persons = '1'
           }
-          if (candidateDrafts.treaty.mode !== 'none') {
-            filledCount += 1
+          if (nextTreaty !== facetDrafts.treaty && candidateDrafts.treaty.mode !== 'none') {
+            filled.treaty = '1'
           }
-          if (candidateDrafts.election) {
-            filledCount += 1
+          if (nextElection !== facetDrafts.election && candidateDrafts.election) {
+            filled.election = '1'
           }
           if (
-            candidateDrafts.organizations.length > 0 ||
-            (candidateDrafts.politicalParties?.length ?? 0) > 0
+            aiOrgs.length > 0 &&
+            (candidateDrafts.organizations.length > 0 ||
+              (candidateDrafts.politicalParties?.length ?? 0) > 0)
           ) {
-            filledCount += 1
+            filled.organizations = '1'
           }
-          if ((candidateDrafts.deployedUnits?.length ?? 0) > 0) {
-            filledCount += 1
+          if (aiUnits.length > 0 && (candidateDrafts.deployedUnits?.length ?? 0) > 0) {
+            filled.units = '1'
           }
         }
 
@@ -3614,8 +3629,12 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           }
         }
 
-        const summaryMsg = `${filledCount}개 항목 반영 (${(res.latencyMs / 1000).toFixed(1)}초)`
+        const summaryMsg = `${listAiFilled(filled).length}개 항목 반영 (${(res.latencyMs / 1000).toFixed(1)}초)`
         setAiLastSummary(summaryMsg)
+        setAiFilled((previous) => {
+          // 다시 채울 때 앞서 채운 표시를 잃지 않는다 — 되돌리면 모두 지운다
+          return { ...previous, ...filled }
+        })
         if (res.errorDetail) {
           setAiErrorMessage(res.fallbackNotice || res.errorDetail)
           setAiPanelOpen(true)
@@ -3649,6 +3668,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     [
       aiLoading,
       aiOverwrite,
+      aiFilled,
       aiFillScope,
       aiSidebarMode,
       aiPanelOpen,
@@ -3825,6 +3845,48 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
    * 참여 인물(미등록 인물·조직·인물 근거), 연관 사건(미등록 연관 사건).
    * 3·4단계 위저드에서는 해당 항목이 놓인 단계(3단계 참여국 / 4단계 인물·조직·연관 사건)로 먼저 전환한 뒤 스크롤한다.
    */
+  const aiMarks = useMemo(
+    () =>
+      untouchedAiFields(aiFilled, {
+        title,
+        subtitle,
+        originalTitle,
+        description,
+        startDate,
+        endDate,
+        location,
+        keywords: keywords.join(),
+        category: `${category}/${eventType ?? ''}`,
+      }),
+    [
+      aiFilled,
+      title,
+      subtitle,
+      originalTitle,
+      description,
+      startDate,
+      endDate,
+      location,
+      keywords,
+      category,
+      eventType,
+    ],
+  )
+  /** 도우미의 '채운 칸'을 누르면 그 단계의 그 칸으로 데려간다 */
+  const jumpToAiFilled = (key: AiFilledKey, step: 2 | 3 | 4 | 5) => {
+    handleGoToStudioStep(step)
+    window.setTimeout(() => {
+      if (key === 'persons' || key === 'organizations') {
+        document
+          .querySelector(`[data-core-record="${key}"]`)
+          ?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+        return
+      }
+      document
+        .querySelector(`[data-ai-mark="${key}"]`)
+        ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }, 160)
+  }
   const jumpToAiFound = (step: 3 | 4, targetId: string) => {
     if (isWizardMode && contentWizardStep !== step) {
       handleGoToContentStep(step)
@@ -4250,6 +4312,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       | 'studio-step4-actors'
       | 'studio-step5-context',
   ) => (
+    <AiFilledContext.Provider value={aiMarks}>
     <BasicInfoSection
       wizardViewMode={viewMode}
       periodAside={aiPeriodAside}
@@ -4689,6 +4752,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         enableDomainIntro && !isEditMode ? handleOpenDomainIntro : undefined
       }
     />
+    </AiFilledContext.Provider>
   )
 
   return (
@@ -5102,6 +5166,8 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                 aiOverwrite={aiOverwrite}
                 onAiOverwriteChange={setAiOverwrite}
                 aiLastSummary={aiLastSummary}
+                aiFilled={aiFilled}
+                onJumpToFilled={jumpToAiFilled}
                 aiErrorMessage={aiErrorMessage}
                 aiDiagnostics={aiDiagnostics}
                 onRunAi={(promptText, modelId) => {
@@ -5828,7 +5894,7 @@ const StudioSingleCenteredColumn = styled.div<{ $intro?: boolean }>`
 /**
  * 컨텐츠 폭(940px / 2단 그리드 본문 폭)을 1px도 줄이지 않도록 본문 박스 바깥 여백(width: 0 트랙)에
  * 띄워 두는 좌·우 스텝 이동 레일.
- * 2단 모드($twoCol)에서 우측 '다음' 단추는 본문과 우측 AI 사이드바 사이의 72px 통로 중앙에 놓여
+ * 2단 모드($twoCol)에서 우측 '다음' 단추는 본문과 우측 AI 사이드바 사이의 60px 통로 중앙에 놓여
  * 노트북 화면에서도 AI 사이드바와 절대 겹치지 않는다.
  */
 const StudioSideNavRail = styled.div<{
@@ -5848,7 +5914,7 @@ const StudioSideNavRail = styled.div<{
   ${({ $side, $twoCol }) =>
     $side === 'left'
       ? `right: calc(100% + ${$twoCol ? '16px' : '24px'});`
-      : `left: calc(100% + ${$twoCol ? '12px' : '24px'});`}
+      : `left: calc(100% + ${$twoCol ? '5px' : '24px'});`}
 
   ${({ $side, $twoCol }) =>
     $twoCol
@@ -6001,14 +6067,23 @@ const StudioSideStepLabel = styled.span`
 const StudioTwoColumnGrid = styled.div`
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 416px;
-  gap: 72px;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 60px;
   align-items: start;
   width: 100%;
+  box-sizing: border-box;
 
+  /* 왼쪽 '이전' 단추가 서는 자리 — 없으면 단추가 검색 칸과 사진을 가린다 */
+  @media (max-width: 1740px) {
+    padding-left: 44px;
+  }
   @media (max-width: 1180px) {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
+    padding-right: 44px;
+  }
+  @media (max-width: 640px) {
+    padding: 0;
   }
 `
 

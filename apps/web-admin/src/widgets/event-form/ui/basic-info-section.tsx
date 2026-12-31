@@ -87,6 +87,7 @@ import { notify } from '@/shared/ui/toast'
 import { shouldEndFollowStart } from '../lib/event-date-parts'
 
 import { EventHero, HeroPill } from './event-hero'
+import { AiFilledMark } from './ai-filled-mark'
 import { SeatTile } from './country-pick-map'
 import { CountryPickStage } from './country-pick-stage'
 import { CountryTile } from './participant-identity'
@@ -2357,6 +2358,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           <HeroTitleBlock $filled={Boolean(title.trim())}>
             <TitleEyebrow htmlFor="event-form-title">
               사건명 <S.Required>*</S.Required>
+              <AiFilledMark field="title" />
             </TitleEyebrow>
             <TitleInputStage>
               <TitleInput
@@ -2390,6 +2392,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                 <SubtitleAssistRow>
                   <SubtitleFieldLabel htmlFor="event-form-subtitle">
                     부제 · 이칭 <span>(선택 · 통칭·작전명·핵심 성격)</span>
+                    <AiFilledMark field="subtitle" />
                   </SubtitleFieldLabel>
                   {detachableSubtitle && (
                     <SubtitleSplitBtn
@@ -2437,6 +2440,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                 <SubtitleAssistRow>
                   <SubtitleFieldLabel htmlFor="event-form-original-title">
                     원어 사건명 <span>(선택 · 당대·현지 표기)</span>
+                    <AiFilledMark field="originalTitle" />
                   </SubtitleFieldLabel>
                 </SubtitleAssistRow>
                 <SubtitleInputRow>
@@ -2648,6 +2652,8 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           <S.FormLabel>
             <div>
               기간 <S.Required>*</S.Required>
+              <AiFilledMark field="startDate" />
+              <AiFilledMark field="endDate" />
               {isStudioFineStep && !getDateError() && (
                 <PeriodSpan $known={Boolean(periodLineText)}>
                   {periodLineText || '시작과 끝을 적으면 길이가 나옵니다'}
@@ -2930,6 +2936,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           <S.FormLabel as="span" id="event-form-category-label">
             <div>
               분야 <S.Required>*</S.Required>
+              <AiFilledMark field="category" />
             </div>
             {category && !isClassificationCollapsed && (
               <DateQuickActionBtn
@@ -3060,6 +3067,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
         <S.FormRow>
           <S.FormLabel>
             개요 설명<OptionalTag>(선택)</OptionalTag>
+            <AiFilledMark field="description" />
           </S.FormLabel>
           <S.FormField>
             <OverviewSheet>
@@ -6103,6 +6111,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           <S.FormRow>
             <S.FormLabel htmlFor="event-form-location">
               위치<OptionalTag>(선택)</OptionalTag>
+              <AiFilledMark field="location" />
             </S.FormLabel>
             <S.FormField>
               <PlaceCard $wide={isStudioFineStep}>
@@ -6485,6 +6494,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                 ? `(${keywords.length}/${KEYWORD_MAX_COUNT})`
                 : '(선택)'}
             </OptionalTag>
+            <AiFilledMark field="keywords" />
           </S.FormLabel>
           <S.FormField>
             {/* 태그 상자 — 칩과 입력이 한 상자 안에(입력 칸 아래 칩 줄이 따로 놀던 것을 태그 편집기 모양으로) */}

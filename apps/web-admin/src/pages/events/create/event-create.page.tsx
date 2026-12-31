@@ -828,7 +828,7 @@ export default function EventCreateStudioPage() {
                     <PillBadge>{formState.participantsSectionCount}</PillBadge>
                   )}
                   {pendingStep3 > 0 && (
-                    <StepPendingBadge>확인 {pendingStep3}</StepPendingBadge>
+                    <StepPendingDot role="img" aria-label={`확인할 것 ${pendingStep3}건`} />
                   )}
                 </StepSwitchPill>
 
@@ -845,7 +845,7 @@ export default function EventCreateStudioPage() {
                       <PillBadge>{formState.recordsSectionCount}</PillBadge>
                     )}
                     {pendingStep4 > 0 && (
-                      <StepPendingBadge>확인 {pendingStep4}</StepPendingBadge>
+                      <StepPendingDot role="img" aria-label={`확인할 것 ${pendingStep4}건`} />
                     )}
                   </StepSwitchPill>
                 )}
@@ -862,7 +862,7 @@ export default function EventCreateStudioPage() {
                     <PillBadge>{formState.contextSectionCount}</PillBadge>
                   )}
                   {pendingStep5 > 0 && (
-                    <StepPendingBadge>확인 {pendingStep5}</StepPendingBadge>
+                    <StepPendingDot role="img" aria-label={`확인할 것 ${pendingStep5}건`} />
                   )}
                 </StepSwitchPill>
               </>
@@ -882,14 +882,14 @@ export default function EventCreateStudioPage() {
               $active={Boolean(formState.isAiAssistOpen)}
               aria-pressed={Boolean(formState.isAiAssistOpen)}
               onClick={() => formRef.current?.toggleAiAssist?.()}
-              title="우측 AI 초안 & 스텝별 미등록 항목 확인 사이드바를 열거나 접습니다"
+              title="AI 도우미 열기·닫기"
             >
               <LuSparkles size={13.5} aria-hidden="true" />
               <span>
-                {formState.isAiAssistLoading ? 'AI 작성 중…' : 'AI 도우미'}
+                {formState.isAiAssistLoading ? '작성 중…' : 'AI 도우미'}
               </span>
               {aiPendingCount > 0 && (
-                <AiPendingBadge>확인 {aiPendingCount}</AiPendingBadge>
+                <AiPendingBadge aria-label={`확인할 것 ${aiPendingCount}건`}>{aiPendingCount}</AiPendingBadge>
               )}
             </AiTogglePillBtn>
 
@@ -934,8 +934,8 @@ export default function EventCreateStudioPage() {
                   <span>
                     {batchSavingBeforeSubmit
                       ? batchSaveProgress && batchSaveProgress.total > 0
-                        ? `후보 생성·등록 중 (${batchSaveProgress.completed}/${batchSaveProgress.total})…`
-                        : '후보 생성·등록 중…'
+                        ? `새 자료 등록 중 (${batchSaveProgress.completed}/${batchSaveProgress.total})…`
+                        : '새 자료 등록 중…'
                       : formState.isSubmitting
                         ? '등록 중…'
                         : '사건 등록'}
@@ -958,10 +958,10 @@ export default function EventCreateStudioPage() {
           >
             <SaveGuardCopy>
               <strong>
-                AI가 찾은 미등록 후보 {aiPendingCount}건이 아직 연결되지 않았습니다
+                AI가 찾은 자료 {aiPendingCount}건이 아직 등록되지 않았습니다
               </strong>
               <span>
-                ({pendingBreakdownParts.join(' · ')}) — 그대로 저장하면 미연결 후보는 제외됩니다.
+                ({pendingBreakdownParts.join(' · ')}) — 그대로 저장하면 이 사건에는 들어가지 않습니다.
               </span>
             </SaveGuardCopy>
             <SaveGuardActions>
@@ -977,9 +977,9 @@ export default function EventCreateStudioPage() {
                   <span>
                     {batchSavingBeforeSubmit
                       ? batchSaveProgress && batchSaveProgress.total > 0
-                        ? `생성 후 저장 중 (${batchSaveProgress.completed}/${batchSaveProgress.total})…`
-                        : '생성 후 저장 중…'
-                      : `확실한 후보 ${aiBatchReadyCount}건 함께 생성하고 저장`}
+                        ? `등록하고 저장 중 (${batchSaveProgress.completed}/${batchSaveProgress.total})…`
+                        : '등록하고 저장 중…'
+                      : `새 자료 ${aiBatchReadyCount}건도 등록하고 저장`}
                   </span>
                 </GuardPrimaryBtn>
               )}
@@ -988,7 +988,7 @@ export default function EventCreateStudioPage() {
                 disabled={batchSavingBeforeSubmit}
                 onClick={handleReviewPendingBeforeSave}
               >
-                남은 후보 먼저 확인하기
+                먼저 확인하기
               </GuardSecondaryBtn>
               <GuardSecondaryBtn
                 type="button"
@@ -1163,6 +1163,7 @@ const StepSwitchNav = styled.nav`
 `
 
 const StepSwitchPill = styled.button<{ $active: boolean }>`
+  position: relative;
   height: 29px;
   padding: 0 12px;
   border: none;
@@ -1216,17 +1217,15 @@ const PillBadge = styled.span<{ $done?: boolean }>`
   justify-content: center;
 `
 
-const StepPendingBadge = styled.span`
-  height: 17px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: ${({ theme }) =>
-    theme.mode === 'dark' ? '#f59e0b' : '#fef3c7'};
-  color: ${({ theme }) => (theme.mode === 'dark' ? '#111827' : '#92400e')};
-  font-size: 10px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
+/** 확인할 것이 남은 단계 — 글자 배지는 단계 줄을 넓혀 가운데에서 밀어내므로 점만 얹는다 */
+const StepPendingDot = styled.span`
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
 `
 
 const TopBarRight = styled.div`
@@ -1251,6 +1250,7 @@ const AutoSaveDot = styled.span`
 `
 
 const AiTogglePillBtn = styled.button<{ $active: boolean }>`
+  position: relative;
   height: 33px;
   padding: 0 12px;
   border-radius: 999px;
@@ -1285,8 +1285,14 @@ const AiTogglePillBtn = styled.button<{ $active: boolean }>`
 `
 
 const AiPendingBadge = styled.span`
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  min-width: 18px;
   height: 18px;
-  padding: 0 6px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  justify-content: center;
   border-radius: 999px;
   background: ${({ theme }) =>
     theme.mode === 'dark' ? '#e5e7eb' : '#111827'};

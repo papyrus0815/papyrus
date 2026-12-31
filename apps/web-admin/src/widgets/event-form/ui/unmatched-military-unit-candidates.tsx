@@ -66,7 +66,7 @@ const ROLE_LABEL_KO: Record<string, string> = {
 }
 
 function sideLabel(side: EventFormAssistSideSlot): string {
-  return `진영 ${side}`
+  return `${'ABCD'.indexOf(side) + 1}진영`
 }
 
 export interface LinkedMilitaryUnitTarget {

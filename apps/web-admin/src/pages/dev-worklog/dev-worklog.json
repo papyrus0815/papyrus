@@ -1,5 +1,39 @@
 [
   {
+    "id": "wl-20261231-005",
+    "date": "2026-12-31",
+    "title": "사건 등록 — AI 도우미를 묻고, 채우고, 무엇을 채웠는지 보여 주는 칸으로",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "입력 하나만 크게 묻고, 채운 뒤에는 접혀 채운 칸과 남은 확인만 보여 준다. 단계 내비 치우침과 이전 단추 겹침도 고쳤다.",
+    "details": [
+      "단계 내비의 확인 배지를 점으로 바꿔 AI가 채워도 가운데를 지킨다",
+      "도우미를 열어도 이전 단추가 양식을 가리지 않게 자리를 비워 둔다",
+      "덮어쓰기 기본값을 끔으로 바꾸고, AI가 쓴 뒤 고치지 않은 칸은 다시 채울 때 새로 바뀐다",
+      "AI가 채운 칸 이름 옆에 표시를 달고, 도우미의 채운 칸을 누르면 그 칸으로 간다",
+      "새 자료 일괄 등록 전에 명단을 보여 주고 뺄 것을 고르게 한다",
+      "범위·덮어쓰기·모델을 설정으로 모으고, 진영 이름 표기를 1진영·2진영으로 맞춘다"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/event-form/ui/event-ai-studio-sidebar.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/event-ai-composer.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/event-ai-composer.spec.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/ai-batch-register-modal.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/ai-filled-mark.tsx",
+      "apps/web-admin/src/widgets/event-form/lib/ai-filled.ts",
+      "apps/web-admin/src/widgets/event-form/lib/ai-filled.spec.ts",
+      "apps/web-admin/src/widgets/event-form/lib/batch-create-ai-candidates.ts",
+      "apps/web-admin/src/widgets/event-form/ui/event-basic-form.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/basic-info-section.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/unmatched-entity-candidates.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/unmatched-military-unit-candidates.tsx",
+      "apps/web-admin/src/pages/events/create/event-create.page.tsx",
+      "apps/web-admin/src/pages/events/create/event-create.page.spec.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-006",
     "date": "2026-12-31",
     "title": "사건 등록 — 고른 인물 카드를 큰 초상과 배역표로",

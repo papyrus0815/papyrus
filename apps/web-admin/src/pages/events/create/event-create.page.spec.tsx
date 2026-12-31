@@ -209,7 +209,7 @@ describe('EventCreateStudioPage (/events/create — 5스텝 스튜디오)', () =
     expect(mockSubmit).toHaveBeenCalledTimes(1)
   })
 
-  it('미등록 AI 후보가 남은 채 사건 등록을 누르면 증발 방지 가드를 열어 [함께 생성하고 저장] 및 [남은 후보 먼저 확인하기]를 처리한다', async () => {
+  it('미등록 AI 후보가 남은 채 사건 등록을 누르면 증발 방지 가드를 열어 [새 자료도 등록하고 저장] 및 [먼저 확인하기]를 처리한다', async () => {
     mockReportedState = {
       aiPendingCount: 3,
       aiBatchReadyCount: 2,
@@ -228,18 +228,18 @@ describe('EventCreateStudioPage (/events/create — 5스텝 스튜디오)', () =
       screen.getByRole('alertdialog', { name: '미등록 AI 후보 저장 확인' }),
     ).toBeInTheDocument()
 
-    // 2) '남은 후보 먼저 확인하기' 클릭 시 AI 사이드바를 열고 미등록 후보가 있는 첫 스텝(3단계)으로 이동
+    // 2) '먼저 확인하기' 클릭 시 AI 사이드바를 열고 미등록 후보가 있는 첫 스텝(3단계)으로 이동
     fireEvent.click(
-      screen.getByRole('button', { name: '남은 후보 먼저 확인하기' }),
+      screen.getByRole('button', { name: '먼저 확인하기' }),
     )
     expect(mockOpenAiAssist).toHaveBeenCalledTimes(1)
     expect(mockGoToStudioStep).toHaveBeenCalledWith(3)
 
-    // 3) 다시 저장 → '확실한 후보 2건 함께 생성하고 저장' 클릭 시 일괄 생성 완료 후 다음 커밋에 submit 실행
+    // 3) 다시 저장 → '새 자료 2건도 등록하고 저장' 클릭 시 일괄 생성 완료 후 다음 커밋에 submit 실행
     fireEvent.click(screen.getByRole('button', { name: '사건 등록' }))
     fireEvent.click(
       screen.getByRole('button', {
-        name: /확실한 후보 2건 함께 생성하고 저장/,
+        name: /새 자료 2건도 등록하고 저장/,
       }),
     )
     await waitFor(() => {
