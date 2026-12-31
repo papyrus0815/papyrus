@@ -39,6 +39,7 @@ export interface RichTextSegment {
   text: string
   entityType?: string
   entityId?: string
+  bold?: boolean
 }
 
 export interface RichTextBlock {
@@ -139,11 +140,34 @@ function extractEntityLinkTokens(rawHtml: string): string {
   )
 }
 
+/** 본문에 남아 있는 마크다운 굵게(**글자**) 표시를 굵은 조각으로 바꾼다. 짝이 안 맞으면 그대로 둔다. */
+function applyBoldMarks(segments: RichTextSegment[]): RichTextSegment[] {
+  const markCount = segments.reduce(
+    (total, segment) => total + segment.text.split('**').length - 1,
+    0,
+  )
+  if (markCount === 0 || markCount % 2 !== 0) return segments
+  let bold = false
+  return segments.flatMap((segment) =>
+    segment.text.split('**').flatMap((text, partIndex) => {
+      if (partIndex > 0) bold = !bold
+      return text ? [{ ...segment, text, bold: bold || undefined }] : []
+    }),
+  )
+}
+
+/** 목록 요약용 — 태그와 굵게 표시를 걷어 낸 한 덩어리 글 */
+export function toPreviewText(html?: string | null): string {
+  return stripHtmlToPlain(html)
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/\s*\n+\s*/g, ' ')
+}
+
 function parseInlineSegments(tokenizedLine: string): {
   plainText: string
   segments: RichTextSegment[]
 } {
-  const segments: RichTextSegment[] = []
+  const rawSegments: RichTextSegment[] = []
   let lastIndex = 0
   let matchResult: RegExpExecArray | null = null
   const matcher = new RegExp(ENTITY_TOKEN_REGEX.source, 'g')
@@ -151,13 +175,13 @@ function parseInlineSegments(tokenizedLine: string): {
   while ((matchResult = matcher.exec(tokenizedLine)) !== null) {
     if (matchResult.index > lastIndex) {
       const beforeText = tokenizedLine.slice(lastIndex, matchResult.index)
-      if (beforeText) segments.push({ text: beforeText })
+      if (beforeText) rawSegments.push({ text: beforeText })
     }
     const entityType = matchResult[1]
     const entityId = matchResult[2]
     const labelText = matchResult[3]
     if (labelText) {
-      segments.push({
+      rawSegments.push({
         text: labelText,
         entityType,
         entityId,
@@ -168,9 +192,10 @@ function parseInlineSegments(tokenizedLine: string): {
 
   if (lastIndex < tokenizedLine.length) {
     const trailing = tokenizedLine.slice(lastIndex)
-    if (trailing) segments.push({ text: trailing })
+    if (trailing) rawSegments.push({ text: trailing })
   }
 
+  const segments = applyBoldMarks(rawSegments)
   const plainText = segments.map((seg) => seg.text).join('').trim()
   return {
     plainText,
@@ -186,11 +211,10 @@ export function parseRichTextBlocks(raw?: string | null): RichTextBlock[] {
       .split(/\n{2,}|\r\n{2,}/)
       .map((line) => line.trim())
       .filter(Boolean)
-      .map((text) => ({
-        type: 'paragraph' as const,
-        text,
-        segments: [{ text }],
-      }))
+      .map((line) => {
+        const { plainText, segments } = parseInlineSegments(line)
+        return { type: 'paragraph' as const, text: plainText, segments }
+      })
   }
 
   const withEntityTokens = extractEntityLinkTokens(raw)

@@ -1,5 +1,35 @@
 [
   {
+    "id": "wl-20261231-023",
+    "date": "2026-12-31",
+    "title": "모바일 앱 사건 목록·상세 디자인 개선",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "앱의 사건 상세는 대진표와 위에 붙는 탭으로, 목록은 짧은 날짜와 이어지는 줄로 정리했다. 본문에 ** 표시가 그대로 보이던 문제와 인물 칩이 카드 밖으로 넘치던 문제도 고쳤다.",
+    "details": [
+      "상세 머리: 단추 다섯 개를 북마크와 더 보기 두 개로 줄이고, 내리면 사건 이름이 머리에 나타남",
+      "상세: 맞선 진영 대진표 추가, 탭(개요·참여·전개·연관)이 위에 붙고 탭을 바꿔도 화면이 튀지 않음",
+      "참여 탭: 진영 칸 안에 소속 나라·인물·부대를 모아 같은 나라가 두 번 나오지 않게 함",
+      "목록: 나라·하위 사건·휴지통은 필터 창으로 옮기고, 세기 줄은 목록과 함께 올라가며 세기 제목은 위에 붙음",
+      "연표: 같은 해는 연도를 한 번만 쓰고 분야 그림을 선 위에 둠",
+      "공용: 짧은 기간·지속 기간 표시, 본문 굵게 표시 처리, 하단 탭 이름이 잘리지 않게 안전 영역만큼 높이 조정",
+      "필터 초기화가 정렬 순서도 되돌리게 함"
+    ],
+    "files": [
+      "apps/mobile/app/event/[id].tsx",
+      "apps/mobile/app/(tabs)/events.tsx",
+      "apps/mobile/app/(tabs)/_layout.tsx",
+      "apps/mobile/src/entities/event/event-card.tsx",
+      "apps/mobile/src/widgets/event-detail/",
+      "apps/mobile/src/shared/lib/date.ts",
+      "apps/mobile/src/shared/lib/text.ts",
+      "apps/mobile/src/shared/ui/rich-content.tsx",
+      "apps/mobile/src/shared/ui/primitives.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-022",
     "date": "2026-12-31",
     "title": "모바일 앱 실행 시 자동 업데이트 감지 및 네이티브 인앱 다운로드·설치(OTA APK Updater) 시스템 구축",

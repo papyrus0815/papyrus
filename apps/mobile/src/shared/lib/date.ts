@@ -111,6 +111,85 @@ export function formatEventPeriod(event: {
 }
 
 /**
+ * 목록용 짧은 기간 ("2026.9.24–26", "1853.10.16 – 1856.3.30", "기원전 480")
+ * 앞쪽과 겹치는 연·월은 뒤쪽에서 생략한다.
+ */
+export function formatEventPeriodShort(event: {
+  startDate?: string | null
+  startDatePrecision?: string | null
+  endDate?: string | null
+  endDatePrecision?: string | null
+}): string {
+  const toParts = (iso?: string | null, precision?: string | null) => {
+    const parsed = parseEventIsoDate(iso)
+    if (!parsed) return null
+    return {
+      year: `${parsed.era === 'BC' ? '기원전 ' : ''}${parsed.year}`,
+      month: precision === 'year' ? undefined : parsed.month,
+      day:
+        precision === 'year' || precision === 'month' ? undefined : parsed.day,
+    }
+  }
+  const start = toParts(event.startDate, event.startDatePrecision)
+  const end = toParts(event.endDate, event.endDatePrecision)
+  const join = (parts: (string | number | undefined)[]) =>
+    parts.filter((part) => part != null).join('.')
+
+  if (!start) return end ? `~ ${join([end.year, end.month, end.day])}` : '연대 미상'
+  const startText = join([start.year, start.month, start.day])
+  if (!end) return startText
+  const endText = join([end.year, end.month, end.day])
+  if (startText === endText) return startText
+  if (start.year !== end.year || !end.month || !start.month) {
+    return `${startText} – ${endText}`
+  }
+  if (start.month === end.month && start.day && end.day) {
+    return `${startText}–${end.day}`
+  }
+  return `${startText} – ${join([end.month, end.day])}`
+}
+
+/**
+ * 지속 기간 ("3일", "5개월", "2년 5개월"). 월 단위까지 알 때만 계산한다.
+ */
+export function formatEventDuration(event: {
+  startDate?: string | null
+  startDatePrecision?: string | null
+  endDate?: string | null
+  endDatePrecision?: string | null
+}): string | null {
+  const start = parseEventIsoDate(event.startDate)
+  const end = parseEventIsoDate(event.endDate)
+  if (!start || !end || start.era !== 'AD' || end.era !== 'AD') return null
+  if (event.startDatePrecision === 'year' || event.endDatePrecision === 'year') {
+    return null
+  }
+  if (!start.month || !end.month) return null
+  const hasDays =
+    event.startDatePrecision !== 'month' &&
+    event.endDatePrecision !== 'month' &&
+    Boolean(start.day && end.day)
+
+  let months = (end.year - start.year) * 12 + (end.month - start.month)
+  if (hasDays && end.day! < start.day!) months -= 1
+  if (months < 1) {
+    if (!hasDays) return null
+    const toUtc = (date: StructuredHistoricalDate) => {
+      const stamp = new Date(0)
+      stamp.setUTCFullYear(date.year, date.month! - 1, date.day!)
+      return stamp.getTime()
+    }
+    const days = Math.round((toUtc(end) - toUtc(start)) / 86_400_000) + 1
+    return days > 1 ? `${days}일` : null
+  }
+  const years = Math.floor(months / 12)
+  const restMonths = months % 12
+  return [years ? `${years}년` : null, restMonths ? `${restMonths}개월` : null]
+    .filter(Boolean)
+    .join('\u00a0')
+}
+
+/**
  * 구조화 날짜 입력값 → 서버 CreateEventDto startDate / endDate ISO 문자열 변환
  * BC는 음수 4자리 패딩("-0221-01-01"), AD는 "1592-04-13"
  */

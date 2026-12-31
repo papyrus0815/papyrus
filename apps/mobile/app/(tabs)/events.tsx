@@ -11,10 +11,17 @@ import {
   Text,
   View,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { EventCard, EventTimelineItem } from '@/src/entities/event/event-card'
+import {
+  EventCard,
+  EventTimelineItem,
+  isSameEventYear,
+} from '@/src/entities/event/event-card'
 import {
   countriesApi,
   eventsApi,
@@ -41,7 +48,6 @@ import {
   EmptyState,
   ErrorState,
   FloatingCreateButton,
-  HeaderIconButton,
   LoadingState,
   RailTriggerButton,
   SearchBar,
@@ -85,12 +91,13 @@ function getSignedCentury(eventItem: EventItem): number | null {
 }
 
 function formatCenturyChip(century: number): string {
-  return century < 0 ? `BC ${Math.abs(century)}c` : `${century}세기`
+  return century < 0 ? `기원전 ${Math.abs(century)}세기` : `${century}세기`
 }
 
 export default function EventsTabScreen() {
   const { colors, scheme } = useTheme()
   const queryClient = useQueryClient()
+  const insets = useSafeAreaInsets()
 
   const [viewMode, setViewMode] = useState<ViewMode>('card')
   const [sortOrder, setSortOrder] = useState<SortOrder>('chrono_desc')
@@ -217,9 +224,11 @@ export default function EventsTabScreen() {
       }
     }
     return Array.from(bucketMap.entries())
-      .sort((left, right) => left[0] - right[0])
+      .sort((left, right) =>
+        sortOrder === 'chrono_asc' ? left[0] - right[0] : right[0] - left[0],
+      )
       .map(([century, count]) => ({ century, count }))
-  }, [eventsQuery.data, selectedDomain, selectedSubtype, kindFilter])
+  }, [eventsQuery.data, selectedDomain, selectedSubtype, kindFilter, sortOrder])
 
   const filteredAndSortedList = useMemo(() => {
     const raw = eventsQuery.data ?? []
@@ -332,11 +341,115 @@ export default function EventsTabScreen() {
     setSelectedSubtype(null)
     setSelectedCentury(null)
     setSelectedPolity(null)
+    setSortOrder('chrono_desc')
     setKindFilter('ALL')
     setIncludeSubEvents(false)
     setOnlyMissingDesc(false)
     setOnlyMissingCountry(false)
     setSearchText('')
+  }
+
+  const renderFilterStrip = () => {
+    const activeFilters = [
+      selectedPolity
+        ? {
+            key: 'polity',
+            label: selectedPolity.label,
+            clear: () => setSelectedPolity(null),
+          }
+        : null,
+      includeSubEvents
+        ? {
+            key: 'sub',
+            label: '하위 사건 포함',
+            clear: () => setIncludeSubEvents(false),
+          }
+        : null,
+    ].filter((entry) => entry !== null)
+
+    return (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.eraStripScroll}
+      >
+        {hasAnyFilter ? (
+          <Pressable
+            onPress={resetAllFilters}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="필터 초기화"
+            style={[styles.eraChip, { backgroundColor: colors.bg.subtle }]}
+          >
+            <Ionicons name="refresh" size={14} color={colors.text.secondary} />
+          </Pressable>
+        ) : null}
+
+        {activeFilters.map((entry) => (
+          <Pressable
+            key={entry.key}
+            onPress={() => {
+              haptics.selection()
+              entry.clear()
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`${entry.label} 필터 해제`}
+            style={[styles.eraChip, { backgroundColor: colors.brand.primarySoft }]}
+          >
+            <Text
+              style={[
+                Typography.caption,
+                { color: colors.brand.primary, fontWeight: '600' },
+              ]}
+            >
+              {entry.label}
+            </Text>
+            <Ionicons name="close" size={13} color={colors.brand.primary} />
+          </Pressable>
+        ))}
+
+        {centuryBuckets.map((bucket) => {
+          const active = selectedCentury === bucket.century
+          return (
+            <Pressable
+              key={bucket.century}
+              onPress={() => {
+                haptics.selection()
+                setSelectedCentury(active ? null : bucket.century)
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              style={[
+                styles.eraChip,
+                active && { backgroundColor: colors.brand.primarySoft },
+              ]}
+            >
+              <Text
+                style={[
+                  Typography.caption,
+                  {
+                    color: active ? colors.brand.primary : colors.text.secondary,
+                    fontWeight: active ? '700' : '500',
+                  },
+                ]}
+              >
+                {formatCenturyChip(bucket.century)}{' '}
+                <Text style={{ color: colors.text.muted, fontWeight: '400' }}>
+                  {bucket.count}
+                </Text>
+              </Text>
+            </Pressable>
+          )
+        })}
+      </ScrollView>
+    )
+  }
+
+  // 시트가 완전히 닫힌 뒤에 다음 창을 연다 (iOS는 창 두 개를 동시에 띄우지 못함)
+  const openAfterSheet = (openNext: () => void) => {
+    haptics.selection()
+    setFilterSheetOpen(false)
+    setTimeout(openNext, 320)
   }
 
   return (
@@ -371,10 +484,7 @@ export default function EventsTabScreen() {
           <View
             style={[
               styles.viewSwitch,
-              {
-                backgroundColor: colors.bg.subtle,
-                borderColor: colors.border.default,
-              },
+              { backgroundColor: colors.bg.subtle },
             ]}
           >
             {(
@@ -391,53 +501,38 @@ export default function EventsTabScreen() {
                     haptics.selection()
                     setViewMode(opt.key)
                   }}
+                  hitSlop={4}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${opt.label} 보기`}
+                  accessibilityState={{ selected: active }}
                   style={[
                     styles.viewSwitchBtn,
-                    active && {
-                      backgroundColor: colors.bg.elevated,
-                      borderColor: colors.border.default,
-                      borderWidth: 1,
-                    },
+                    active && { backgroundColor: colors.bg.elevated },
                   ]}
                 >
                   <Ionicons
                     name={opt.icon}
-                    size={13}
+                    size={17}
                     color={active ? colors.brand.primary : colors.text.muted}
                   />
-                  <Text
-                    style={[
-                      Typography.micro,
-                      {
-                        color: active
-                          ? colors.brand.primary
-                          : colors.text.secondary,
-                      },
-                    ]}
-                  >
-                    {opt.label}
-                  </Text>
                 </Pressable>
               )
             })}
           </View>
 
-          <HeaderIconButton
-            icon="trash-outline"
-            label="휴지통"
-            onPress={() => setTrashModalOpen(true)}
-          />
         </View>
       </View>
 
       <View style={styles.controlsWrap}>
-        <SearchBar
-          value={searchText}
-          onChangeText={setSearchText}
-          placeholder="사건명, 부제, 장소, 키워드 검색"
-          onPressFilter={() => setFilterSheetOpen(true)}
-          filterCount={extraFilterCount}
-        />
+        <View style={styles.searchWrap}>
+          <SearchBar
+            value={searchText}
+            onChangeText={setSearchText}
+            placeholder="사건명, 장소, 키워드 검색"
+            onPressFilter={() => setFilterSheetOpen(true)}
+            filterCount={extraFilterCount}
+          />
+        </View>
 
         {/* 1단: 9대 분야 칩 (컬러 도트) */}
         <ScrollView
@@ -568,140 +663,6 @@ export default function EventsTabScreen() {
             })}
           </ScrollView>
         ) : null}
-
-        {/* 3단: 국가 필터 · 하위 포함 · 세기 스트립 */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.eraStripScroll}
-        >
-          <Pressable
-            onPress={() => {
-              haptics.selection()
-              setPolityPickerOpen(true)
-            }}
-            style={[
-              styles.eraChip,
-              {
-                backgroundColor: selectedPolity
-                  ? colors.brand.primarySoft
-                  : colors.bg.elevated,
-                borderColor: selectedPolity
-                  ? colors.brand.primaryBorder
-                  : colors.border.default,
-              },
-            ]}
-          >
-            <Ionicons
-              name="globe-outline"
-              size={12}
-              color={
-                selectedPolity ? colors.brand.primary : colors.text.secondary
-              }
-            />
-            <Text
-              style={[
-                Typography.micro,
-                {
-                  color: selectedPolity
-                    ? colors.brand.primary
-                    : colors.text.secondary,
-                },
-              ]}
-            >
-              {selectedPolity ? selectedPolity.label : '국가별'}
-            </Text>
-            {selectedPolity ? (
-              <Ionicons
-                name="close"
-                size={11}
-                color={colors.brand.primary}
-              />
-            ) : null}
-          </Pressable>
-
-          <Pressable
-            onPress={() => {
-              haptics.selection()
-              setIncludeSubEvents((prev) => !prev)
-            }}
-            style={[
-              styles.eraChip,
-              {
-                backgroundColor: includeSubEvents
-                  ? colors.brand.primarySoft
-                  : colors.bg.elevated,
-                borderColor: includeSubEvents
-                  ? colors.brand.primaryBorder
-                  : colors.border.default,
-              },
-            ]}
-          >
-            <Ionicons
-              name="git-branch-outline"
-              size={11}
-              color={
-                includeSubEvents ? colors.brand.primary : colors.text.secondary
-              }
-            />
-            <Text
-              style={[
-                Typography.micro,
-                {
-                  color: includeSubEvents
-                    ? colors.brand.primary
-                    : colors.text.secondary,
-                },
-              ]}
-            >
-              하위 포함
-            </Text>
-          </Pressable>
-
-          {centuryBuckets.map((bucket) => {
-            const active = selectedCentury === bucket.century
-            return (
-              <Pressable
-                key={bucket.century}
-                onPress={() => {
-                  haptics.selection()
-                  setSelectedCentury(active ? null : bucket.century)
-                }}
-                style={[
-                  styles.eraChip,
-                  {
-                    backgroundColor: active
-                      ? colors.brand.primary
-                      : colors.bg.elevated,
-                    borderColor: active
-                      ? colors.brand.primary
-                      : colors.border.default,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    Typography.micro,
-                    {
-                      color: active ? '#FFFFFF' : colors.text.secondary,
-                    },
-                  ]}
-                >
-                  {formatCenturyChip(bucket.century)} · {bucket.count}
-                </Text>
-              </Pressable>
-            )
-          })}
-
-          {hasAnyFilter ? (
-            <Pressable onPress={resetAllFilters} style={styles.resetInlineBtn}>
-              <Ionicons name="refresh" size={12} color={colors.brand.primary} />
-              <Text style={[Typography.micro, { color: colors.brand.primary }]}>
-                초기화
-              </Text>
-            </Pressable>
-          ) : null}
-        </ScrollView>
       </View>
 
       {eventsQuery.isLoading ? (
@@ -715,7 +676,27 @@ export default function EventsTabScreen() {
         <SectionList
           sections={sections}
           keyExtractor={(item) => item.id}
-          stickySectionHeadersEnabled={false}
+          stickySectionHeadersEnabled
+          ListHeaderComponent={renderFilterStrip()}
+          ItemSeparatorComponent={
+            viewMode === 'card'
+              ? () => (
+                  <View
+                    style={[
+                      styles.rowDivider,
+                      { backgroundColor: colors.bg.elevated },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.rowDividerLine,
+                        { backgroundColor: colors.border.hairline },
+                      ]}
+                    />
+                  </View>
+                )
+              : null
+          }
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl
@@ -726,16 +707,21 @@ export default function EventsTabScreen() {
           }
           renderSectionHeader={({ section }) =>
             section.title ? (
-              <View style={styles.centuryHeaderRow}>
+              <View
+                style={[
+                  styles.centuryHeaderRow,
+                  { backgroundColor: colors.bg.canvas },
+                ]}
+              >
                 <Text
                   style={[
-                    Typography.titleSm,
+                    Typography.titleLg,
                     { color: colors.text.primary, fontWeight: '700' },
                   ]}
                 >
                   {section.title}
                 </Text>
-                <Text style={[Typography.micro, { color: colors.text.muted }]}>
+                <Text style={[Typography.caption, { color: colors.text.muted }]}>
                   {section.data.length}건
                 </Text>
               </View>
@@ -754,14 +740,21 @@ export default function EventsTabScreen() {
           }
           renderItem={({ item, index, section }) =>
             viewMode === 'timeline' ? (
-              <EventTimelineItem
-                event={item}
-                isLast={index === section.data.length - 1}
-              />
-            ) : (
-              <View style={styles.cardItemWrap}>
-                <EventCard event={item} />
+              <View
+                style={[
+                  styles.timelineRow,
+                  { backgroundColor: colors.bg.elevated },
+                ]}
+              >
+                <EventTimelineItem
+                  event={item}
+                  isFirst={index === 0}
+                  isLast={index === section.data.length - 1}
+                  showYear={!isSameEventYear(section.data[index - 1], item)}
+                />
               </View>
+            ) : (
+              <EventCard event={item} plain />
             )
           }
         />
@@ -769,6 +762,7 @@ export default function EventsTabScreen() {
 
       <FloatingCreateButton
         label="새 사건"
+        iconOnly
         onPress={() =>
           nav.toEventCreate(
             selectedPolity && !selectedPolity.isHistorical
@@ -825,6 +819,7 @@ export default function EventsTabScreen() {
             style={[
               styles.sheetBox,
               {
+                paddingBottom: Math.max(insets.bottom, 12) + 10,
                 backgroundColor: colors.bg.elevated,
                 borderColor: colors.border.default,
               },
@@ -845,6 +840,39 @@ export default function EventsTabScreen() {
                 </Text>
               </Pressable>
             </View>
+
+            <Pressable
+              onPress={() => openAfterSheet(() => setPolityPickerOpen(true))}
+              accessibilityRole="button"
+              style={[styles.sheetRow, { backgroundColor: colors.bg.subtle }]}
+            >
+              <Ionicons
+                name="flag-outline"
+                size={17}
+                color={
+                  selectedPolity ? colors.brand.primary : colors.text.secondary
+                }
+              />
+              <Text
+                numberOfLines={1}
+                style={[
+                  Typography.titleMd,
+                  styles.flex,
+                  {
+                    color: selectedPolity
+                      ? colors.brand.primary
+                      : colors.text.primary,
+                  },
+                ]}
+              >
+                {selectedPolity ? selectedPolity.label : '나라로 골라 보기'}
+              </Text>
+              <Ionicons
+                name="chevron-forward"
+                size={16}
+                color={colors.text.muted}
+              />
+            </Pressable>
 
             <Text style={[Typography.titleSm, { color: colors.text.secondary }]}>
               정렬 순서
@@ -952,6 +980,38 @@ export default function EventsTabScreen() {
               <Pressable
                 onPress={() => {
                   haptics.selection()
+                  setIncludeSubEvents((prev) => !prev)
+                }}
+                accessibilityState={{ selected: includeSubEvents }}
+                style={[
+                  styles.sheetChip,
+                  {
+                    backgroundColor: includeSubEvents
+                      ? colors.brand.primarySoft
+                      : colors.bg.subtle,
+                    borderColor: includeSubEvents
+                      ? colors.brand.primary
+                      : 'transparent',
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    Typography.caption,
+                    {
+                      color: includeSubEvents
+                        ? colors.brand.primary
+                        : colors.text.secondary,
+                      fontWeight: includeSubEvents ? '700' : '500',
+                    },
+                  ]}
+                >
+                  하위 사건까지 보기
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  haptics.selection()
                   setGroupByCentury((prev) => !prev)
                 }}
                 style={[
@@ -1044,6 +1104,22 @@ export default function EventsTabScreen() {
             </View>
 
             <Pressable
+              onPress={() => openAfterSheet(() => setTrashModalOpen(true))}
+              accessibilityRole="button"
+              hitSlop={6}
+              style={styles.trashLink}
+            >
+              <Ionicons
+                name="trash-outline"
+                size={15}
+                color={colors.text.muted}
+              />
+              <Text style={[Typography.titleSm, { color: colors.text.muted }]}>
+                휴지통 열기
+              </Text>
+            </Pressable>
+
+            <Pressable
               onPress={() => setFilterSheetOpen(false)}
               style={[
                 styles.sheetApplyBtn,
@@ -1056,7 +1132,7 @@ export default function EventsTabScreen() {
                   { color: '#FFFFFF', fontWeight: '700' },
                 ]}
               >
-                적용 ({filteredAndSortedList.length.toLocaleString()}건)
+                {filteredAndSortedList.length.toLocaleString()}건 보기
               </Text>
             </Pressable>
           </Pressable>
@@ -1219,26 +1295,26 @@ const styles = StyleSheet.create({
   viewSwitch: {
     flexDirection: 'row',
     borderRadius: Radii.pill,
-    borderWidth: 1,
     padding: 3,
     gap: 2,
   },
   viewSwitchBtn: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
-    height: 29,
+    justifyContent: 'center',
+    width: 38,
+    height: 32,
     borderRadius: Radii.pill,
   },
   controlsWrap: {
-    paddingHorizontal: Space.lg,
     paddingBottom: 8,
     gap: 8,
   },
+  searchWrap: {
+    paddingHorizontal: Space.lg,
+  },
   chipsScroll: {
     gap: 6,
-    paddingRight: Space.md,
+    paddingHorizontal: Space.lg,
   },
   chip: {
     flexDirection: 'row',
@@ -1256,7 +1332,7 @@ const styles = StyleSheet.create({
   },
   subChipsScroll: {
     gap: 6,
-    paddingRight: Space.md,
+    paddingHorizontal: Space.lg,
   },
   subtypeChip: {
     paddingHorizontal: 10,
@@ -1265,41 +1341,54 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   eraStripScroll: {
-    gap: 6,
+    gap: 2,
     alignItems: 'center',
-    paddingRight: Space.md,
+    paddingHorizontal: Space.lg - 10,
+    paddingVertical: 2,
   },
   eraChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    height: 32,
     paddingHorizontal: 10,
-    paddingVertical: 5,
     borderRadius: Radii.pill,
-    borderWidth: 1,
-  },
-  resetInlineBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
   },
   listContent: {
-    paddingHorizontal: Space.lg,
-    paddingTop: 4,
     paddingBottom: 88,
   },
   centuryHeaderRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    gap: 7,
     paddingTop: 12,
-    paddingBottom: 8,
-    paddingHorizontal: 2,
+    paddingBottom: 9,
+    paddingHorizontal: Space.lg,
   },
-  cardItemWrap: {
-    marginBottom: 10,
+  rowDivider: {
+    paddingHorizontal: Space.lg,
+  },
+  rowDividerLine: {
+    height: 1,
+  },
+  timelineRow: {
+    paddingRight: Space.lg,
+    paddingLeft: Space.sm,
+  },
+  sheetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    height: 48,
+    paddingHorizontal: 14,
+    borderRadius: Radii.md,
+  },
+  trashLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    paddingVertical: 4,
   },
   sheetOverlay: {
     flex: 1,

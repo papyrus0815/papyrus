@@ -1,6 +1,7 @@
 import React from 'react'
-import { Platform, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Tabs } from 'expo-router'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { haptics } from '@/src/shared/lib/haptics'
 import { useTheme } from '@/src/shared/theme/theme-provider'
@@ -30,6 +31,8 @@ function TabPillIcon({
 
 export default function TabsLayout() {
   const { colors } = useTheme()
+  const insets = useSafeAreaInsets()
+  const bottomPad = Math.max(insets.bottom, 8)
 
   return (
     <Tabs
@@ -46,9 +49,9 @@ export default function TabsLayout() {
           backgroundColor: colors.bg.elevated,
           borderTopColor: colors.border.default,
           borderTopWidth: StyleSheet.hairlineWidth,
-          height: Platform.OS === 'ios' ? 84 : 64,
+          height: 62 + bottomPad,
           paddingTop: 6,
-          paddingBottom: Platform.OS === 'ios' ? 24 : 8,
+          paddingBottom: bottomPad,
         },
         tabBarLabelStyle: {
           fontSize: 11,

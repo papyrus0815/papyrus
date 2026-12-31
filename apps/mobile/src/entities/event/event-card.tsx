@@ -5,64 +5,118 @@ import { Ionicons } from '@expo/vector-icons'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
 import { resolveImageUrl } from '@/src/shared/api/http'
 import type { EventItem } from '@/src/shared/api/types'
-import { formatEventPeriod, parseEventIsoDate } from '@/src/shared/lib/date'
+import {
+  formatEventPeriod,
+  formatEventPeriodShort,
+  parseEventIsoDate,
+} from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
-import { stripHtmlToPlain } from '@/src/shared/lib/text'
+import { toPreviewText } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
-  formatDomainPathLabel,
   getDomainBarColor,
+  getDomainIconName,
   getDomainVisual,
+  getEventTypeLabel,
   Radii,
   Space,
   Typography,
 } from '@/src/shared/theme/tokens'
 
-export function EventCard({
-  event,
-  compact = false,
+/** 분야를 색과 그림으로 알려 주는 동그란 표식 */
+export function EventDomainMark({
+  domain,
+  size = 24,
 }: {
-  event: EventItem
-  compact?: boolean
+  domain?: string | null
+  size?: number
 }) {
-  const { colors, scheme } = useTheme()
-  const isSaved = useBookmarkStore((state) => state.isBookmarked('event', event.id))
-  const toggleBookmark = useBookmarkStore((state) => state.toggleBookmark)
-  const [childrenExpanded, setChildrenExpanded] = useState(false)
-
-  const period = formatEventPeriod(event)
-  const domainVisual = getDomainVisual(event.domain)
-  const dotColor = getDomainBarColor(event.domain, scheme)
-  const categoryPath = formatDomainPathLabel(event.domain, event.type)
-  const domainBg = scheme === 'dark' ? domainVisual.darkBg : domainVisual.lightBg
-  const domainFg = scheme === 'dark' ? domainVisual.darkText : domainVisual.lightText
-  const plainSummary = stripHtmlToPlain(event.description)
-
-  const thumb = resolveImageUrl(
-    event.thumbnail ||
-      event.eventImages?.find((img) => img.isPrimary)?.imageUrl ||
-      event.eventImages?.[0]?.imageUrl,
+  const { scheme } = useTheme()
+  const visual = getDomainVisual(domain)
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: scheme === 'dark' ? visual.darkBg : visual.lightBg,
+      }}
+    >
+      <Ionicons
+        name={getDomainIconName(domain) as keyof typeof Ionicons.glyphMap}
+        size={Math.round(size * 0.55)}
+        color={getDomainBarColor(domain, scheme)}
+      />
+    </View>
   )
+}
 
-  const countryChips = [
+function getCountryNames(event: EventItem): string[] {
+  return [
     ...(event.relatedCountries ?? []).map((country) =>
       country.flagEmoji ? `${country.flagEmoji} ${country.name}` : country.name,
     ),
     ...(event.relatedHistoricalCountries ?? []).map(
       (histCountry) => histCountry.name,
     ),
-  ].slice(0, 3)
+  ]
+}
+
+function formatCountryLine(event: EventItem, visibleCount: number): string | null {
+  const names = getCountryNames(event)
+  if (names.length === 0) return null
+  const rest = names.length - visibleCount
+  return `${names.slice(0, visibleCount).join(' · ')}${rest > 0 ? ` 외 ${rest}` : ''}`
+}
+
+export function EventCard({
+  event,
+  compact = false,
+  plain = false,
+}: {
+  event: EventItem
+  compact?: boolean
+  /** 목록 안에서 테두리 없이 이어지는 줄로 보여 준다 */
+  plain?: boolean
+}) {
+  const { colors } = useTheme()
+  const isSaved = useBookmarkStore((state) => state.isBookmarked('event', event.id))
+  const toggleBookmark = useBookmarkStore((state) => state.toggleBookmark)
+  const [childrenExpanded, setChildrenExpanded] = useState(false)
+
+  const domainLabel = getDomainVisual(event.domain).label
+  const summary = compact ? '' : toPreviewText(event.description)
+  const thumb = compact
+    ? null
+    : resolveImageUrl(
+        event.thumbnail ||
+          event.eventImages?.find((img) => img.isPrimary)?.imageUrl ||
+          event.eventImages?.[0]?.imageUrl,
+      )
 
   const childList = event.childEvents ?? []
   const childCount = childList.length
   const deaths = event.deathsAtEvent ?? []
   const relatedCount = event.relatedCount ?? 0
+  const countryLine = compact ? null : formatCountryLine(event, 3)
 
   const seriesLabel =
     event.editionBadge && event.seriesTitle
-      ? `${event.seriesTitle} · ${event.editionBadge}`
+      ? `${event.seriesTitle} ${event.editionBadge}`
       : event.editionBadge || event.seriesTitle || null
+
+  const sideNotes = compact
+    ? []
+    : [
+        seriesLabel,
+        deaths.length > 0
+          ? `${deaths[0].name} ${deaths[0].label}${deaths.length > 1 ? ` 외 ${deaths.length - 1}명` : ''}`
+          : null,
+        relatedCount > 0 ? `연관 사건 ${relatedCount}` : null,
+      ].filter((note): note is string => Boolean(note))
 
   return (
     <Pressable
@@ -75,69 +129,25 @@ export function EventCard({
         nav.toEventEdit(event.id)
       }}
       style={({ pressed }) => [
-        styles.card,
+        plain ? styles.plainRow : styles.card,
         {
           backgroundColor: pressed ? colors.bg.cardHover : colors.bg.elevated,
-          borderColor: pressed ? colors.brand.primaryBorder : colors.border.default,
-          transform: [{ scale: pressed ? 0.99 : 1 }],
+          borderColor: colors.border.default,
         },
       ]}
     >
-      {/* 상단 분야 컬러 도트 배지 · 연대 · 하위 사건 토글 · 북마크 */}
-      <View style={styles.topRow}>
-        <View style={styles.badgeGroup}>
-          <View style={[styles.domainChip, { backgroundColor: domainBg }]}>
-            <View style={[styles.domainDot, { backgroundColor: dotColor }]} />
-            <Text
-              numberOfLines={1}
-              style={[Typography.micro, { color: domainFg }]}
-            >
-              {compact ? domainVisual.label : categoryPath}
-            </Text>
-          </View>
-
-          <Text
-            numberOfLines={1}
-            style={[Typography.caption, { color: colors.text.muted }]}
-          >
-            {period}
+      <View style={styles.kickerRow}>
+        <EventDomainMark domain={event.domain} />
+        <Text
+          numberOfLines={1}
+          style={[Typography.caption, styles.kickerText, { color: colors.text.muted }]}
+        >
+          <Text style={{ color: colors.text.secondary, fontWeight: '600' }}>
+            {getEventTypeLabel(event.type) ?? domainLabel}
           </Text>
-
-          {event.kind === 'COLLECTION' || childCount > 0 ? (
-            <Pressable
-              onPress={() => {
-                if (childCount > 0 && !compact) {
-                  haptics.selection()
-                  setChildrenExpanded((prev) => !prev)
-                } else {
-                  nav.toEventDetail(event.id)
-                }
-              }}
-              hitSlop={6}
-              style={[
-                styles.collectionChip,
-                { backgroundColor: colors.bg.subtle },
-              ]}
-            >
-              <Ionicons
-                name="git-branch-outline"
-                size={11}
-                color={colors.text.secondary}
-              />
-              <Text style={[Typography.micro, { color: colors.text.secondary }]}>
-                {childCount > 0 ? `하위 ${childCount}` : '묶음'}
-              </Text>
-              {childCount > 0 && !compact ? (
-                <Ionicons
-                  name={childrenExpanded ? 'chevron-up' : 'chevron-down'}
-                  size={11}
-                  color={colors.text.muted}
-                />
-              ) : null}
-            </Pressable>
-          ) : null}
-        </View>
-
+          {'  '}
+          {formatEventPeriodShort(event)}
+        </Text>
         <Pressable
           onPress={() => {
             haptics.selection()
@@ -145,90 +155,23 @@ export function EventCard({
               kind: 'event',
               id: event.id,
               title: event.title,
-              subtitle: period,
-              badge: domainVisual.label,
+              subtitle: formatEventPeriod(event),
+              badge: domainLabel,
               imageUrl: event.thumbnail,
             })
           }}
-          hitSlop={10}
-          accessibilityLabel="북마크 토글"
-          style={[
-            styles.bookmarkCircle,
-            {
-              backgroundColor: isSaved ? colors.brand.primarySoft : 'transparent',
-            },
-          ]}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={isSaved ? '북마크 해제' : '북마크'}
         >
           <Ionicons
             name={isSaved ? 'bookmark' : 'bookmark-outline'}
-            size={16}
-            color={isSaved ? colors.brand.primary : colors.text.muted}
+            size={17}
+            color={isSaved ? colors.brand.primary : colors.border.strong}
           />
         </Pressable>
       </View>
 
-      {/* 시리즈 회차 · 사망자 · 연관 인과 보조 배지 */}
-      {!compact && (seriesLabel || deaths.length > 0 || relatedCount > 0) ? (
-        <View style={styles.contextStrip}>
-          {seriesLabel ? (
-            <View
-              style={[
-                styles.contextPill,
-                { backgroundColor: colors.brand.primarySoft },
-              ]}
-            >
-              <Ionicons
-                name="repeat-outline"
-                size={11}
-                color={colors.brand.primary}
-              />
-              <Text
-                numberOfLines={1}
-                style={[Typography.micro, { color: colors.brand.primary }]}
-              >
-                {seriesLabel}
-              </Text>
-            </View>
-          ) : null}
-
-          {deaths.length > 0 ? (
-            <View
-              style={[
-                styles.contextPill,
-                { backgroundColor: colors.status.dangerSoft },
-              ]}
-            >
-              <Text
-                numberOfLines={1}
-                style={[Typography.micro, { color: colors.text.danger }]}
-              >
-                {deaths[0].name} ({deaths[0].label})
-                {deaths.length > 1 ? ` 외 ${deaths.length - 1}` : ''}
-              </Text>
-            </View>
-          ) : null}
-
-          {relatedCount > 0 ? (
-            <View
-              style={[
-                styles.contextPill,
-                { backgroundColor: colors.bg.subtle },
-              ]}
-            >
-              <Ionicons
-                name="git-network-outline"
-                size={11}
-                color={colors.text.secondary}
-              />
-              <Text style={[Typography.micro, { color: colors.text.secondary }]}>
-                연관 {relatedCount}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-
-      {/* 제목 · 부제 · 요약 · 썸네일 */}
       <View style={styles.mainRow}>
         <View style={styles.contentCol}>
           <Text
@@ -237,56 +180,94 @@ export function EventCard({
           >
             {event.title}
           </Text>
-
           {!compact && event.subtitle ? (
             <Text
               numberOfLines={1}
-              style={[Typography.caption, { color: colors.text.accent }]}
+              style={[
+                Typography.bodyMd,
+                { color: colors.text.secondary, fontWeight: '500' },
+              ]}
             >
               {event.subtitle}
             </Text>
           ) : null}
-
-          {!compact && plainSummary ? (
+          {summary ? (
             <Text
               numberOfLines={2}
-              style={[
-                Typography.bodySm,
-                { color: colors.text.secondary, lineHeight: 19 },
-              ]}
+              style={[Typography.bodyMd, { color: colors.text.secondary }]}
             >
-              {plainSummary}
+              {summary}
             </Text>
           ) : null}
         </View>
-
-        {thumb && !compact ? (
+        {thumb ? (
           <Image
             source={{ uri: thumb }}
-            style={[
-              styles.thumb,
-              {
-                backgroundColor: colors.bg.subtle,
-                borderColor: colors.border.default,
-              },
-            ]}
+            style={[styles.thumb, { backgroundColor: colors.bg.subtle }]}
             contentFit="cover"
             transition={160}
           />
         ) : null}
       </View>
 
-      {/* 카드 내 하위 사건 미니 타임라인 아코디언 */}
-      {!compact && childrenExpanded && childCount > 0 ? (
-        <View
-          style={[
-            styles.subDrawer,
-            {
-              backgroundColor: colors.bg.subtle,
-              borderColor: colors.border.hairline,
-            },
-          ]}
+      {!compact && (countryLine || event.location) ? (
+        <Text
+          numberOfLines={1}
+          style={[Typography.caption, { color: colors.text.muted }]}
         >
+          {[countryLine, event.location].filter(Boolean).join('  ·  ')}
+        </Text>
+      ) : null}
+
+      {sideNotes.length > 0 ? (
+        <Text
+          numberOfLines={1}
+          style={[Typography.caption, { color: colors.text.muted }]}
+        >
+          {sideNotes.join('  ·  ')}
+        </Text>
+      ) : null}
+
+      {event.kind === 'COLLECTION' || childCount > 0 ? (
+        <Pressable
+          onPress={() => {
+            if (childCount > 0 && !compact) {
+              haptics.selection()
+              setChildrenExpanded((prev) => !prev)
+            } else {
+              nav.toEventDetail(event.id)
+            }
+          }}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: childrenExpanded }}
+          style={styles.childToggle}
+        >
+          <Ionicons
+            name="git-branch-outline"
+            size={13}
+            color={colors.text.secondary}
+          />
+          <Text
+            style={[
+              Typography.caption,
+              { color: colors.text.secondary, fontWeight: '600' },
+            ]}
+          >
+            {childCount > 0 ? `하위 사건 ${childCount}` : '묶음 사건'}
+          </Text>
+          {childCount > 0 && !compact ? (
+            <Ionicons
+              name={childrenExpanded ? 'chevron-up' : 'chevron-down'}
+              size={13}
+              color={colors.text.muted}
+            />
+          ) : null}
+        </Pressable>
+      ) : null}
+
+      {!compact && childrenExpanded && childCount > 0 ? (
+        <View style={[styles.childList, { backgroundColor: colors.bg.subtle }]}>
           {childList.slice(0, 8).map((subEvent) => (
             <Pressable
               key={subEvent.id}
@@ -294,146 +275,118 @@ export function EventCard({
                 haptics.light()
                 nav.toEventDetail(subEvent.id)
               }}
-              style={styles.subDrawerRow}
+              style={styles.childRow}
             >
-              <View
-                style={[
-                  styles.subDot,
-                  { backgroundColor: colors.brand.primary },
-                ]}
-              />
               <Text
                 numberOfLines={1}
                 style={[
-                  Typography.caption,
-                  { color: colors.text.primary, flex: 1, fontWeight: '600' },
+                  Typography.titleSm,
+                  styles.contentCol,
+                  { color: colors.text.primary },
                 ]}
               >
                 {subEvent.title}
               </Text>
-              <Text style={[Typography.micro, { color: colors.text.muted }]}>
-                {formatEventPeriod(subEvent)}
+              <Text style={[Typography.caption, { color: colors.text.muted }]}>
+                {formatEventPeriodShort({
+                  startDate: subEvent.startDate,
+                  startDatePrecision: subEvent.startDatePrecision,
+                })}
               </Text>
-              <Ionicons
-                name="chevron-forward"
-                size={13}
-                color={colors.text.muted}
-              />
             </Pressable>
           ))}
           {childCount > 8 ? (
             <Pressable
               onPress={() => nav.toEventDetail(event.id)}
-              style={styles.subMoreBtn}
+              style={styles.childRow}
             >
-              <Text style={[Typography.micro, { color: colors.brand.primary }]}>
-                나머지 {childCount - 8}건 상세에서 보기
+              <Text style={[Typography.titleSm, { color: colors.brand.primary }]}>
+                나머지 {childCount - 8}건 보기
               </Text>
             </Pressable>
           ) : null}
-        </View>
-      ) : null}
-
-      {/* 하단 국가 · 장소 메타 */}
-      {!compact && (countryChips.length > 0 || event.location) ? (
-        <View style={styles.footerRow}>
-          <View style={styles.countryRow}>
-            {countryChips.map((label, idx) => (
-              <View
-                key={`${label}-${idx}`}
-                style={[
-                  styles.countryChip,
-                  {
-                    backgroundColor: colors.bg.subtle,
-                  },
-                ]}
-              >
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    Typography.micro,
-                    { color: colors.text.secondary, fontWeight: '500' },
-                  ]}
-                >
-                  {label}
-                </Text>
-              </View>
-            ))}
-            {event.location ? (
-              <View style={styles.locationInline}>
-                <Ionicons
-                  name="location-outline"
-                  size={12}
-                  color={colors.text.muted}
-                />
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    Typography.micro,
-                    { color: colors.text.muted, fontWeight: '500' },
-                  ]}
-                >
-                  {event.location}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-
-          <Ionicons
-            name="chevron-forward"
-            size={15}
-            color={colors.text.muted}
-          />
         </View>
       ) : null}
     </Pressable>
   )
 }
 
+/** 연표에서 바로 앞 사건과 같은 해면 연도를 다시 쓰지 않는다 */
+export function isSameEventYear(
+  previous: EventItem | undefined,
+  current: EventItem,
+): boolean {
+  const before = parseEventIsoDate(previous?.startDate)
+  const now = parseEventIsoDate(current.startDate)
+  if (!before || !now) return false
+  return before.era === now.era && before.year === now.year
+}
+
 /**
- * 연표 타임라인 뷰 행 (좌측 연도 스탬프 + 중앙 컬러 도트 레일 + 우측 정갈한 카드)
+ * 연표 한 줄 — 왼쪽 날짜 · 가운데 이어지는 선 · 오른쪽 사건
  */
 export function EventTimelineItem({
   event,
+  isFirst = false,
   isLast = false,
+  showYear = true,
 }: {
   event: EventItem
+  isFirst?: boolean
   isLast?: boolean
+  showYear?: boolean
 }) {
-  const { colors, scheme } = useTheme()
+  const { colors } = useTheme()
   const parsed = parseEventIsoDate(event.startDate)
-  const yearBadge = parsed
-    ? parsed.era === 'BC'
-      ? `BC ${parsed.year}`
-      : `${parsed.year}`
+  const yearText = parsed
+    ? `${parsed.era === 'BC' ? 'BC ' : ''}${parsed.year}`
     : '미상'
-  const subDate =
-    parsed && parsed.month && event.startDatePrecision !== 'year'
-      ? parsed.day && event.startDatePrecision === 'day'
+  const dayText =
+    parsed?.month && event.startDatePrecision !== 'year'
+      ? parsed.day && event.startDatePrecision !== 'month'
         ? `${parsed.month}.${parsed.day}`
         : `${parsed.month}월`
       : null
 
-  const dotColor = getDomainBarColor(event.domain, scheme)
-  const domainVisual = getDomainVisual(event.domain)
   const childCount = event.childEvents?.length ?? 0
-
-  const firstCountry = event.relatedCountries?.[0]
-    ? `${event.relatedCountries[0].flagEmoji ? `${event.relatedCountries[0].flagEmoji} ` : ''}${event.relatedCountries[0].name}`
-    : event.relatedHistoricalCountries?.[0]?.name ?? null
+  const metaLine = [
+    getEventTypeLabel(event.type) ?? getDomainVisual(event.domain).label,
+    formatCountryLine(event, 2),
+    childCount > 0 ? `하위 ${childCount}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
-    <View style={styles.tlRow}>
-      <View style={styles.tlYearCol}>
-        <Text
-          numberOfLines={1}
-          style={[styles.tlYearText, { color: colors.text.primary }]}
-        >
-          {yearBadge}
-        </Text>
-        {subDate ? (
-          <Text style={[Typography.micro, { color: colors.text.muted }]}>
-            {subDate}
+    <Pressable
+      onPress={() => {
+        haptics.light()
+        nav.toEventDetail(event.id)
+      }}
+      onLongPress={() => {
+        haptics.medium()
+        nav.toEventEdit(event.id)
+      }}
+      style={({ pressed }) => [styles.tlRow, { opacity: pressed ? 0.6 : 1 }]}
+    >
+      <View style={styles.tlDateCol}>
+        {showYear ? (
+          <Text
+            numberOfLines={1}
+            style={[styles.tlYearText, { color: colors.text.primary }]}
+          >
+            {yearText}
+          </Text>
+        ) : null}
+        {dayText ? (
+          <Text
+            style={[
+              Typography.caption,
+              styles.tabular,
+              { color: colors.text.muted, lineHeight: showYear ? 16 : 20 },
+            ]}
+          >
+            {dayText}
           </Text>
         ) : null}
       </View>
@@ -441,76 +394,34 @@ export function EventTimelineItem({
       <View style={styles.tlRailCol}>
         <View
           style={[
-            styles.tlDotOuter,
+            styles.tlLine,
             {
-              backgroundColor:
-                scheme === 'dark' ? domainVisual.darkBg : domainVisual.lightBg,
+              backgroundColor: colors.border.default,
+              top: isFirst ? 22 : 0,
             },
+            isLast ? { height: isFirst ? 0 : 22 } : { bottom: 0 },
           ]}
-        >
-          <View style={[styles.tlDotInner, { backgroundColor: dotColor }]} />
+        />
+        <View style={[styles.tlMark, { backgroundColor: colors.bg.elevated }]}>
+          <EventDomainMark domain={event.domain} />
         </View>
-        {!isLast ? (
-          <View
-            style={[
-              styles.tlLine,
-              { backgroundColor: colors.border.default },
-            ]}
-          />
-        ) : null}
       </View>
 
-      <Pressable
-        onPress={() => {
-          haptics.light()
-          nav.toEventDetail(event.id)
-        }}
-        onLongPress={() => {
-          haptics.medium()
-          nav.toEventEdit(event.id)
-        }}
-        style={({ pressed }) => [
-          styles.tlBubble,
-          {
-            backgroundColor: pressed ? colors.bg.cardHover : colors.bg.elevated,
-            borderColor: pressed
-              ? colors.brand.primaryBorder
-              : colors.border.default,
-          },
-        ]}
-      >
-        <View style={styles.tlBubbleTop}>
-          <View style={[styles.domainDot, { backgroundColor: dotColor }]} />
-          <Text style={[Typography.micro, { color: dotColor }]}>
-            {formatDomainPathLabel(event.domain, event.type)}
-          </Text>
-          {firstCountry ? (
-            <Text
-              numberOfLines={1}
-              style={[Typography.micro, { color: colors.text.muted, flex: 1 }]}
-            >
-              · {firstCountry}
-            </Text>
-          ) : (
-            <View style={{ flex: 1 }} />
-          )}
-          {childCount > 0 ? (
-            <Text style={[Typography.micro, { color: colors.text.muted }]}>
-              하위 {childCount}
-            </Text>
-          ) : null}
-        </View>
+      <View style={styles.tlBody}>
         <Text
           numberOfLines={2}
-          style={[
-            Typography.titleSm,
-            { color: colors.text.primary, fontWeight: '700' },
-          ]}
+          style={[styles.tlTitle, { color: colors.text.primary }]}
         >
           {event.title}
         </Text>
-      </Pressable>
-    </View>
+        <Text
+          numberOfLines={1}
+          style={[Typography.caption, { color: colors.text.muted }]}
+        >
+          {metaLine}
+        </Text>
+      </View>
+    </Pressable>
   )
 }
 
@@ -518,188 +429,102 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: Radii.lg,
     borderWidth: 1,
-    padding: 16,
-    gap: 9,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 8,
-    elevation: 1,
-  },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    padding: Space.lg,
     gap: 8,
   },
-  badgeGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
+  plainRow: {
+    paddingHorizontal: Space.lg,
+    paddingVertical: 15,
     gap: 7,
+  },
+  kickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  kickerText: {
     flex: 1,
-  },
-  domainChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 3.5,
-    borderRadius: Radii.pill,
-    maxWidth: 175,
-  },
-  domainDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  collectionChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 8,
-    paddingVertical: 3.5,
-    borderRadius: Radii.pill,
-  },
-  bookmarkCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  contextStrip: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  contextPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: Radii.pill,
-    maxWidth: 220,
+    fontVariant: ['tabular-nums'],
   },
   mainRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: Space.md,
+    alignItems: 'flex-start',
+    gap: 14,
   },
   contentCol: {
     flex: 1,
-    gap: 4,
+    gap: 3,
   },
   titleText: {
-    fontSize: 15.5,
-    lineHeight: 21,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: '700',
-    letterSpacing: -0.2,
+    letterSpacing: -0.3,
   },
   thumb: {
-    width: 62,
-    height: 62,
+    width: 68,
+    height: 68,
     borderRadius: Radii.sm,
-    borderWidth: 1,
   },
-  subDrawer: {
-    borderRadius: Radii.md,
-    borderWidth: 1,
-    paddingVertical: 8,
-    paddingHorizontal: 11,
-    gap: 7,
-  },
-  subDrawerRow: {
+  childToggle: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-    paddingVertical: 3,
+    alignSelf: 'flex-start',
+    gap: 5,
+    paddingVertical: 2,
   },
-  subDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
+  childList: {
+    borderRadius: Radii.sm,
+    paddingHorizontal: 13,
+    paddingVertical: 5,
   },
-  subMoreBtn: {
-    paddingTop: 4,
-    alignItems: 'center',
-  },
-  footerRow: {
+  childRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    paddingTop: 2,
+    gap: 10,
+    minHeight: 38,
   },
-  countryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 6,
-    flex: 1,
-  },
-  countryChip: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: Radii.xs,
-    maxWidth: 145,
-  },
-  locationInline: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    maxWidth: 140,
+  tabular: {
+    fontVariant: ['tabular-nums'],
   },
   tlRow: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    gap: 8,
+    gap: 10,
   },
-  tlYearCol: {
-    width: 54,
-    paddingTop: 11,
+  tlDateCol: {
+    width: 50,
+    paddingTop: 12,
     alignItems: 'flex-end',
   },
   tlYearText: {
-    fontSize: 12,
+    fontSize: 14,
+    lineHeight: 20,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   tlRailCol: {
-    width: 18,
+    width: 24,
     alignItems: 'center',
-  },
-  tlDotOuter: {
-    marginTop: 11,
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tlDotInner: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
   },
   tlLine: {
-    flex: 1,
+    position: 'absolute',
     width: 1.5,
-    marginTop: 2,
   },
-  tlBubble: {
+  tlMark: {
+    marginTop: 10,
+    borderRadius: 12,
+  },
+  tlBody: {
     flex: 1,
-    marginBottom: 9,
-    borderRadius: Radii.md,
-    borderWidth: 1,
-    paddingHorizontal: 13,
-    paddingVertical: 11,
-    gap: 4,
+    paddingTop: 11,
+    paddingBottom: 13,
+    gap: 2,
   },
-  tlBubbleTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
+  tlTitle: {
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: '600',
+    letterSpacing: -0.2,
   },
 })

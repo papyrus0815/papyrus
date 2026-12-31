@@ -67,6 +67,16 @@ export function RichContent({
           </Text>
         )
       }
+      if (segment.bold) {
+        return (
+          <Text
+            key={segIndex}
+            style={{ color: colors.text.primary, fontWeight: '700' }}
+          >
+            {segment.text}
+          </Text>
+        )
+      }
       return <React.Fragment key={segIndex}>{segment.text}</React.Fragment>
     })
   }

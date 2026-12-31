@@ -587,9 +587,12 @@ export function ErrorState({
 export function FloatingCreateButton({
   label,
   onPress,
+  iconOnly = false,
 }: {
   label: string
   onPress: () => void
+  /** 목록 글을 가리지 않도록 동그란 + 단추로만 보여 준다 */
+  iconOnly?: boolean
 }) {
   const { colors } = useTheme()
   return (
@@ -609,12 +612,14 @@ export function FloatingCreateButton({
         colors={[colors.brand.primary, colors.brand.secondary]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={styles.fabGradient}
+        style={[styles.fabGradient, iconOnly && styles.fabRound]}
       >
-        <Ionicons name="add" size={18} color="#FFFFFF" />
-        <Text style={[Typography.titleSm, { color: '#FFFFFF', fontWeight: '700' }]}>
-          {label}
-        </Text>
+        <Ionicons name="add" size={iconOnly ? 26 : 18} color="#FFFFFF" />
+        {iconOnly ? null : (
+          <Text style={[Typography.titleSm, { color: '#FFFFFF', fontWeight: '700' }]}>
+            {label}
+          </Text>
+        )}
       </LinearGradient>
     </Pressable>
   )
@@ -816,5 +821,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     height: 44,
     borderRadius: Radii.pill,
+  },
+  fabRound: {
+    width: 54,
+    height: 54,
+    paddingHorizontal: 0,
+    justifyContent: 'center',
   },
 })
