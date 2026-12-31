@@ -67,7 +67,7 @@ import type { HistoricalDateFieldValue } from '@/src/shared/ui/historical-date-i
 import { LoadingState, ScreenHeader } from '@/src/shared/ui/primitives'
 import { EventDomainMark } from '@/src/entities/event/event-card'
 import { getPreferredAiModel } from '@/src/widgets/ai-assist/ai-form-assist'
-import { EventSection } from '@/src/widgets/event-detail/event-section'
+import { DetailSection } from '@/src/shared/ui/detail-section'
 import { DomainStep } from '@/src/widgets/event-form/domain-step'
 import {
   type AiFillResult,
@@ -2000,7 +2000,7 @@ export default function EventFormScreen() {
                 })}
               </View>
 
-              <EventSection icon="calendar-outline" title="언제">
+              <DetailSection icon="calendar-outline" title="언제">
                 <PeriodField
                   start={startField}
                   end={endField}
@@ -2013,9 +2013,9 @@ export default function EventFormScreen() {
                   onChangeText={change(setStartDateOriginal)}
                   placeholder="예: 선조 25년 4월 13일"
                 />
-              </EventSection>
+              </DetailSection>
 
-              <EventSection icon="location-outline" title="어디서">
+              <DetailSection icon="location-outline" title="어디서">
                 <View>
                   <LineField
                     first
@@ -2033,10 +2033,10 @@ export default function EventFormScreen() {
                     placeholder="예: 경상남도 통영시 한산면"
                   />
                 </View>
-              </EventSection>
+              </DetailSection>
 
               {parentLabel ? (
-                <EventSection icon="git-merge-outline" title="상위 사건">
+                <DetailSection icon="git-merge-outline" title="상위 사건">
                     <View style={styles.pickedParent}>
                       <Pressable
                         accessibilityRole="button"
@@ -2062,7 +2062,7 @@ export default function EventFormScreen() {
                         <Ionicons name="close" size={18} color={colors.text.muted} />
                       </Pressable>
                     </View>
-                </EventSection>
+                </DetailSection>
               ) : (
                 <DashedSlot
                   card
@@ -2142,7 +2142,7 @@ export default function EventFormScreen() {
                   }}
                 />
               ) : (
-                <EventSection icon="flag-outline" title="맞선 편">
+                <DetailSection icon="flag-outline" title="맞선 편">
                   <SidesBoard
                     sides={sidesDraft}
                     memberCounts={memberCounts}
@@ -2163,7 +2163,7 @@ export default function EventFormScreen() {
                       setDirty(true)
                     }}
                   />
-                </EventSection>
+                </DetailSection>
               )}
 
               {countryParticipants.length + unmatchedCountries.length === 0 ? (
@@ -2176,7 +2176,7 @@ export default function EventFormScreen() {
                   onPress={() => setPickerTarget('nation')}
                 />
               ) : (
-                <EventSection
+                <DetailSection
                   icon="earth-outline"
                   title="나라"
                   count={countryParticipants.length}
@@ -2216,7 +2216,7 @@ export default function EventFormScreen() {
                       }
                     />
                   ))}
-                </EventSection>
+                </DetailSection>
               )}
 
               {personParticipants.length + unmatchedPersons.length === 0 ? (
@@ -2229,7 +2229,7 @@ export default function EventFormScreen() {
                   onPress={openPersonPicker}
                 />
               ) : (
-                <EventSection
+                <DetailSection
                   icon="people-outline"
                   title="인물"
                   count={personParticipants.length}
@@ -2263,11 +2263,11 @@ export default function EventFormScreen() {
                       }
                     />
                   ))}
-                </EventSection>
+                </DetailSection>
               )}
 
               {deployedUnits.length + unmatchedUnits.length > 0 ? (
-                <EventSection
+                <DetailSection
                   icon="shield-outline"
                   title="부대"
                   count={deployedUnits.length}
@@ -2294,14 +2294,14 @@ export default function EventFormScreen() {
                       }
                     />
                   ))}
-                </EventSection>
+                </DetailSection>
               ) : null}
             </>
           ) : null}
 
           {step === 'story' ? (
             <>
-              <EventSection icon="book-outline" title="이야기">
+              <DetailSection icon="book-outline" title="이야기">
                 <StoryBlock
                   first
                   label="개요"
@@ -2398,11 +2398,11 @@ export default function EventFormScreen() {
                   onChangeText={change(setAftermath)}
                   placeholder="무엇이 달라졌나요"
                 />
-              </EventSection>
+              </DetailSection>
 
               {!isEdit &&
               (relatedEventsDraft.length > 0 || treatyDraft.mode !== 'none') ? (
-                <EventSection icon="link-outline" title="함께 이어질 기록">
+                <DetailSection icon="link-outline" title="함께 이어질 기록">
                   {treatyDraft.mode !== 'none' ? (
                     <LinkedRow
                       name={
@@ -2433,11 +2433,11 @@ export default function EventFormScreen() {
                       }
                     />
                   ))}
-                </EventSection>
+                </DetailSection>
               ) : null}
 
               {resolvedCover ? (
-                <EventSection icon="image-outline" title="대표 사진">
+                <DetailSection icon="image-outline" title="대표 사진">
                       <Image
                         source={{ uri: resolvedCover }}
                         style={styles.cover}
@@ -2458,7 +2458,7 @@ export default function EventFormScreen() {
                           }}
                         />
                       </View>
-                </EventSection>
+                </DetailSection>
               ) : (
                 <DashedSlot
                   card
@@ -2471,7 +2471,7 @@ export default function EventFormScreen() {
                 />
               )}
 
-              <EventSection
+              <DetailSection
                 icon="pricetag-outline"
                 title="키워드"
                 count={keywords.length}
@@ -2544,7 +2544,7 @@ export default function EventFormScreen() {
                     />
                   </Pressable>
                 </View>
-              </EventSection>
+              </DetailSection>
             </>
           ) : null}
 

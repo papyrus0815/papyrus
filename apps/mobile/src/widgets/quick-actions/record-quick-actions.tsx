@@ -14,7 +14,7 @@ import {
 } from '@/src/shared/lib/quick-actions-store'
 import { formatPersonDisplayName } from '@/src/shared/lib/text'
 import { getDomainVisual } from '@/src/shared/theme/tokens'
-import { EventActionSheet } from '@/src/widgets/event-detail/event-action-sheet'
+import { ActionSheet } from '@/src/shared/ui/action-sheet'
 
 type BookmarkDraft = Omit<BookmarkEntry, 'key' | 'savedAt'>
 
@@ -66,7 +66,7 @@ export function RecordQuickActions() {
 
   const { bookmark, detail, onEdit } = record
   return (
-    <EventActionSheet
+    <ActionSheet
       visible={visible}
       title={bookmark.title}
       onClose={close}

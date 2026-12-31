@@ -1,19 +1,9 @@
 import React, { useState } from 'react'
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { Share } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
-import { EventCard } from '@/src/entities/event/event-card'
-import { PersonCard } from '@/src/entities/person/person-card'
 import {
   eventsApi,
   historicalCountriesApi,
@@ -21,21 +11,28 @@ import {
   qk,
 } from '@/src/shared/api/endpoints'
 import { formatStructuredDate } from '@/src/shared/lib/date'
-import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { useTheme } from '@/src/shared/theme/theme-provider'
+import {
+  DetailHeading,
+  DetailMetaLine,
+  DetailMetaStack,
+  DetailScreen,
+} from '@/src/shared/ui/detail-screen'
 import {
   AvatarThumb,
   EmptyState,
   ErrorState,
-  HeaderIconButton,
   LoadingState,
   ScreenHeader,
-  SectionCard,
 } from '@/src/shared/ui/primitives'
-import { RichContent } from '@/src/shared/ui/rich-content'
+import {
+  RelatedEventsSection,
+  RelatedPersonsSection,
+  StatehoodSection,
+} from '@/src/widgets/entity-detail/record-sections'
 import { EntityConnectionsCard } from '@/src/widgets/entity-graph/entity-connections-card'
-import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { StorySheet } from '@/src/widgets/event-detail/story-part'
 
 type HistCountryTab = 'overview' | 'events' | 'persons'
 
@@ -82,23 +79,18 @@ export default function HistoricalCountryDetailScreen() {
   )
   const toggleBookmark = useBookmarkStore((state) => state.toggleBookmark)
 
-  if (hcQuery.isLoading) {
+  if (hcQuery.isLoading || hcQuery.isError || !hcQuery.data) {
     return (
-      <SafeAreaView style={[styles.root, { backgroundColor: colors.bg.canvas }]}>
-        <ScreenHeader title="역사 국가" onBack={() => nav.back()} />
-        <LoadingState />
-      </SafeAreaView>
-    )
-  }
-
-  if (hcQuery.isError || !hcQuery.data) {
-    return (
-      <SafeAreaView style={[styles.root, { backgroundColor: colors.bg.canvas }]}>
-        <ScreenHeader title="역사 국가" onBack={() => nav.back()} />
-        <ErrorState
-          error={hcQuery.error}
-          onRetry={() => void hcQuery.refetch()}
-        />
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg.canvas }}>
+        <ScreenHeader title="옛 나라" onBack={() => nav.back()} />
+        {hcQuery.isLoading ? (
+          <LoadingState />
+        ) : (
+          <ErrorState
+            error={hcQuery.error}
+            onRetry={() => void hcQuery.refetch()}
+          />
+        )}
       </SafeAreaView>
     )
   }
@@ -116,344 +108,109 @@ export default function HistoricalCountryDetailScreen() {
     month: hc.endMonth,
     day: hc.endDay,
   })
-  const span = start || end ? `${start ?? '?'} — ${end ?? '?'}` : '존속 연대 미상'
+  const span =
+    start && !end
+      ? `${start}부터`
+      : start || end
+        ? `${start ?? '?'} – ${end}`
+        : '존속 연대 미상'
 
-  const eventsList = eventsQuery.data ?? []
-  const personsList = personsQuery.data ?? []
-  const foundedEvents = statehoodQuery.data?.founded ?? []
-  const dissolvedEvents = statehoodQuery.data?.dissolved ?? []
+  const storyParts = [
+    { key: 'description', title: '개요', content: hc.description },
+    { key: 'founding', title: '세워진 배경', content: hc.foundingNote },
+    { key: 'history', title: '역사', content: hc.history },
+    { key: 'dissolution', title: '무너진 까닭', content: hc.dissolutionNote },
+  ].filter((part) => Boolean(part.content))
 
   return (
-    <SafeAreaView
-      edges={['top', 'bottom']}
-      style={[styles.root, { backgroundColor: colors.bg.canvas }]}
-    >
-      <ScreenHeader
-        title={hc.name}
-        subtitle={span}
-        onBack={() => nav.back()}
-        right={
-          <>
-            <HeaderIconButton
-              icon="share-outline"
-              label="공유"
-              onPress={() => {
-                void Share.share({
-                  message: `${hc.name}${hc.enName ? ` (${hc.enName})` : ''} · ${span}`,
-                })
-              }}
-            />
-            <HeaderIconButton
-              icon={isSaved ? 'bookmark' : 'bookmark-outline'}
-              active={isSaved}
-              label="북마크"
-              onPress={() => {
-                toggleBookmark({
-                  kind: 'historicalCountry',
-                  id: hc.id,
-                  title: hc.name,
-                  subtitle: span,
-                  badge: '역사국가',
-                  imageUrl: hc.thumbnailUrl,
-                })
-              }}
-            />
-          </>
-        }
-      />
-
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={hcQuery.isRefetching}
-            onRefresh={() => {
-              void hcQuery.refetch()
-              void statehoodQuery.refetch()
-              void eventsQuery.refetch()
-              void personsQuery.refetch()
-            }}
-            tintColor={colors.brand.primary}
+    <DetailScreen
+      title={hc.name}
+      saved={isSaved}
+      onToggleSaved={() =>
+        toggleBookmark({
+          kind: 'historicalCountry',
+          id: hc.id,
+          title: hc.name,
+          subtitle: span,
+          badge: '역사국가',
+          imageUrl: hc.thumbnailUrl,
+        })
+      }
+      actions={[
+        {
+          key: 'share',
+          label: '공유',
+          icon: 'share-outline',
+          onPress: () => {
+            void Share.share({
+              message: `${hc.name}${hc.enName ? ` (${hc.enName})` : ''} · ${span}`,
+            })
+          },
+        },
+      ]}
+      summary={
+        <>
+          <DetailHeading
+            leading={
+              <AvatarThumb
+                uri={hc.thumbnailUrl}
+                name={hc.name}
+                size={64}
+                rounded={false}
+              />
+            }
+            title={hc.name}
+            subtitles={[hc.enName]}
           />
-        }
-      >
-        <View
-          style={[
-            styles.heroCard,
-            {
-              backgroundColor: colors.bg.card,
-              borderColor: colors.border.default,
-            },
-          ]}
-        >
-          <View style={styles.heroRow}>
-            <AvatarThumb
-              uri={hc.thumbnailUrl}
-              name={hc.name}
-              size={64}
-              rounded={false}
+          <DetailMetaStack>
+            <DetailMetaLine icon="calendar-outline" label="존속 기간" value={span} />
+            {hc.nameOrigin ? (
+              <DetailMetaLine
+                icon="text-outline"
+                label="나라 이름의 유래"
+                value={hc.nameOrigin}
+              />
+            ) : null}
+          </DetailMetaStack>
+        </>
+      }
+      tabs={[
+        { key: 'overview', label: '개요' },
+        { key: 'events', label: '사건', count: eventsQuery.data?.length },
+        { key: 'persons', label: '인물', count: personsQuery.data?.length },
+      ]}
+      activeTab={activeTab}
+      onSelectTab={setActiveTab}
+      refreshing={hcQuery.isRefetching}
+      onRefresh={() => {
+        void hcQuery.refetch()
+        void statehoodQuery.refetch()
+        void eventsQuery.refetch()
+        void personsQuery.refetch()
+      }}
+    >
+      {activeTab === 'overview' ? (
+        <>
+          {storyParts.length > 0 ? (
+            <StorySheet parts={storyParts} />
+          ) : (
+            <EmptyState
+              ionicon="document-text-outline"
+              title="아직 적힌 역사가 없습니다"
             />
-            <View style={styles.flex}>
-              <Text style={[Typography.titleXl, { color: colors.text.primary }]}>
-                {hc.name}
-              </Text>
-              {hc.enName ? (
-                <Text
-                  style={[
-                    Typography.bodySm,
-                    { color: colors.text.secondary, marginTop: 2 },
-                  ]}
-                >
-                  {hc.enName}
-                </Text>
-              ) : null}
-              <Text
-                style={[
-                  Typography.caption,
-                  { color: colors.text.accent, marginTop: 4 },
-                ]}
-              >
-                {span}
-              </Text>
-            </View>
-          </View>
-          {hc.nameOrigin ? (
-            <Text style={[Typography.caption, { color: colors.text.muted }]}>
-              국호 유래: {hc.nameOrigin}
-            </Text>
-          ) : null}
-        </View>
+          )}
+          <StatehoodSection
+            founded={statehoodQuery.data?.founded ?? []}
+            dissolved={statehoodQuery.data?.dissolved ?? []}
+          />
+          <EntityConnectionsCard kind="historicalCountry" entityId={hc.id} />
+        </>
+      ) : null}
 
-        {/* 건국 · 멸망 사건 배너 */}
-        {foundedEvents.length > 0 || dissolvedEvents.length > 0 ? (
-          <View style={styles.statehoodRow}>
-            {foundedEvents.map((ev) => (
-              <Pressable
-                key={`f-${ev.id}`}
-                onPress={() => nav.toEventDetail(ev.id)}
-                style={[
-                  styles.statehoodCard,
-                  {
-                    backgroundColor: colors.brand.primarySoft,
-                    borderColor: colors.brand.primaryBorder,
-                  },
-                ]}
-              >
-                <Text
-                  style={[Typography.micro, { color: colors.brand.primary }]}
-                >
-                  성립 · 건국 사건
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    Typography.titleSm,
-                    { color: colors.text.primary, marginTop: 2 },
-                  ]}
-                >
-                  {ev.title}
-                </Text>
-              </Pressable>
-            ))}
-            {dissolvedEvents.map((ev) => (
-              <Pressable
-                key={`d-${ev.id}`}
-                onPress={() => nav.toEventDetail(ev.id)}
-                style={[
-                  styles.statehoodCard,
-                  {
-                    backgroundColor: colors.bg.elevated,
-                    borderColor: colors.border.default,
-                  },
-                ]}
-              >
-                <Text style={[Typography.micro, { color: colors.text.muted }]}>
-                  멸망 · 해체 사건
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    Typography.titleSm,
-                    { color: colors.text.primary, marginTop: 2 },
-                  ]}
-                >
-                  {ev.title}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-
-        {/* 3탭 세그먼트 */}
-        <View
-          style={[
-            styles.tabSegmentBar,
-            {
-              backgroundColor: colors.bg.subtle,
-              borderColor: colors.border.default,
-            },
-          ]}
-        >
-          {(
-            [
-              { key: 'overview', label: '역사 서술', badge: 0 },
-              { key: 'events', label: '관련 사건', badge: eventsList.length },
-              { key: 'persons', label: '소속 인물', badge: personsList.length },
-            ] as const
-          ).map((tabItem) => {
-            const active = activeTab === tabItem.key
-            return (
-              <Pressable
-                key={tabItem.key}
-                onPress={() => {
-                  haptics.selection()
-                  setActiveTab(tabItem.key)
-                }}
-                style={[
-                  styles.tabSegmentBtn,
-                  active && {
-                    backgroundColor: colors.bg.elevated,
-                    borderColor: colors.border.default,
-                    borderWidth: 1,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    Typography.caption,
-                    {
-                      color: active ? colors.brand.primary : colors.text.secondary,
-                      fontWeight: active ? '700' : '600',
-                    },
-                  ]}
-                >
-                  {tabItem.label}
-                  {tabItem.badge > 0 ? ` ${tabItem.badge}` : ''}
-                </Text>
-              </Pressable>
-            )
-          })}
-        </View>
-
-        {activeTab === 'overview' ? (
-          <View style={styles.stack}>
-            {hc.description ? (
-              <SectionCard title="개요">
-                <RichContent content={hc.description} />
-              </SectionCard>
-            ) : null}
-
-            {hc.foundingNote ? (
-              <SectionCard title="성립 배경">
-                <RichContent content={hc.foundingNote} />
-              </SectionCard>
-            ) : null}
-
-            {hc.history ? (
-              <SectionCard title="역사 서술">
-                <RichContent content={hc.history} />
-              </SectionCard>
-            ) : null}
-
-            {hc.dissolutionNote ? (
-              <SectionCard title="멸망 · 전환">
-                <RichContent content={hc.dissolutionNote} />
-              </SectionCard>
-            ) : null}
-
-            {!hc.description &&
-            !hc.foundingNote &&
-            !hc.history &&
-            !hc.dissolutionNote ? (
-              <EmptyState
-                ionicon="document-text-outline"
-                title="작성된 역사 서술이 없습니다"
-              />
-            ) : null}
-
-            <EntityConnectionsCard kind="historicalCountry" entityId={hc.id} />
-          </View>
-        ) : null}
-
-        {activeTab === 'events' ? (
-          <View style={styles.stack}>
-            {eventsList.length === 0 ? (
-              <EmptyState
-                ionicon="book-outline"
-                title="연결된 관련 사건이 없습니다"
-              />
-            ) : (
-              eventsList.map((ev) => <EventCard key={ev.id} event={ev} />)
-            )}
-          </View>
-        ) : null}
-
-        {activeTab === 'persons' ? (
-          <View style={styles.stack}>
-            {personsList.length === 0 ? (
-              <EmptyState
-                ionicon="people-outline"
-                title="연결된 소속 인물이 없습니다"
-              />
-            ) : (
-              personsList.map((personItem) => (
-                <PersonCard key={personItem.id} person={personItem} />
-              ))
-            )}
-          </View>
-        ) : null}
-      </ScrollView>
-    </SafeAreaView>
+      {activeTab === 'events' ? <RelatedEventsSection query={eventsQuery} /> : null}
+      {activeTab === 'persons' ? (
+        <RelatedPersonsSection query={personsQuery} />
+      ) : null}
+    </DetailScreen>
   )
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  flex: { flex: 1 },
-  scrollContent: {
-    padding: Space.lg,
-    paddingBottom: 40,
-    gap: 13,
-  },
-  heroCard: {
-    borderRadius: Radii.xl,
-    borderWidth: 1,
-    padding: Space.lg,
-    gap: Space.sm,
-  },
-  heroRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Space.md,
-  },
-  statehoodRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  statehoodCard: {
-    flex: 1,
-    minWidth: '46%',
-    padding: 12,
-    borderRadius: Radii.md,
-    borderWidth: 1,
-  },
-  tabSegmentBar: {
-    flexDirection: 'row',
-    borderRadius: Radii.md,
-    borderWidth: 1,
-    padding: 3,
-    gap: 3,
-  },
-  tabSegmentBtn: {
-    flex: 1,
-    height: 35,
-    borderRadius: Radii.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stack: {
-    gap: Space.sm,
-  },
-})

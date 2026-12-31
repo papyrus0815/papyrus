@@ -17,8 +17,12 @@ import type {
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { useTheme } from '@/src/shared/theme/theme-provider'
-import { AvatarThumb, SectionCard } from '@/src/shared/ui/primitives'
+import { DetailSection } from '@/src/shared/ui/detail-section'
+import { ListRow, RowGroup } from '@/src/shared/ui/list-row'
+import { AvatarThumb } from '@/src/shared/ui/primitives'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
+
+const FIRST_VISIBLE = 10
 
 type SupportedSubjectKind =
   | 'person'
@@ -40,9 +44,21 @@ const TARGET_KIND_LABELS: Record<EntityConnectionTarget['kind'], string> = {
   personGroup: '인물집단',
 }
 
+/** 얼굴이나 문장이 없는 것은 글자 대신 그림으로 보인다 */
+const TARGET_KIND_ICONS: Partial<
+  Record<EntityConnectionTarget['kind'], keyof typeof Ionicons.glyphMap>
+> = {
+  event: 'book-outline',
+  organization: 'business-outline',
+  treaty: 'document-text-outline',
+  militaryUnit: 'shield-outline',
+  politicalParty: 'megaphone-outline',
+  personGroup: 'people-outline',
+}
+
 function formatSignedYear(yearVal: number | null): string | null {
   if (yearVal == null || !Number.isFinite(yearVal)) return null
-  if (yearVal < 0) return `BC ${Math.abs(yearVal)}`
+  if (yearVal < 0) return `기원전 ${Math.abs(yearVal)}`
   return `${yearVal}`
 }
 
@@ -53,10 +69,10 @@ function formatEdgePeriod(
   const fromStr = formatSignedYear(period.from)
   const toStr = formatSignedYear(period.to)
   if (fromStr && toStr) {
-    return fromStr === toStr ? `${fromStr}년` : `${fromStr} ~ ${toStr}`
+    return fromStr === toStr ? `${fromStr}년` : `${fromStr}–${toStr}년`
   }
-  if (fromStr) return `${fromStr}년~`
-  if (toStr) return `~${toStr}년`
+  if (fromStr) return `${fromStr}년부터`
+  if (toStr) return `${toStr}년까지`
   return null
 }
 
@@ -72,7 +88,6 @@ function isNavigableKind(kind: EntityConnectionTarget['kind']): boolean {
 
 function openConnectionTarget(target: EntityConnectionTarget) {
   if (!target.accessible || !isNavigableKind(target.kind)) return
-  haptics.light()
   if (target.kind === 'person') nav.toPersonDetail(target.id)
   else if (target.kind === 'event') nav.toEventDetail(target.id)
   else if (target.kind === 'country') nav.toCountryDetail(target.id)
@@ -81,10 +96,41 @@ function openConnectionTarget(target: EntityConnectionTarget) {
   else if (target.kind === 'dynasty') nav.toDynastyDetail(target.id)
 }
 
+interface MergedConnection {
+  target: EntityConnectionTarget
+  meta: string
+  detail: string
+}
+
+/** 한 대상이 여러 관계로 이어져 있으면 줄을 하나로 모으고 관계를 나란히 적는다 */
+function mergeByTarget(edges: readonly EntityConnectionEdge[]): MergedConnection[] {
+  const groups = new Map<string, EntityConnectionEdge[]>()
+  for (const edgeItem of edges) {
+    const key = `${edgeItem.target.kind}:${edgeItem.target.id}`
+    groups.set(key, [...(groups.get(key) ?? []), edgeItem])
+  }
+  const joinUnique = (texts: (string | null | undefined)[]) =>
+    [...new Set(texts.filter(Boolean))].join(' · ')
+  return [...groups.values()].map((group) => {
+    const { target } = group[0]
+    const kindLabel = TARGET_KIND_LABELS[target.kind] ?? target.kind
+    const relations = joinUnique(group.map((edgeItem) => edgeItem.relationLabel))
+    return {
+      target,
+      meta: joinUnique([
+        relations,
+        relations.includes(kindLabel) ? null : kindLabel,
+        ...group.map((edgeItem) => formatEdgePeriod(edgeItem.period)),
+      ]),
+      detail: joinUnique([...group.map((edgeItem) => edgeItem.role), target.subtitle]),
+    }
+  })
+}
+
 export function EntityConnectionsCard({
   kind,
   entityId,
-  title = '양방향 연결 그래프',
+  title = '이어진 기록',
 }: {
   kind: SupportedSubjectKind
   entityId: string
@@ -92,25 +138,24 @@ export function EntityConnectionsCard({
 }) {
   const { colors } = useTheme()
   const [selectedKind, setSelectedKind] = useState<string>('ALL')
-  const [showAll, setShowAll] = useState(false)
-
+  
   const connectionsQuery = useQuery({
     queryKey: qk.entityGraph.connections(kind, entityId),
     queryFn: () => entityGraphApi.getConnections(kind, entityId),
     enabled: Boolean(entityId),
   })
 
-  const edges = useMemo(
-    () => connectionsQuery.data?.edges ?? [],
+  const connections = useMemo(
+    () => mergeByTarget(connectionsQuery.data?.edges ?? []),
     [connectionsQuery.data],
   )
 
   const kindTabs = useMemo(() => {
     const counts = new Map<EntityConnectionTarget['kind'], number>()
-    for (const edgeItem of edges) {
+    for (const { target } of connections) {
       counts.set(
-        edgeItem.target.kind,
-        (counts.get(edgeItem.target.kind) ?? 0) + 1,
+        target.kind,
+        (counts.get(target.kind) ?? 0) + 1,
       )
     }
     return Array.from(counts.entries())
@@ -120,31 +165,29 @@ export function EntityConnectionsCard({
         label: TARGET_KIND_LABELS[targetKind] ?? targetKind,
         count,
       }))
-  }, [edges])
+  }, [connections])
 
-  const filteredEdges = useMemo(() => {
-    if (selectedKind === 'ALL') return edges
-    return edges.filter((edgeItem) => edgeItem.target.kind === selectedKind)
-  }, [edges, selectedKind])
-
-  const visibleEdges = showAll ? filteredEdges : filteredEdges.slice(0, 10)
+  const visibleConnections = useMemo(() => {
+    if (selectedKind === 'ALL') return connections
+    return connections.filter(({ target }) => target.kind === selectedKind)
+  }, [connections, selectedKind])
 
   if (connectionsQuery.isLoading) {
     return (
-      <SectionCard title={title}>
+      <DetailSection icon="link-outline" title={title}>
         <View style={styles.loadingWrap}>
           <ActivityIndicator size="small" color={colors.brand.primary} />
         </View>
-      </SectionCard>
+      </DetailSection>
     )
   }
 
-  if (connectionsQuery.isError || edges.length === 0) {
+  if (connectionsQuery.isError || connections.length === 0) {
     return null
   }
 
   return (
-    <SectionCard title={title} count={edges.length}>
+    <DetailSection icon="link-outline" title={title} count={connections.length}>
       <View style={styles.stack}>
         {kindTabs.length > 1 ? (
           <ScrollView
@@ -152,42 +195,7 @@ export function EntityConnectionsCard({
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.filterRow}
           >
-            <Pressable
-              onPress={() => {
-                haptics.selection()
-                setSelectedKind('ALL')
-                setShowAll(false)
-              }}
-              style={[
-                styles.filterChip,
-                {
-                  backgroundColor:
-                    selectedKind === 'ALL'
-                      ? colors.brand.primary
-                      : colors.bg.subtle,
-                  borderColor:
-                    selectedKind === 'ALL'
-                      ? colors.brand.primary
-                      : colors.border.default,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  Typography.micro,
-                  {
-                    color:
-                      selectedKind === 'ALL'
-                        ? '#FFFFFF'
-                        : colors.text.secondary,
-                  },
-                ]}
-              >
-                전체 {edges.length}
-              </Text>
-            </Pressable>
-
-            {kindTabs.map((tab) => {
+            {[{ key: 'ALL', label: '전체', count: connections.length }, ...kindTabs].map((tab) => {
               const active = selectedKind === tab.key
               return (
                 <Pressable
@@ -195,16 +203,15 @@ export function EntityConnectionsCard({
                   onPress={() => {
                     haptics.selection()
                     setSelectedKind(tab.key)
-                    setShowAll(false)
-                  }}
+                      }}
                   style={[
                     styles.filterChip,
                     {
                       backgroundColor: active
-                        ? colors.brand.primarySoft
-                        : colors.bg.subtle,
+                        ? colors.text.primary
+                        : colors.bg.elevated,
                       borderColor: active
-                        ? colors.brand.primary
+                        ? colors.text.primary
                         : colors.border.default,
                     },
                   ]}
@@ -214,7 +221,7 @@ export function EntityConnectionsCard({
                       Typography.micro,
                       {
                         color: active
-                          ? colors.brand.primary
+                          ? colors.bg.elevated
                           : colors.text.secondary,
                       },
                     ]}
@@ -227,108 +234,38 @@ export function EntityConnectionsCard({
           </ScrollView>
         ) : null}
 
-        <View style={styles.edgeList}>
-          {visibleEdges.map((edgeItem: EntityConnectionEdge, idx) => {
-            const canTap =
-              edgeItem.target.accessible &&
-              isNavigableKind(edgeItem.target.kind)
-            const periodLabel = formatEdgePeriod(edgeItem.period)
+        <RowGroup
+          key={selectedKind}
+          items={visibleConnections}
+          keyOf={({ target }) => `${target.kind}-${target.id}`}
+          firstVisible={FIRST_VISIBLE}
+          renderRow={({ target, meta, detail }) => {
+            const canTap = target.accessible && isNavigableKind(target.kind)
             return (
-              <Pressable
-                key={`${edgeItem.relation}-${edgeItem.target.id}-${idx}`}
-                disabled={!canTap}
-                onPress={() => openConnectionTarget(edgeItem.target)}
-                style={[
-                  styles.edgeRow,
-                  {
-                    backgroundColor: colors.bg.subtle,
-                    borderColor: colors.border.hairline,
-                    opacity: canTap ? 1 : 0.78,
-                  },
-                ]}
-              >
-                <AvatarThumb
-                  uri={edgeItem.target.imageUrl}
-                  name={edgeItem.target.label}
-                  size={36}
-                />
-                <View style={styles.edgeInfo}>
-                  <View style={styles.edgeTopLine}>
-                    <Text
-                      style={[
-                        Typography.micro,
-                        { color: colors.brand.primary },
-                      ]}
-                    >
-                      {edgeItem.relationLabel}
-                    </Text>
-                    <Text
-                      style={[
-                        Typography.micro,
-                        { color: colors.text.muted, fontWeight: '400' },
-                      ]}
-                    >
-                      ·{' '}
-                      {TARGET_KIND_LABELS[edgeItem.target.kind] ??
-                        edgeItem.target.kind}
-                      {periodLabel ? ` · ${periodLabel}` : ''}
-                    </Text>
-                  </View>
-
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      Typography.titleSm,
-                      { color: colors.text.primary },
-                    ]}
-                  >
-                    {edgeItem.target.label}
-                  </Text>
-
-                  {edgeItem.role || edgeItem.target.subtitle ? (
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        Typography.caption,
-                        { color: colors.text.secondary },
-                      ]}
-                    >
-                      {edgeItem.role || edgeItem.target.subtitle}
-                    </Text>
-                  ) : null}
-                </View>
-
-                {canTap ? (
-                  <Ionicons
-                    name="chevron-forward"
-                    size={16}
-                    color={colors.text.muted}
+              <ListRow
+                leading={
+                  <AvatarThumb
+                    uri={target.imageUrl}
+                    name={target.label}
+                    icon={TARGET_KIND_ICONS[target.kind]}
+                    size={44}
+                    rounded={
+                      target.kind !== 'country' &&
+                      target.kind !== 'historicalCountry'
+                    }
                   />
-                ) : null}
-              </Pressable>
+                }
+                title={target.label}
+                titleLines={2}
+                meta={meta}
+                detail={detail}
+                onPress={canTap ? () => openConnectionTarget(target) : undefined}
+              />
             )
-          })}
-        </View>
-
-        {filteredEdges.length > 10 ? (
-          <Pressable
-            onPress={() => setShowAll((prev) => !prev)}
-            style={styles.moreBtn}
-          >
-            <Text
-              style={[
-                Typography.caption,
-                { color: colors.brand.primary, fontWeight: '600' },
-              ]}
-            >
-              {showAll
-                ? '접기'
-                : `나머지 ${filteredEdges.length - 10}개 연결 더 보기`}
-            </Text>
-          </Pressable>
-        ) : null}
+          }}
+        />
       </View>
-    </SectionCard>
+    </DetailSection>
   )
 }
 
@@ -349,30 +286,5 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: Radii.pill,
     borderWidth: 1,
-  },
-  edgeList: {
-    gap: 8,
-  },
-  edgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 10,
-    borderRadius: Radii.md,
-    borderWidth: 1,
-    gap: Space.md,
-  },
-  edgeInfo: {
-    flex: 1,
-    gap: 1,
-  },
-  edgeTopLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 4,
-  },
-  moreBtn: {
-    alignSelf: 'center',
-    paddingVertical: 6,
   },
 })

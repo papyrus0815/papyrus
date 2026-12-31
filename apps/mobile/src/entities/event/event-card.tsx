@@ -1,12 +1,8 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { Image } from 'expo-image'
 import { Ionicons } from '@expo/vector-icons'
-import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
-import { resolveImageUrl } from '@/src/shared/api/http'
 import type { EventItem } from '@/src/shared/api/types'
 import {
-  formatEventPeriod,
   formatEventPeriodShort,
   parseEventIsoDate,
   sortByStart,
@@ -14,7 +10,7 @@ import {
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { useQuickActions } from '@/src/shared/lib/quick-actions-store'
-import { keepWords, toPreviewText } from '@/src/shared/lib/text'
+import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
   getDomainBarColor,
@@ -23,7 +19,6 @@ import {
   getEventMarkDomain,
   getEventTypeLabel,
   Radii,
-  Space,
   Typography,
 } from '@/src/shared/theme/tokens'
 
@@ -120,205 +115,6 @@ export function ChildEventList({ event }: { event: EventItem }) {
         </Pressable>
       ) : null}
     </View>
-  )
-}
-
-export function EventCard({
-  event,
-  compact = false,
-}: {
-  event: EventItem
-  compact?: boolean
-}) {
-  const { colors } = useTheme()
-  const isSaved = useBookmarkStore((state) => state.isBookmarked('event', event.id))
-  const toggleBookmark = useBookmarkStore((state) => state.toggleBookmark)
-  const openActions = useQuickActions((state) => state.open)
-  const [childrenExpanded, setChildrenExpanded] = useState(false)
-
-  const domainLabel = getDomainVisual(event.domain).label
-  const summary = compact ? '' : toPreviewText(event.description)
-  const thumb = compact
-    ? null
-    : resolveImageUrl(
-        event.thumbnail ||
-          event.eventImages?.find((img) => img.isPrimary)?.imageUrl ||
-          event.eventImages?.[0]?.imageUrl,
-      )
-
-  const childList = event.childEvents ?? []
-  const childCount = childList.length
-  const deaths = event.deathsAtEvent ?? []
-  const relatedCount = event.relatedCount ?? 0
-  const countryLine = compact ? null : formatCountryLine(event, 3)
-
-  const seriesLabel =
-    event.editionBadge && event.seriesTitle
-      ? `${event.seriesTitle} ${event.editionBadge}`
-      : event.editionBadge || event.seriesTitle || null
-
-  const sideNotes = compact
-    ? []
-    : [
-        seriesLabel,
-        deaths.length > 0
-          ? `${deaths[0].name} ${deaths[0].label}${deaths.length > 1 ? ` 외 ${deaths.length - 1}명` : ''}`
-          : null,
-        relatedCount > 0 ? `연관 사건 ${relatedCount}` : null,
-      ].filter((note): note is string => Boolean(note))
-
-  return (
-    <Pressable
-      onPress={() => {
-        haptics.light()
-        nav.toEventDetail(event.id)
-      }}
-      onLongPress={() => {
-        haptics.medium()
-        openActions({ kind: 'event', event })
-      }}
-      style={({ pressed }) => [
-        styles.card,
-        {
-          backgroundColor: pressed ? colors.bg.cardHover : colors.bg.elevated,
-          borderColor: colors.border.default,
-        },
-      ]}
-    >
-      <View style={styles.kickerRow}>
-        <EventDomainMark domain={event.domain} />
-        <Text
-          numberOfLines={1}
-          style={[Typography.caption, styles.kickerText, { color: colors.text.muted }]}
-        >
-          <Text style={{ color: colors.text.secondary, fontWeight: '600' }}>
-            {getEventTypeLabel(event.type) ?? domainLabel}
-          </Text>
-          {'  '}
-          {formatEventPeriodShort(event)}
-        </Text>
-        <Pressable
-          onPress={() => {
-            haptics.selection()
-            toggleBookmark({
-              kind: 'event',
-              id: event.id,
-              title: event.title,
-              subtitle: formatEventPeriod(event),
-              badge: domainLabel,
-              imageUrl: event.thumbnail,
-            })
-          }}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel={isSaved ? '북마크 해제' : '북마크'}
-        >
-          <Ionicons
-            name={isSaved ? 'bookmark' : 'bookmark-outline'}
-            size={17}
-            color={isSaved ? colors.brand.primary : colors.border.strong}
-          />
-        </Pressable>
-      </View>
-
-      <View style={styles.mainRow}>
-        <View style={styles.contentCol}>
-          <Text
-            numberOfLines={compact ? 1 : 2}
-            style={[styles.titleText, { color: colors.text.primary }]}
-          >
-            {keepWords(event.title)}
-          </Text>
-          {!compact && event.subtitle ? (
-            <Text
-              numberOfLines={1}
-              style={[
-                Typography.bodyMd,
-                { color: colors.text.secondary, fontWeight: '500' },
-              ]}
-            >
-              {event.subtitle}
-            </Text>
-          ) : null}
-          {summary ? (
-            <Text
-              numberOfLines={2}
-              style={[Typography.bodyMd, { color: colors.text.secondary }]}
-            >
-              {keepWords(summary)}
-            </Text>
-          ) : null}
-        </View>
-        {thumb ? (
-          <Image
-            source={{ uri: thumb }}
-            style={[styles.thumb, { backgroundColor: colors.bg.subtle }]}
-            contentFit="cover"
-            transition={160}
-          />
-        ) : null}
-      </View>
-
-      {!compact && (countryLine || event.location) ? (
-        <Text
-          numberOfLines={1}
-          style={[Typography.caption, { color: colors.text.muted }]}
-        >
-          {[countryLine, event.location].filter(Boolean).join('  ·  ')}
-        </Text>
-      ) : null}
-
-      {sideNotes.length > 0 ? (
-        <Text
-          numberOfLines={1}
-          style={[Typography.caption, { color: colors.text.muted }]}
-        >
-          {sideNotes.join('  ·  ')}
-        </Text>
-      ) : null}
-
-      {event.kind === 'COLLECTION' || childCount > 0 ? (
-        <Pressable
-          onPress={() => {
-            if (childCount > 0 && !compact) {
-              haptics.selection()
-              setChildrenExpanded((prev) => !prev)
-            } else {
-              nav.toEventDetail(event.id)
-            }
-          }}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: childrenExpanded }}
-          style={styles.childToggle}
-        >
-          <Ionicons
-            name="git-branch-outline"
-            size={13}
-            color={colors.text.secondary}
-          />
-          <Text
-            style={[
-              Typography.caption,
-              { color: colors.text.secondary, fontWeight: '600' },
-            ]}
-          >
-            {childCount > 0 ? `하위 사건 ${childCount}` : '묶음 사건'}
-          </Text>
-          {childCount > 0 && !compact ? (
-            <Ionicons
-              name={childrenExpanded ? 'chevron-up' : 'chevron-down'}
-              size={13}
-              color={colors.text.muted}
-            />
-          ) : null}
-        </Pressable>
-      ) : null}
-
-      {!compact && childrenExpanded && childCount > 0 ? (
-        <ChildEventList event={event} />
-      ) : null}
-    </Pressable>
   )
 }
 
@@ -438,47 +234,9 @@ export function EventTimelineItem({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: Radii.lg,
-    borderWidth: 1,
-    padding: Space.lg,
-    gap: 8,
-  },
-  kickerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  kickerText: {
-    flex: 1,
-    fontVariant: ['tabular-nums'],
-  },
-  mainRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 14,
-  },
   contentCol: {
     flex: 1,
     gap: 3,
-  },
-  titleText: {
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-  },
-  thumb: {
-    width: 68,
-    height: 68,
-    borderRadius: Radii.sm,
-  },
-  childToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 5,
-    paddingVertical: 2,
   },
   childList: {
     borderRadius: Radii.sm,

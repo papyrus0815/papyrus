@@ -123,7 +123,12 @@ export default function BookmarksScreen() {
               },
             ]}
           >
-            <AvatarThumb uri={item.imageUrl} name={item.title} size={44} />
+            <AvatarThumb
+              uri={item.imageUrl}
+              name={item.title}
+              icon={item.kind === 'event' ? 'book-outline' : undefined}
+              size={44}
+            />
             <View style={styles.info}>
               <Text
                 numberOfLines={1}

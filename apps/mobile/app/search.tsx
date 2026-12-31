@@ -17,6 +17,7 @@ import type { EntitySearchItem } from '@/src/shared/api/types'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { useTheme } from '@/src/shared/theme/theme-provider'
+import { ListRow, RowDivider } from '@/src/shared/ui/list-row'
 import {
   AvatarThumb,
   EmptyState,
@@ -30,18 +31,24 @@ type SearchCategoryFilter = 'all' | 'event' | 'person' | 'polity' | 'dynasty'
 
 const TYPE_META: Record<
   EntitySearchItem['type'],
-  { label: string; navigable: boolean; group: SearchCategoryFilter }
+  {
+    label: string
+    navigable: boolean
+    group: SearchCategoryFilter
+    /** 얼굴이나 문장이 없는 것은 글자 대신 그림으로 보인다 */
+    icon?: keyof typeof Ionicons.glyphMap
+  }
 > = {
-  event: { label: '사건', navigable: true, group: 'event' },
+  event: { label: '사건', navigable: true, group: 'event', icon: 'book-outline' },
   person: { label: '인물', navigable: true, group: 'person' },
   country: { label: '현대국가', navigable: true, group: 'polity' },
   historicalCountry: { label: '역사국가', navigable: true, group: 'polity' },
   dynasty: { label: '왕조·가문', navigable: true, group: 'dynasty' },
-  company: { label: '기업', navigable: false, group: 'all' },
-  organization: { label: '조직', navigable: false, group: 'all' },
-  militaryUnit: { label: '부대', navigable: false, group: 'all' },
-  politicalParty: { label: '정당', navigable: true, group: 'polity' },
-  personGroup: { label: '인물집단', navigable: false, group: 'person' },
+  company: { label: '기업', navigable: false, group: 'all', icon: 'storefront-outline' },
+  organization: { label: '조직', navigable: false, group: 'all', icon: 'business-outline' },
+  militaryUnit: { label: '부대', navigable: false, group: 'all', icon: 'shield-outline' },
+  politicalParty: { label: '정당', navigable: true, group: 'polity', icon: 'megaphone-outline' },
+  personGroup: { label: '인물집단', navigable: false, group: 'person', icon: 'people-outline' },
 }
 
 export default function GlobalSearchScreen() {
@@ -101,7 +108,6 @@ export default function GlobalSearchScreen() {
   }, [rawResults, categoryFilter])
 
   const handleSelectItem = (item: EntitySearchItem) => {
-    haptics.light()
     addSearchQuery(debounced)
     if (item.type === 'event') nav.toEventDetail(item.id)
     else if (item.type === 'person') nav.toPersonDetail(item.id)
@@ -253,73 +259,29 @@ export default function GlobalSearchScreen() {
               title={`'${debounced}' 검색 결과가 없습니다`}
             />
           }
+          ItemSeparatorComponent={RowDivider}
           renderItem={({ item }) => {
-            const meta = TYPE_META[item.type] ?? {
-              label: item.type,
-              navigable: false,
-              group: 'all',
-            }
+            const meta = TYPE_META[item.type]
             return (
-              <Pressable
-                disabled={!meta.navigable}
-                onPress={() => handleSelectItem(item)}
-                style={({ pressed }) => [
-                  styles.resultRow,
-                  {
-                    backgroundColor: colors.bg.card,
-                    borderColor: colors.border.default,
-                    opacity: !meta.navigable ? 0.6 : pressed ? 0.85 : 1,
-                  },
-                ]}
-              >
-                <AvatarThumb uri={item.imageUrl} name={item.name} size={42} />
-                <View style={styles.resultInfo}>
-                  <Text
-                    numberOfLines={1}
-                    style={[Typography.titleSm, { color: colors.text.primary }]}
-                  >
-                    {item.name}
-                  </Text>
-                  {item.subtitle ? (
-                    <Text
-                      numberOfLines={1}
-                      style={[Typography.caption, { color: colors.text.muted }]}
-                    >
-                      {item.subtitle}
-                    </Text>
-                  ) : null}
-                </View>
-                <View
-                  style={[
-                    styles.typePill,
-                    {
-                      backgroundColor: meta.navigable
-                        ? colors.brand.primarySoft
-                        : colors.bg.subtle,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      Typography.micro,
-                      {
-                        color: meta.navigable
-                          ? colors.brand.primary
-                          : colors.text.muted,
-                      },
-                    ]}
-                  >
-                    {meta.label}
-                  </Text>
-                </View>
-                {meta.navigable ? (
-                  <Ionicons
-                    name="chevron-forward"
-                    size={16}
-                    color={colors.text.muted}
+              <ListRow
+                leading={
+                  <AvatarThumb
+                    uri={item.imageUrl}
+                    name={item.name}
+                    icon={meta?.icon}
+                    size={44}
+                    rounded={
+                      item.type !== 'country' && item.type !== 'historicalCountry'
+                    }
                   />
-                ) : null}
-              </Pressable>
+                }
+                title={item.name}
+                titleLines={2}
+                meta={[meta?.label ?? item.type, item.subtitle]
+                  .filter(Boolean)
+                  .join(' · ')}
+                onPress={meta?.navigable ? () => handleSelectItem(item) : undefined}
+              />
             )
           }}
         />
@@ -370,26 +332,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   listContent: {
-    paddingHorizontal: Space.lg,
     paddingTop: Space.xs,
     paddingBottom: 40,
-    gap: Space.sm,
-  },
-  resultRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Space.md,
-    padding: Space.md,
-    borderRadius: Radii.lg,
-    borderWidth: 1,
-  },
-  resultInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  typePill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: Radii.pill,
   },
 })

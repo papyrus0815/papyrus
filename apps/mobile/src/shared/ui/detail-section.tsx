@@ -4,8 +4,8 @@ import { Ionicons } from '@expo/vector-icons'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
-/** 사건 상세의 한 묶음 — 제목 앞 그림이 묶음을 알려 주고, 안쪽은 상자 없이 줄로만 나눈다 */
-export function EventSection({
+/** 상세 화면의 한 묶음 — 제목 앞 그림이 묶음을 알려 주고, 안쪽은 상자 없이 줄로만 나눈다 */
+export function DetailSection({
   title,
   icon,
   count,
@@ -59,6 +59,8 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: Radii.lg,
     borderWidth: 1,
+    // 끝까지 닿는 줄이 둥근 모서리를 덮지 않게
+    overflow: 'hidden',
     padding: Space.lg,
     gap: 12,
   },

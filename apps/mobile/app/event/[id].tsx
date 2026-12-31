@@ -59,11 +59,13 @@ import { getPreferredAiModel } from '@/src/widgets/ai-assist/ai-form-assist'
 import { EntityConnectionsCard } from '@/src/widgets/entity-graph/entity-connections-card'
 import { ChildSuggestionsSheet } from '@/src/widgets/event-detail/child-suggestions-sheet'
 import {
-  type EventAction,
-  EventActionSheet,
-} from '@/src/widgets/event-detail/event-action-sheet'
-import { StoryPart } from '@/src/widgets/event-detail/story-part'
-import { EventSection } from '@/src/widgets/event-detail/event-section'
+  type ActionItem,
+  ActionSheet,
+} from '@/src/shared/ui/action-sheet'
+import { StorySheet } from '@/src/widgets/event-detail/story-part'
+import { DetailSection } from '@/src/shared/ui/detail-section'
+import { DetailTabs } from '@/src/shared/ui/detail-tabs'
+import { SectionAddButton } from '@/src/shared/ui/section-add-button'
 import { CountryRow, PersonRow } from '@/src/widgets/event-detail/participant-rows'
 import {
   collectCountries,
@@ -632,7 +634,7 @@ export default function EventDetailScreen() {
     }
   }
 
-  const eventActions: EventAction[] = [
+  const eventActions: ActionItem[] = [
     {
       key: 'edit',
       label: '수정',
@@ -1065,60 +1067,16 @@ export default function EventDetailScreen() {
 
         {/* 위에 붙는 탭 — 안드로이드·iOS는 붙는 줄의 style을 덮어써서 한 겹 감싼다 */}
         <View>
-          <View
-            style={[
-              styles.tabBar,
-              {
-                backgroundColor: colors.bg.canvas,
-                borderBottomColor: colors.border.default,
-              },
+          <DetailTabs
+            tabs={[
+              { key: 'story', label: '개요' },
+              { key: 'actors', label: '참여', count: actorsTotalCount },
+              { key: 'timeline', label: '전개', count: timelineTotalCount },
+              { key: 'context', label: '연관', count: contextTotalCount },
             ]}
-          >
-            {(
-              [
-                { key: 'story', label: '개요', badge: 0 },
-                { key: 'actors', label: '참여', badge: actorsTotalCount },
-                { key: 'timeline', label: '전개', badge: timelineTotalCount },
-                { key: 'context', label: '연관', badge: contextTotalCount },
-              ] as const
-            ).map((tabItem) => {
-              const active = activeTab === tabItem.key
-              return (
-                <Pressable
-                  key={tabItem.key}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => selectTab(tabItem.key)}
-                  style={styles.tabBtn}
-                >
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      styles.tabLabel,
-                      {
-                        color: active ? colors.text.primary : colors.text.muted,
-                        fontWeight: active ? '700' : '500',
-                      },
-                    ]}
-                  >
-                    {tabItem.label}
-                    {tabItem.badge > 0 ? (
-                      <Text style={[styles.tabCount, { color: colors.text.muted }]}>
-                        {' '}
-                        {tabItem.badge}
-                      </Text>
-                    ) : null}
-                  </Text>
-                  <View
-                    style={[
-                      styles.tabUnderline,
-                      active && { backgroundColor: colors.text.primary },
-                    ]}
-                  />
-                </Pressable>
-              )
-            })}
-          </View>
+            active={activeTab}
+            onSelect={selectTab}
+          />
         </View>
 
         <View style={[styles.tabBody, { minHeight: windowHeight - 200 }]}>
@@ -1138,32 +1096,7 @@ export default function EventDetailScreen() {
                 />
               ) : (
                 <>
-                  <View
-                    style={[
-                      styles.storySheet,
-                      {
-                        backgroundColor: colors.bg.elevated,
-                        borderColor: colors.border.default,
-                      },
-                    ]}
-                  >
-                    {storyParts.map((part, partIndex) => (
-                      <StoryPart
-                        key={part.key}
-                        first={partIndex === 0}
-                        title={part.title}
-                        content={part.content}
-                        subjectEventId={part.subjectEventId}
-                        previewLines={
-                          storyParts.length === 1
-                            ? undefined
-                            : partIndex === 0
-                              ? 8
-                              : 4
-                        }
-                      />
-                    ))}
-                  </View>
+                  <StorySheet parts={storyParts} />
 
                   <Pressable
                     onPress={() => {
@@ -1255,7 +1188,7 @@ export default function EventDetailScreen() {
               ))}
 
               {looseCountries.length > 0 || countrySwitches.length > 0 ? (
-                <EventSection
+                <DetailSection
                   icon="flag-outline"
                   title={sides.length > 0 ? '그 밖의 나라' : '참여 국가'}
                   count={looseCountries.length}
@@ -1298,11 +1231,11 @@ export default function EventDetailScreen() {
                       </View>
                     ))}
                   </View>
-                </EventSection>
+                </DetailSection>
               ) : null}
 
               {loosePersons.length > 0 ? (
-                <EventSection
+                <DetailSection
                   icon="people-outline"
                   title={sides.length > 0 ? '그 밖의 인물' : '참여 인물'}
                   count={loosePersons.length}
@@ -1312,11 +1245,11 @@ export default function EventDetailScreen() {
                       <PersonRow key={entry.id || entry.personId} entry={entry} />
                     ))}
                   </View>
-                </EventSection>
+                </DetailSection>
               ) : null}
 
               {event.politicalParties && event.politicalParties.length > 0 ? (
-                <EventSection
+                <DetailSection
                   icon="megaphone-outline"
                   title="관련 정당"
                   count={event.politicalParties.length}
@@ -1366,11 +1299,11 @@ export default function EventDetailScreen() {
                       </View>
                     ))}
                   </View>
-                </EventSection>
+                </DetailSection>
               ) : null}
 
               {event.organizations && event.organizations.length > 0 ? (
-                <EventSection
+                <DetailSection
                   icon="business-outline"
                   title="기구와 기업"
                   count={event.organizations.length}
@@ -1412,7 +1345,7 @@ export default function EventDetailScreen() {
                       </View>
                     ))}
                   </View>
-                </EventSection>
+                </DetailSection>
               ) : null}
             </View>
           ) : null}
@@ -1421,7 +1354,7 @@ export default function EventDetailScreen() {
           {activeTab === 'timeline' ? (
             <View style={styles.tabBodyStack}>
               {phases.length > 0 ? (
-                <EventSection icon="list-outline" title="국면" count={phases.length}>
+                <DetailSection icon="list-outline" title="국면" count={phases.length}>
                   <View style={styles.listStack}>
                     {phases.map((phase, idx) => (
                       <View
@@ -1471,32 +1404,19 @@ export default function EventDetailScreen() {
                       </View>
                     ))}
                   </View>
-                </EventSection>
+                </DetailSection>
               ) : null}
 
               {isCollectionOrHasChildren ? (
-                <EventSection
+                <DetailSection
                   icon="git-branch-outline"
                   title="하위 사건"
                   count={childEvents.length}
                   rightAction={
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="하위 사건 추가"
+                    <SectionAddButton
+                      label="하위 사건 추가"
                       onPress={() => nav.toEventCreate(undefined, event.id)}
-                      style={[
-                        styles.inlineAddBtn,
-                        {
-                          backgroundColor: colors.brand.primarySoft,
-                          borderColor: colors.brand.primaryBorder,
-                        },
-                      ]}
-                    >
-                      <Ionicons name="add" size={13} color={colors.brand.primary} />
-                      <Text style={[Typography.micro, { color: colors.brand.primary }]}>
-                        추가
-                      </Text>
-                    </Pressable>
+                    />
                   }
                 >
                   {scaleLine ? (
@@ -1529,9 +1449,9 @@ export default function EventDetailScreen() {
                       onPress={() => setChildFinderOpen(true)}
                     />
                   ) : null}
-                </EventSection>
+                </DetailSection>
               ) : (
-                <EventSection icon="git-branch-outline" title="묶음 사건으로 전환">
+                <DetailSection icon="git-branch-outline" title="묶음 사건으로 전환">
                   <Text style={[Typography.bodySm, { color: colors.text.secondary }]}>
                     현재 단일 사건입니다. 전쟁이나 연속된 역사 국면처럼 하위 사건을 계층으로 묶으려면 묶음 사건으로 전환할 수 있습니다.
                   </Text>
@@ -1568,11 +1488,11 @@ export default function EventDetailScreen() {
                       </Text>
                     )}
                   </Pressable>
-                </EventSection>
+                </DetailSection>
               )}
 
               {extraChildren.length > 0 ? (
-                <EventSection
+                <DetailSection
                   icon="git-network-outline"
                   title="함께 묶인 사건"
                   count={extraChildren.length}
@@ -1614,7 +1534,7 @@ export default function EventDetailScreen() {
                       </Pressable>
                     ))}
                   </View>
-                </EventSection>
+                </DetailSection>
               ) : null}
             </View>
           ) : null}
@@ -1622,7 +1542,7 @@ export default function EventDetailScreen() {
           {/* ==================== TAB 4: 인과·조약 ==================== */}
           {activeTab === 'context' ? (
             <View style={styles.tabBodyStack}>
-              <EventSection
+              <DetailSection
                 icon="git-compare-outline"
                 title="앞뒤로 이어진 사건"
                 count={relations.length}
@@ -1769,10 +1689,10 @@ export default function EventDetailScreen() {
                     })}
                   </View>
                 )}
-              </EventSection>
+              </DetailSection>
 
               {event.treaties && event.treaties.length > 0 ? (
-                <EventSection icon="document-text-outline" title="관련 조약" count={event.treaties.length}>
+                <DetailSection icon="document-text-outline" title="관련 조약" count={event.treaties.length}>
                   <View style={styles.listStack}>
                     {event.treaties.map((treaty) => (
                       <View
@@ -1883,11 +1803,11 @@ export default function EventDetailScreen() {
                       </View>
                     ))}
                   </View>
-                </EventSection>
+                </DetailSection>
               ) : null}
 
               {allWarDecls.length > 0 ? (
-                <EventSection icon="flag-outline" title="선전포고" count={allWarDecls.length}>
+                <DetailSection icon="flag-outline" title="선전포고" count={allWarDecls.length}>
                   <View style={styles.listStack}>
                     {allWarDecls.map((decl) => (
                       <View
@@ -1925,11 +1845,11 @@ export default function EventDetailScreen() {
                       </View>
                     ))}
                   </View>
-                </EventSection>
+                </DetailSection>
               ) : null}
 
               {event.accessions && event.accessions.length > 0 ? (
-                <EventSection
+                <DetailSection
                   icon="ribbon-outline"
                   title="이때 시작된 자리"
                   count={event.accessions.length}
@@ -1979,12 +1899,12 @@ export default function EventDetailScreen() {
                       </Pressable>
                     ))}
                   </View>
-                </EventSection>
+                </DetailSection>
               ) : null}
 
               {event.politicalSystemsFounded &&
               event.politicalSystemsFounded.length > 0 ? (
-                <EventSection
+                <DetailSection
                   icon="library-outline"
                   title="새로 선 정치 체제"
                   count={event.politicalSystemsFounded.length}
@@ -2020,11 +1940,11 @@ export default function EventDetailScreen() {
                       </View>
                     ))}
                   </View>
-                </EventSection>
+                </DetailSection>
               ) : null}
 
               {event.elections && event.elections.length > 0 ? (
-                <EventSection icon="checkbox-outline" title="관련 선거" count={event.elections.length}>
+                <DetailSection icon="checkbox-outline" title="관련 선거" count={event.elections.length}>
                   <View style={styles.listStack}>
                     {event.elections.map((elec) => (
                       <View
@@ -2062,7 +1982,7 @@ export default function EventDetailScreen() {
                       </View>
                     ))}
                   </View>
-                </EventSection>
+                </DetailSection>
               ) : null}
 
               <EntityConnectionsCard
@@ -2084,7 +2004,7 @@ export default function EventDetailScreen() {
         }
       />
 
-      <EventActionSheet
+      <ActionSheet
         visible={actionsOpen}
         title={event.title}
         actions={eventActions}
@@ -2569,42 +2489,12 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 9,
   },
-  tabBar: {
-    flexDirection: 'row',
-    paddingHorizontal: Space.sm,
-    borderBottomWidth: 1,
-  },
-  tabBtn: {
-    flex: 1,
-    height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabLabel: {
-    fontSize: 15,
-  },
-  tabCount: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  tabUnderline: {
-    position: 'absolute',
-    bottom: -1,
-    width: 34,
-    height: 2.5,
-    borderRadius: 2,
-  },
   tabBody: {
     paddingHorizontal: Space.lg,
     paddingTop: 14,
   },
   tabBodyStack: {
     gap: 12,
-  },
-  storySheet: {
-    borderRadius: Radii.lg,
-    borderWidth: 1,
-    paddingHorizontal: Space.lg,
   },
   childTimeline: {
     marginLeft: -10,

@@ -1089,6 +1089,7 @@ export interface Country {
     endEra?: string | null
     endYear?: number | null
     thumbnailUrl?: string | null
+    linkKind?: 'PREDECESSOR' | 'CONSTITUENT' | 'HERITAGE' | null
   }[]
 }
 

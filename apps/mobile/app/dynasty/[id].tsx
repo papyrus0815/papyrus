@@ -1,38 +1,38 @@
-import React from 'react'
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import React, { useState } from 'react'
+import { Share } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams } from 'expo-router'
-import { Ionicons } from '@expo/vector-icons'
 import { useQuery } from '@tanstack/react-query'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
 import { dynastiesApi, qk } from '@/src/shared/api/endpoints'
-import { formatStructuredDate } from '@/src/shared/lib/date'
+import { formatEraSpan } from '@/src/shared/lib/date'
 import { nav } from '@/src/shared/lib/nav'
 import { formatPersonDisplayName } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
+  DetailHeading,
+  DetailMetaLine,
+  DetailMetaStack,
+  DetailScreen,
+} from '@/src/shared/ui/detail-screen'
+import { DetailSection } from '@/src/shared/ui/detail-section'
+import { ListRow, RowGroup } from '@/src/shared/ui/list-row'
+import {
   AvatarThumb,
+  EmptyState,
   ErrorState,
-  HeaderIconButton,
   LoadingState,
   ScreenHeader,
-  SectionCard,
 } from '@/src/shared/ui/primitives'
-import { RichContent } from '@/src/shared/ui/rich-content'
 import { EntityConnectionsCard } from '@/src/widgets/entity-graph/entity-connections-card'
-import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { StorySheet } from '@/src/widgets/event-detail/story-part'
+
+type DynastyTab = 'overview' | 'rules' | 'members'
 
 export default function DynastyDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { colors } = useTheme()
+  const [activeTab, setActiveTab] = useState<DynastyTab>('overview')
 
   const dynastyQuery = useQuery({
     queryKey: qk.dynasties.detail(id),
@@ -45,330 +45,204 @@ export default function DynastyDetailScreen() {
   )
   const toggleBookmark = useBookmarkStore((state) => state.toggleBookmark)
 
-  if (dynastyQuery.isLoading) {
+  if (dynastyQuery.isLoading || dynastyQuery.isError || !dynastyQuery.data) {
     return (
-      <SafeAreaView style={[styles.root, { backgroundColor: colors.bg.canvas }]}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg.canvas }}>
         <ScreenHeader title="왕조 · 가문" onBack={() => nav.back()} />
-        <LoadingState />
-      </SafeAreaView>
-    )
-  }
-
-  if (dynastyQuery.isError || !dynastyQuery.data) {
-    return (
-      <SafeAreaView style={[styles.root, { backgroundColor: colors.bg.canvas }]}>
-        <ScreenHeader title="왕조 · 가문" onBack={() => nav.back()} />
-        <ErrorState
-          error={dynastyQuery.error}
-          onRetry={() => void dynastyQuery.refetch()}
-        />
+        {dynastyQuery.isLoading ? (
+          <LoadingState />
+        ) : (
+          <ErrorState
+            error={dynastyQuery.error}
+            onRetry={() => void dynastyQuery.refetch()}
+          />
+        )}
       </SafeAreaView>
     )
   }
 
   const dynasty = dynastyQuery.data
-  const start = formatStructuredDate({
-    era: dynasty.startEra,
-    year: dynasty.startYear,
-    precision: 'year',
-  })
-  const end = formatStructuredDate({
-    era: dynasty.endEra,
-    year: dynasty.endYear,
-    precision: 'year',
-  })
-  const spanLabel =
-    start || end ? `${start ?? '?'} — ${end ?? '현재'}` : undefined
+  const span = formatEraSpan(dynasty)
+  const { founder } = dynasty
+  const founderName = founder
+    ? formatPersonDisplayName(founder)
+    : dynasty.founderText
+  const rules = [
+    ...dynasty.historicalRules.map((rule) => ({
+      key: rule.id,
+      name: rule.historicalCountryName,
+      span: formatEraSpan(rule),
+      open: () => nav.toHistoricalCountryDetail(rule.historicalCountryId),
+    })),
+    ...dynasty.modernRules.map((rule) => ({
+      key: rule.id,
+      name: rule.countryName,
+      span: formatEraSpan(rule),
+      open: () => nav.toCountryDetail(rule.countryId),
+    })),
+  ]
+  const members = dynasty.members ?? []
 
   return (
-    <SafeAreaView
-      edges={['top', 'bottom']}
-      style={[styles.root, { backgroundColor: colors.bg.canvas }]}
-    >
-      <ScreenHeader
-        title={dynasty.name}
-        subtitle={`구성원 ${dynasty.memberCount}명`}
-        onBack={() => nav.back()}
-        right={
-          <>
-            <HeaderIconButton
-              icon="share-outline"
-              label="공유"
-              onPress={() => {
-                void Share.share({
-                  message: `${dynasty.name}${spanLabel ? ` (${spanLabel})` : ''} · 구성원 ${dynasty.memberCount}명`,
-                })
-              }}
-            />
-            <HeaderIconButton
-              icon={isSaved ? 'bookmark' : 'bookmark-outline'}
-              active={isSaved}
-              label="북마크"
-              onPress={() => {
-                toggleBookmark({
-                  kind: 'dynasty',
-                  id: dynasty.id,
-                  title: dynasty.name,
-                  subtitle: spanLabel ?? `구성원 ${dynasty.memberCount}명`,
-                  badge: '왕조·가문',
-                  imageUrl: dynasty.crestImageUrl || dynasty.thumbnailUrl,
-                })
-              }}
-            />
-          </>
-        }
-      />
-
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={dynastyQuery.isRefetching}
-            onRefresh={() => void dynastyQuery.refetch()}
-            tintColor={colors.brand.primary}
+    <DetailScreen
+      title={dynasty.name}
+      saved={isSaved}
+      onToggleSaved={() =>
+        toggleBookmark({
+          kind: 'dynasty',
+          id: dynasty.id,
+          title: dynasty.name,
+          subtitle: span ?? `인물 ${dynasty.memberCount}명`,
+          badge: '왕조·가문',
+          imageUrl: dynasty.crestImageUrl || dynasty.thumbnailUrl,
+        })
+      }
+      actions={[
+        {
+          key: 'share',
+          label: '공유',
+          icon: 'share-outline',
+          onPress: () => {
+            void Share.share({
+              message: `${dynasty.name}${span ? ` (${span})` : ''} · 인물 ${dynasty.memberCount}명`,
+            })
+          },
+        },
+      ]}
+      summary={
+        <>
+          <DetailHeading
+            leading={
+              <AvatarThumb
+                uri={dynasty.crestImageUrl || dynasty.thumbnailUrl}
+                name={dynasty.name}
+                size={64}
+              />
+            }
+            title={dynasty.name}
+            subtitles={[dynasty.motto ? `“${dynasty.motto}”` : null]}
           />
-        }
-      >
-        <View
-          style={[
-            styles.heroCard,
-            {
-              backgroundColor: colors.bg.card,
-              borderColor: colors.border.default,
-            },
-          ]}
-        >
-          <View style={styles.heroRow}>
-            <AvatarThumb
-              uri={dynasty.crestImageUrl || dynasty.thumbnailUrl}
-              name={dynasty.name}
-              size={64}
-            />
-            <View style={styles.flex}>
-              <Text style={[Typography.titleXl, { color: colors.text.primary }]}>
-                {dynasty.name}
-              </Text>
-              {spanLabel ? (
-                <Text
-                  style={[
-                    Typography.caption,
-                    { color: colors.text.accent, marginTop: 2 },
-                  ]}
-                >
-                  {spanLabel}
-                </Text>
+          {span || dynasty.originPlace || founderName ? (
+            <DetailMetaStack>
+              {span ? (
+                <DetailMetaLine icon="calendar-outline" label="이어진 기간" value={span} />
               ) : null}
               {dynasty.originPlace ? (
-                <Text
-                  style={[
-                    Typography.caption,
-                    { color: colors.text.muted, marginTop: 2 },
-                  ]}
-                >
-                  본관·발상지: {dynasty.originPlace}
-                </Text>
+                <DetailMetaLine
+                  icon="location-outline"
+                  label="발상지"
+                  value={dynasty.originPlace}
+                  note="발상지"
+                />
               ) : null}
-            </View>
-          </View>
-
-          {dynasty.motto ? (
-            <Text style={[Typography.bodySm, { color: colors.brand.primary }]}>
-              “{dynasty.motto}”
-            </Text>
-          ) : null}
-
-          {dynasty.founder ? (
-            <Pressable
-              onPress={() => nav.toPersonDetail(dynasty.founder!.id)}
-              style={[styles.founderChip, { backgroundColor: colors.bg.subtle }]}
-            >
-              <Text
-                style={[Typography.caption, { color: colors.text.secondary }]}
-              >
-                시조: {formatPersonDisplayName(dynasty.founder)}
-              </Text>
-              <Ionicons
-                name="chevron-forward"
-                size={14}
-                color={colors.text.muted}
-              />
-            </Pressable>
-          ) : dynasty.founderText ? (
-            <Text
-              style={[Typography.caption, { color: colors.text.secondary }]}
-            >
-              시조: {dynasty.founderText}
-            </Text>
-          ) : null}
-        </View>
-
-        {dynasty.description ? (
-          <SectionCard title="가문 설명">
-            <RichContent content={dynasty.description} />
-          </SectionCard>
-        ) : null}
-
-        {dynasty.historicalRules.length > 0 ||
-        dynasty.modernRules.length > 0 ? (
-          <SectionCard title="통치 국가 기록">
-            <View style={styles.stack}>
-              {dynasty.historicalRules.map((histRule) => (
-                <Pressable
-                  key={histRule.id}
-                  onPress={() =>
-                    nav.toHistoricalCountryDetail(histRule.historicalCountryId)
+              {founderName ? (
+                <DetailMetaLine
+                  icon="person-outline"
+                  label="시조"
+                  value={founderName}
+                  note="시조"
+                  onPress={
+                    founder ? () => nav.toPersonDetail(founder.id) : undefined
                   }
-                  style={[
-                    styles.itemRow,
-                    {
-                      backgroundColor: colors.bg.subtle,
-                      borderColor: colors.border.hairline,
-                    },
-                  ]}
-                >
-                  <View style={styles.flex}>
-                    <Text
-                      style={[
-                        Typography.titleSm,
-                        { color: colors.text.primary },
-                      ]}
-                    >
-                      {histRule.historicalCountryName}
-                    </Text>
-                    {histRule.startYear || histRule.endYear ? (
-                      <Text
-                        style={[Typography.caption, { color: colors.text.accent }]}
-                      >
-                        {histRule.startYear ?? '?'} — {histRule.endYear ?? '?'}
-                      </Text>
-                    ) : null}
-                  </View>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={16}
-                    color={colors.text.muted}
-                  />
-                </Pressable>
-              ))}
+                />
+              ) : null}
+            </DetailMetaStack>
+          ) : null}
+        </>
+      }
+      tabs={[
+        { key: 'overview', label: '개요' },
+        { key: 'rules', label: '다스린 나라', count: rules.length },
+        { key: 'members', label: '인물', count: dynasty.memberCount },
+      ]}
+      activeTab={activeTab}
+      onSelectTab={setActiveTab}
+      refreshing={dynastyQuery.isRefetching}
+      onRefresh={() => void dynastyQuery.refetch()}
+    >
+      {activeTab === 'overview' ? (
+        <>
+          {dynasty.description ? (
+            <StorySheet
+              parts={[
+                { key: 'description', title: '개요', content: dynasty.description },
+              ]}
+            />
+          ) : (
+            <EmptyState
+              ionicon="document-text-outline"
+              title="아직 적힌 이야기가 없습니다"
+            />
+          )}
+          <EntityConnectionsCard kind="dynasty" entityId={dynasty.id} />
+        </>
+      ) : null}
 
-              {dynasty.modernRules.map((modRule) => (
-                <Pressable
-                  key={modRule.id}
-                  onPress={() => nav.toCountryDetail(modRule.countryId)}
-                  style={[
-                    styles.itemRow,
-                    {
-                      backgroundColor: colors.bg.subtle,
-                      borderColor: colors.border.hairline,
-                    },
-                  ]}
-                >
-                  <View style={styles.flex}>
-                    <Text
-                      style={[
-                        Typography.titleSm,
-                        { color: colors.text.primary },
-                      ]}
-                    >
-                      {modRule.countryName}
-                    </Text>
-                  </View>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={16}
-                    color={colors.text.muted}
-                  />
-                </Pressable>
-              ))}
-            </View>
-          </SectionCard>
-        ) : null}
+      {activeTab === 'rules' ? (
+        rules.length > 0 ? (
+          <DetailSection
+            icon="flag-outline"
+            title="다스린 나라"
+            count={rules.length}
+          >
+            <RowGroup
+              items={rules}
+              keyOf={(rule) => rule.key}
+              renderRow={(rule) => (
+                <ListRow
+                  leading={
+                    <AvatarThumb name={rule.name} size={44} rounded={false} />
+                  }
+                  title={rule.name}
+                  meta={rule.span}
+                  onPress={rule.open}
+                />
+              )}
+            />
+          </DetailSection>
+        ) : (
+          <EmptyState
+            ionicon="flag-outline"
+            title="아직 다스린 나라 기록이 없습니다"
+          />
+        )
+      ) : null}
 
-        {dynasty.members && dynasty.members.length > 0 ? (
-          <SectionCard title="가문 구성원" count={dynasty.memberCount}>
-            <View style={styles.stack}>
-              {dynasty.members.map((memberItem) => {
-                const memberName = formatPersonDisplayName(memberItem)
+      {activeTab === 'members' ? (
+        members.length > 0 ? (
+          <DetailSection
+            icon="people-outline"
+            title="인물"
+            count={dynasty.memberCount}
+          >
+            <RowGroup
+              items={members}
+              keyOf={(member) => member.id}
+              renderRow={(member) => {
+                const memberName = formatPersonDisplayName(member)
                 return (
-                  <Pressable
-                    key={memberItem.id}
-                    onPress={() => nav.toPersonDetail(memberItem.id)}
-                    style={[
-                      styles.itemRow,
-                      {
-                        backgroundColor: colors.bg.subtle,
-                        borderColor: colors.border.hairline,
-                      },
-                    ]}
-                  >
-                    <AvatarThumb
-                      uri={memberItem.profileImageUrl}
-                      name={memberName}
-                      size={36}
-                    />
-                    <Text
-                      style={[
-                        Typography.titleSm,
-                        { color: colors.text.primary, flex: 1 },
-                      ]}
-                    >
-                      {memberName}
-                    </Text>
-                    <Ionicons
-                      name="chevron-forward"
-                      size={16}
-                      color={colors.text.muted}
-                    />
-                  </Pressable>
+                  <ListRow
+                    leading={
+                      <AvatarThumb
+                        uri={member.profileImageUrl}
+                        name={memberName}
+                        size={44}
+                      />
+                    }
+                    title={memberName}
+                    onPress={() => nav.toPersonDetail(member.id)}
+                  />
                 )
-              })}
-            </View>
-          </SectionCard>
-        ) : null}
-
-        <EntityConnectionsCard kind="dynasty" entityId={dynasty.id} />
-      </ScrollView>
-    </SafeAreaView>
+              }}
+            />
+          </DetailSection>
+        ) : (
+          <EmptyState
+            ionicon="people-outline"
+            title="아직 이어진 인물이 없습니다"
+          />
+        )
+      ) : null}
+    </DetailScreen>
   )
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  flex: { flex: 1 },
-  scrollContent: {
-    padding: Space.lg,
-    paddingBottom: 40,
-    gap: Space.lg,
-  },
-  heroCard: {
-    borderRadius: Radii.xl,
-    borderWidth: 1,
-    padding: Space.lg,
-    gap: Space.md,
-  },
-  heroRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Space.md,
-  },
-  founderChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: Radii.pill,
-  },
-  stack: {
-    gap: Space.sm,
-  },
-  itemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: Space.md,
-    borderRadius: Radii.md,
-    borderWidth: 1,
-    gap: Space.md,
-  },
-})

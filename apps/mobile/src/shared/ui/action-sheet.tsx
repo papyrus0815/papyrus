@@ -6,7 +6,7 @@ import { haptics } from '@/src/shared/lib/haptics'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
-export interface EventAction {
+export interface ActionItem {
   key: string
   label: string
   icon: keyof typeof Ionicons.glyphMap
@@ -14,8 +14,8 @@ export interface EventAction {
   onPress: () => void
 }
 
-/** 사건에 할 수 있는 일을 모아 둔 아래 창 */
-export function EventActionSheet({
+/** 이 기록에 할 수 있는 일을 모아 둔 아래 창 */
+export function ActionSheet({
   visible,
   title,
   actions,
@@ -23,7 +23,7 @@ export function EventActionSheet({
 }: {
   visible: boolean
   title: string
-  actions: EventAction[]
+  actions: ActionItem[]
   onClose: () => void
 }) {
   const { colors } = useTheme()

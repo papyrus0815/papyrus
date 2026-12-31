@@ -1,5 +1,39 @@
 [
   {
+    "id": "wl-20261231-031",
+    "date": "2026-12-31",
+    "title": "모바일 앱 — 인물·나라·가문 상세를 사건 상세와 같은 짜임으로",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "네 화면이 사건 상세와 같은 머리·탭·줄 모양을 함께 쓰고, 나라의 사건에 옛 나라의 사건까지 합쳐 보입니다.",
+    "details": [
+      "공용 상세 틀(DetailScreen·DetailTabs·DetailSection·ActionSheet·RowGroup)로 묶고 사건 상세도 같은 부품을 씀",
+      "프랑스 사건 6건 → 216건: 이어진 옛 나라의 사건까지 합쳐 조회",
+      "공유·수정·삭제는 ⋯ 안으로, 빨간 삭제 단추와 잘리던 이름 해소",
+      "나라의 옛 나라를 웹과 같은 세 갈래로 나누고, 끝을 모르는 나라는 '1958년부터'로 표기",
+      "사진이 없으면 이름의 첫 글자, 사건·조직은 그림으로 표시",
+      "'이어진 기록'에서 같은 대상은 한 줄로 모음",
+      "가족·지낸 자리·다스린 나라를 상자 없는 줄로, 세어지기만 하던 경력도 표시",
+      "긴 목록은 30개씩 이어 보기"
+    ],
+    "files": [
+      "apps/mobile/src/shared/ui/detail-screen.tsx",
+      "apps/mobile/src/shared/ui/detail-tabs.tsx",
+      "apps/mobile/src/shared/ui/detail-section.tsx",
+      "apps/mobile/src/shared/ui/action-sheet.tsx",
+      "apps/mobile/src/shared/ui/list-row.tsx",
+      "apps/mobile/src/widgets/entity-detail/record-sections.tsx",
+      "apps/mobile/src/widgets/entity-graph/entity-connections-card.tsx",
+      "apps/mobile/app/person/[id].tsx",
+      "apps/mobile/app/country/[id].tsx",
+      "apps/mobile/app/historical-country/[id].tsx",
+      "apps/mobile/app/dynasty/[id].tsx",
+      "apps/mobile/app/search.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-030",
     "date": "2026-12-31",
     "title": "나라 상세에 다른 계정의 옛 나라가 섞이던 것 수정",

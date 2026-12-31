@@ -279,14 +279,17 @@ export function AvatarThumb({
   rounded = true,
   emoji,
   initials,
+  icon,
 }: {
   uri?: string | null
   name: string
   size?: number
   rounded?: boolean
   emoji?: string | null
-  /** 그림이 없을 때 보일 글자. 없으면 이름의 끝 두 글자 */
+  /** 그림이 없을 때 보일 글자. 없으면 이름의 첫 글자 */
   initials?: string
+  /** 사람·나라가 아닌 것은 글자 대신 그림을 보인다 */
+  icon?: keyof typeof Ionicons.glyphMap
 }) {
   const { colors } = useTheme()
   const [failed, setFailed] = useState(false)
@@ -309,6 +312,27 @@ export function AvatarThumb({
         transition={160}
         onError={() => setFailed(true)}
       />
+    )
+  }
+
+  if (icon && !emoji) {
+    return (
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius,
+          backgroundColor: colors.bg.subtle,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Ionicons
+          name={icon}
+          size={Math.round(size * 0.44)}
+          color={colors.text.secondary}
+        />
+      </View>
     )
   }
 

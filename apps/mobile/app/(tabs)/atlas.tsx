@@ -15,7 +15,7 @@ import {
   historicalCountriesApi,
   qk,
 } from '@/src/shared/api/endpoints'
-import { formatStructuredDate } from '@/src/shared/lib/date'
+import { formatEraSpan } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { useTheme } from '@/src/shared/theme/theme-provider'
@@ -37,12 +37,6 @@ const ENTITY_KIND_LABELS: Record<string, string> = {
   STATE: '주권국',
   REGIME: '정권·체제',
   PERIOD: '역사 시대',
-}
-
-/** 끝을 모르면 '현재까지'라고 단정하지 않고 '부터'로만 적는다 */
-function formatSpan(start: string | null, end: string | null): string {
-  if (start && !end) return `${start}부터`
-  return `${start ?? '?'} – ${end ?? '?'}`
 }
 
 export default function AtlasTabScreen() {
@@ -325,18 +319,7 @@ export default function AtlasTabScreen() {
             />
           }
           renderItem={({ item }) => {
-            const start = formatStructuredDate({
-              era: item.startEra,
-              year: item.startYear,
-              precision: 'year',
-            })
-            const end = formatStructuredDate({
-              era: item.endEra,
-              year: item.endYear,
-              precision: 'year',
-            })
-            const span =
-              start || end ? formatSpan(start, end) : '존속 연대 미상'
+            const span = formatEraSpan(item) ?? '존속 연대 미상'
             const kindLabel =
               ENTITY_KIND_LABELS[item.entityKind ?? 'STATE'] ?? item.stateType
 
@@ -346,7 +329,6 @@ export default function AtlasTabScreen() {
                   <AvatarThumb
                     uri={item.thumbnailUrl}
                     name={item.name}
-                    initials={item.name.slice(0, 1)}
                     size={44}
                     rounded={false}
                   />
@@ -379,29 +361,18 @@ export default function AtlasTabScreen() {
             />
           }
           renderItem={({ item }) => {
-            const start = formatStructuredDate({
-              era: item.startEra,
-              year: item.startYear,
-              precision: 'year',
-            })
-            const end = formatStructuredDate({
-              era: item.endEra,
-              year: item.endYear,
-              precision: 'year',
-            })
             return (
               <ListRow
                 leading={
                   <AvatarThumb
                     uri={item.crestImageUrl || item.thumbnailUrl}
                     name={item.name}
-                    initials={item.name.slice(0, 1)}
                     size={44}
                   />
                 }
                 title={item.name}
                 meta={[
-                  start || end ? formatSpan(start, end) : null,
+                  formatEraSpan(item),
                   `인물 ${item.memberCount}명`,
                 ]
                   .filter(Boolean)

@@ -303,9 +303,8 @@ export function parseRichTextBlocks(raw?: string | null): RichTextBlock[] {
 export function getInitials(displayName: string): string {
   const clean = displayName.trim()
   if (!clean) return '?'
-  if (/^[가-힣]/.test(clean)) {
-    return clean.length >= 2 ? clean.slice(-2) : clean.slice(0, 1)
-  }
+  // 국기나 괄호로 시작해도 첫 글자를 고른다
+  if (/[가-힣]/.test(clean)) return clean.match(/[\p{L}\p{N}]/u)?.[0] ?? '?'
   const parts = clean.split(/\s+/).filter(Boolean)
   if (parts.length >= 2) {
     return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()

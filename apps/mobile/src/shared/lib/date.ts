@@ -35,6 +35,28 @@ export function formatStructuredDate(params: {
   return `${prefix}${y}`
 }
 
+/** 나라·가문·자리가 이어진 기간. 끝을 모르면 '현재까지'라고 단정하지 않고 '부터'로만 적는다 */
+export function formatEraSpan(period: {
+  startEra?: string | null
+  startYear?: number | null
+  endEra?: string | null
+  endYear?: number | null
+}): string | null {
+  const start = formatStructuredDate({
+    era: period.startEra,
+    year: period.startYear,
+    precision: 'year',
+  })
+  const end = formatStructuredDate({
+    era: period.endEra,
+    year: period.endYear,
+    precision: 'year',
+  })
+  if (!start && !end) return null
+  if (start && !end) return `${start}부터`
+  return start === end ? start : `${start ?? '?'} – ${end}`
+}
+
 /**
  * 사건 ISO 날짜 문자열 파싱 ("1592-04-13", "-0221-01-01T00:00:00.000Z" 등)
  */
