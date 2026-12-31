@@ -53,7 +53,6 @@ import {
   LoadingState,
   ScreenHeader,
 } from '@/src/shared/ui/primitives'
-import { RichContent } from '@/src/shared/ui/rich-content'
 import { getPreferredAiModel } from '@/src/widgets/ai-assist/ai-form-assist'
 import { EntityConnectionsCard } from '@/src/widgets/entity-graph/entity-connections-card'
 import { ChildSuggestionsSheet } from '@/src/widgets/event-detail/child-suggestions-sheet'
@@ -61,6 +60,7 @@ import {
   type EventAction,
   EventActionSheet,
 } from '@/src/widgets/event-detail/event-action-sheet'
+import { StoryPart } from '@/src/widgets/event-detail/story-part'
 import { EventSection } from '@/src/widgets/event-detail/event-section'
 import { CountryRow, PersonRow } from '@/src/widgets/event-detail/participant-rows'
 import {
@@ -586,6 +586,26 @@ export default function EventDetailScreen() {
     (Number.isFinite(Number(event.locationLatitude)) &&
       Number.isFinite(Number(event.locationLongitude)) &&
       Number(event.locationLatitude) !== 0)
+
+  // 탭에 이미 적힌 수는 되풀이하지 않고, 하위 사건까지 합친 규모만 한 줄로
+  const scaleParts = overviewStats
+    ? [
+        overviewStats.descendantCount > (event.childEvents?.length ?? 0)
+          ? `사건 ${overviewStats.descendantCount}`
+          : null,
+        overviewStats.totalCountries > 0
+          ? `나라 ${overviewStats.totalCountries}`
+          : null,
+        overviewStats.totalPersons > 0
+          ? `인물 ${overviewStats.totalPersons}`
+          : null,
+        overviewStats.unitTotal + overviewStats.weaponTotal > 0
+          ? `부대·장비 ${overviewStats.unitTotal + overviewStats.weaponTotal}`
+          : null,
+      ].filter((part) => part !== null)
+    : []
+  const scaleLine =
+    scaleParts.length > 0 ? `하위 사건까지 합쳐 ${scaleParts.join(' · ')}` : null
 
   const storyParts = [
     { key: 'description', title: '개요', content: event.description },
@@ -1126,40 +1146,20 @@ export default function EventDetailScreen() {
                     ]}
                   >
                     {storyParts.map((part, partIndex) => (
-                      <View
+                      <StoryPart
                         key={part.key}
-                        style={[
-                          styles.storyPart,
-                          partIndex > 0 && {
-                            borderTopWidth: 1,
-                            borderTopColor: colors.border.hairline,
-                          },
-                        ]}
-                      >
-                        <View style={styles.storyHead}>
-                          <Text
-                            style={[styles.storyTitle, { color: colors.text.primary }]}
-                          >
-                            {keepWords(part.title)}
-                          </Text>
-                          {part.subjectEventId ? (
-                            <Pressable
-                              hitSlop={8}
-                              onPress={() => nav.toEventDetail(part.subjectEventId!)}
-                            >
-                              <Text
-                                style={[
-                                  Typography.titleSm,
-                                  { color: colors.brand.primary },
-                                ]}
-                              >
-                                사건 보기
-                              </Text>
-                            </Pressable>
-                          ) : null}
-                        </View>
-                        <RichContent content={part.content} />
-                      </View>
+                        first={partIndex === 0}
+                        title={part.title}
+                        content={part.content}
+                        subjectEventId={part.subjectEventId}
+                        previewLines={
+                          storyParts.length === 1
+                            ? undefined
+                            : partIndex === 0
+                              ? 8
+                              : 4
+                        }
+                      />
                     ))}
                   </View>
 
@@ -1418,31 +1418,6 @@ export default function EventDetailScreen() {
           {/* ==================== TAB 3: 연표·국면 ==================== */}
           {activeTab === 'timeline' ? (
             <View style={styles.tabBodyStack}>
-              {overviewStats ? (
-                <View style={styles.statRow}>
-                  {[
-                    { label: '하위 사건', value: overviewStats.descendantCount },
-                    { label: '나라', value: overviewStats.totalCountries },
-                    { label: '인물', value: overviewStats.totalPersons },
-                    {
-                      label: '부대·장비',
-                      value: overviewStats.unitTotal + overviewStats.weaponTotal,
-                    },
-                  ]
-                    .filter((stat) => stat.value > 0)
-                    .map((stat) => (
-                      <View key={stat.label} style={styles.statCell}>
-                        <Text style={[styles.statValue, { color: colors.text.primary }]}>
-                          {stat.value}
-                        </Text>
-                        <Text style={[Typography.caption, { color: colors.text.muted }]}>
-                          {stat.label}
-                        </Text>
-                      </View>
-                    ))}
-                </View>
-              ) : null}
-
               {phases.length > 0 ? (
                 <EventSection icon="list-outline" title="국면" count={phases.length}>
                   <View style={styles.listStack}>
@@ -1520,6 +1495,11 @@ export default function EventDetailScreen() {
                     </Pressable>
                   }
                 >
+                  {scaleLine ? (
+                    <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
+                      {scaleLine}
+                    </Text>
+                  ) : null}
                   {childEvents.length > 0 ? (
                     <View style={styles.childTimeline}>
                       {childEvents.map((childItem, idx) => (
@@ -2617,37 +2597,6 @@ const styles = StyleSheet.create({
     borderRadius: Radii.lg,
     borderWidth: 1,
     paddingHorizontal: Space.lg,
-  },
-  storyPart: {
-    paddingVertical: 20,
-    gap: 10,
-  },
-  storyHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  storyTitle: {
-    flex: 1,
-    fontSize: 17,
-    lineHeight: 24,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-  },
-  statRow: {
-    flexDirection: 'row',
-    paddingVertical: 6,
-  },
-  statCell: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 2,
-  },
-  statValue: {
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
   },
   childTimeline: {
     marginLeft: -10,

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useMemo, useRef, useState } from 'react'
 import {
   FlatList,
   Modal,
@@ -15,7 +15,10 @@ import Svg, { Circle, G } from 'react-native-svg'
 import { Ionicons } from '@expo/vector-icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
-import { EventCard } from '@/src/entities/event/event-card'
+import {
+  EventListRow,
+  EventRowDivider,
+} from '@/src/entities/event/event-list-row'
 import { useAuthStore } from '@/src/entities/session/auth-store'
 import {
   countriesApi,
@@ -47,6 +50,13 @@ import {
   Typography,
 } from '@/src/shared/theme/tokens'
 
+const RECENT_EVENTS_PARAMS = { offset: 0, limit: 6, includeSubEvents: true }
+const ALL_EVENTS_PARAMS = {
+  offset: 0,
+  limit: 'all' as const,
+  includeSubEvents: true,
+}
+
 type DeckTab = 'feed' | 'infographic' | 'volume'
 
 function signedYearToCentury(signedYear: number | null): number | null {
@@ -66,9 +76,11 @@ function getEventSignedYear(eventItem: EventItem): number | null {
 
 function DomainInfographicCard({
   events,
+  loading,
   onOpenEvents,
 }: {
   events: EventItem[]
+  loading: boolean
   onOpenEvents: () => void
 }) {
   const { colors, scheme } = useTheme()
@@ -127,23 +139,17 @@ function DomainInfographicCard({
   return (
     <SectionCard
       title="사건 분야 비중"
-      count={breakdown.length}
       rightAction={
         <Pressable onPress={onOpenEvents} style={styles.viewAllBtn}>
           <Text style={[Typography.caption, { color: colors.brand.primary }]}>
-            전체 보기
+            모두 보기
           </Text>
-          <Ionicons
-            name="chevron-forward"
-            size={13}
-            color={colors.brand.primary}
-          />
         </Pressable>
       }
     >
       {total === 0 ? (
         <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-          집계할 사건 데이터가 없습니다.
+          {loading ? '사건을 세는 중…' : '집계할 사건이 없습니다.'}
         </Text>
       ) : (
         <View style={styles.infographicBody}>
@@ -204,7 +210,7 @@ function DomainInfographicCard({
                     {total.toLocaleString()}
                   </Text>
                   <Text style={[styles.donutSubText, { color: colors.text.muted }]}>
-                    표본 사건
+                    사건
                   </Text>
                 </>
               )}
@@ -274,13 +280,37 @@ function DomainInfographicCard({
   )
 }
 
+/** 사건 줄을 한 장의 카드에 모은다 */
+function EventRowGroup({ events }: { events: EventItem[] }) {
+  const { colors } = useTheme()
+  return (
+    <View
+      style={[
+        styles.rowGroup,
+        {
+          backgroundColor: colors.bg.elevated,
+          borderColor: colors.border.default,
+        },
+      ]}
+    >
+      {events.map((eventItem, index) => (
+        <React.Fragment key={eventItem.id}>
+          {index > 0 ? <EventRowDivider /> : null}
+          <EventListRow event={eventItem} />
+        </React.Fragment>
+      ))}
+    </View>
+  )
+}
+
 export default function HomeScreen() {
-  const { colors, scheme, setMode } = useTheme()
+  const { colors, scheme } = useTheme()
   const queryClient = useQueryClient()
   const user = useAuthStore((state) => state.user)
   const refreshMe = useAuthStore((state) => state.refreshMe)
   const bookmarkCount = useBookmarkStore((state) => state.items.length)
 
+  const centuryScrollRef = useRef<ScrollView>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [notifSheetOpen, setNotifSheetOpen] = useState(false)
   const [deckTab, setDeckTab] = useState<DeckTab>('feed')
@@ -308,9 +338,16 @@ export default function HomeScreen() {
     queryFn: () => eventsApi.getOnThisDay(today.month, today.day, 5),
   })
 
-  const sampledEventsQuery = useQuery({
-    queryKey: qk.events.list({ offset: 0, limit: 100, includeSubEvents: true }),
-    queryFn: () => eventsApi.getAll({ offset: 0, limit: 100, includeSubEvents: true }),
+  const recentEventsQuery = useQuery({
+    queryKey: qk.events.list(RECENT_EVENTS_PARAMS),
+    queryFn: () => eventsApi.getAll(RECENT_EVENTS_PARAMS),
+  })
+
+  // 통계는 일부만 세면 거짓이 되므로, 통계를 열었을 때 전체를 받아 센다
+  const allEventsQuery = useQuery({
+    queryKey: qk.events.list(ALL_EVENTS_PARAMS),
+    queryFn: () => eventsApi.getEvery(ALL_EVENTS_PARAMS),
+    enabled: deckTab === 'infographic',
   })
 
   const personsQuery = useQuery({
@@ -372,16 +409,13 @@ export default function HomeScreen() {
     void queryClient.invalidateQueries({ queryKey: qk.notifications.all })
   }
 
-  const sampledEvents = useMemo(
-    () => sampledEventsQuery.data ?? [],
-    [sampledEventsQuery.data],
-  )
-  const recentEvents = useMemo(() => sampledEvents.slice(0, 6), [sampledEvents])
+  const allEvents = useMemo(() => allEventsQuery.data ?? [], [allEventsQuery.data])
+  const recentEvents = recentEventsQuery.data ?? []
 
   const centuryBars = useMemo(() => {
     const bucketMap = new Map<number, number>()
     if (eraAxisMode === 'events') {
-      for (const eventItem of sampledEvents) {
+      for (const eventItem of allEvents) {
         const century = signedYearToCentury(getEventSignedYear(eventItem))
         if (century != null) {
           bucketMap.set(century, (bucketMap.get(century) ?? 0) + 1)
@@ -410,10 +444,10 @@ export default function HomeScreen() {
     return Array.from(bucketMap.entries())
       .sort((left, right) => left[0] - right[0])
       .map(([century, count]) => ({ century, count }))
-  }, [eraAxisMode, sampledEvents, personsQuery.data, histCountriesQuery.data])
+  }, [eraAxisMode, allEvents, personsQuery.data, histCountriesQuery.data])
 
   const isRefreshing =
-    sampledEventsQuery.isRefetching || personsQuery.isRefetching
+    recentEventsQuery.isRefetching || personsQuery.isRefetching
 
   const onRefresh = async () => {
     await Promise.all([
@@ -429,11 +463,10 @@ export default function HomeScreen() {
 
   const modernCount = countriesQuery.data?.length ?? 0
   const histCount = histCountriesQuery.data?.length ?? 0
-  const totalCountriesCount = modernCount + histCount
   const personsCount = personsQuery.data?.length ?? 0
   const dynastiesCount = dynastiesQuery.data?.length ?? 0
   const effectiveEventTotal =
-    eventsCountQuery.data?.total ?? sampledEvents.length
+    eventsCountQuery.data?.total ?? allEvents.length
 
   const displayName = user?.displayName || user?.account || '기록자'
 
@@ -448,8 +481,7 @@ export default function HomeScreen() {
       icon: 'create-outline' as const,
       iconColor: colors.brand.primary,
       bubbleBg: colors.brand.primarySoft,
-      title: '새 사건 기록',
-      subtitle: '역사 사건 추가',
+      label: '새 사건',
       onPress: () => nav.toEventCreate(),
     },
     {
@@ -457,8 +489,7 @@ export default function HomeScreen() {
       icon: 'person-add-outline' as const,
       iconColor: colors.brand.cyan,
       bubbleBg: scheme === 'dark' ? 'rgba(56, 189, 248, 0.16)' : '#E0F2FE',
-      title: '새 인물 등록',
-      subtitle: '인물 열전 추가',
+      label: '새 인물',
       onPress: () => nav.toPersonCreate(),
     },
     {
@@ -466,8 +497,7 @@ export default function HomeScreen() {
       icon: 'sparkles-outline' as const,
       iconColor: colors.brand.secondary,
       bubbleBg: scheme === 'dark' ? 'rgba(147, 129, 255, 0.16)' : '#F3E8FF',
-      title: 'AI 사료 리서치',
-      subtitle: '질문 및 사료 탐색',
+      label: 'AI에게 묻기',
       onPress: () => nav.toAiCopilot(),
     },
     {
@@ -475,8 +505,7 @@ export default function HomeScreen() {
       icon: 'bookmark-outline' as const,
       iconColor: colors.brand.gold,
       bubbleBg: colors.brand.goldSoft,
-      title: '저장한 기록',
-      subtitle: bookmarkCount > 0 ? `${bookmarkCount}건 보관 중` : '북마크 서재',
+      label: '북마크',
       onPress: () => nav.toBookmarks(),
     },
   ]
@@ -503,17 +532,6 @@ export default function HomeScreen() {
             label="알림 센터"
             onPress={() => setNotifSheetOpen(true)}
           />
-          <HeaderIconButton
-            icon={scheme === 'dark' ? 'sunny-outline' : 'moon-outline'}
-            label="테마 전환"
-            onPress={() => setMode(scheme === 'dark' ? 'light' : 'dark')}
-          />
-          <HeaderIconButton
-            icon={bookmarkCount > 0 ? 'bookmark' : 'bookmark-outline'}
-            active={bookmarkCount > 0}
-            label="저장한 기록"
-            onPress={() => nav.toBookmarks()}
-          />
         </View>
       </View>
 
@@ -528,175 +546,62 @@ export default function HomeScreen() {
           />
         }
       >
-        {/* 정갈한 히어로 검색 카드 */}
-        <View
-          style={[
-            styles.heroCard,
+        <View style={styles.hero}>
+          <Text style={[Typography.caption, { color: colors.text.muted }]}>
+            {today.month}월 {today.day}일 {today.weekday}요일
+            {user?.gradeCode ? ` · ${user.gradeCode}` : ''}
+          </Text>
+          <Text style={[styles.heroGreeting, { color: colors.text.primary }]}>
+            {displayName}님, 안녕하세요
+          </Text>
+        </View>
+
+        <Pressable
+          accessibilityRole="search"
+          onPress={() => {
+            haptics.light()
+            nav.toSearch()
+          }}
+          style={({ pressed }) => [
+            styles.searchBubble,
             {
-              backgroundColor: colors.bg.elevated,
+              backgroundColor: pressed ? colors.bg.cardHover : colors.bg.elevated,
               borderColor: colors.border.default,
             },
           ]}
         >
-          <View style={styles.heroTopRow}>
-            <View
-              style={[
-                styles.datePill,
-                { backgroundColor: colors.bg.subtle },
-              ]}
-            >
-              <Ionicons
-                name="calendar-outline"
-                size={12}
-                color={colors.text.secondary}
-              />
-              <Text style={[Typography.micro, { color: colors.text.secondary }]}>
-                {today.month}월 {today.day}일 ({today.weekday})
-              </Text>
-            </View>
-            {user?.gradeCode ? (
-              <View
-                style={[
-                  styles.datePill,
-                  { backgroundColor: colors.brand.primarySoft },
-                ]}
-              >
-                <Text style={[Typography.micro, { color: colors.brand.primary }]}>
-                  {user.gradeCode}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-
-          <Text style={[styles.heroGreeting, { color: colors.text.primary }]}>
-            {displayName}님, 안녕하세요
-          </Text>
-          <Text style={[Typography.bodySm, { color: colors.text.secondary }]}>
-            시대와 국가를 가로질러 역사를 탐색해 보세요.
-          </Text>
-
-          {/* 통합 검색 바 */}
-          <Pressable
-            onPress={() => {
-              haptics.light()
-              nav.toSearch()
-            }}
-            style={({ pressed }) => [
-              styles.searchBubble,
-              {
-                backgroundColor: pressed ? colors.bg.cardHover : colors.bg.subtle,
-                borderColor: pressed
-                  ? colors.brand.primaryBorder
-                  : colors.border.default,
-              },
-            ]}
+          <Ionicons name="search" size={17} color={colors.text.muted} />
+          <Text
+            numberOfLines={1}
+            style={[styles.searchBubbleText, { color: colors.text.muted }]}
           >
-            <Ionicons name="search" size={16} color={colors.text.muted} />
-            <Text
-              numberOfLines={1}
-              style={[styles.searchBubbleText, { color: colors.text.muted }]}
-            >
-              인물, 사건, 국가, 왕조 검색
-            </Text>
-          </Pressable>
-        </View>
+            인물, 사건, 국가, 가문 검색
+          </Text>
+        </Pressable>
 
-        {/* 아카이브 수록 지표 스트립 */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.statPillsRow}
-        >
-          {[
-            {
-              key: 'events',
-              label: '사건',
-              count: effectiveEventTotal,
-              onPress: () => goTab('/(tabs)/events'),
-            },
-            {
-              key: 'persons',
-              label: '인물',
-              count: personsCount,
-              onPress: () => goTab('/(tabs)/persons'),
-            },
-            {
-              key: 'countries',
-              label: '국가·정치체',
-              count: totalCountriesCount,
-              onPress: () => goTab('/(tabs)/atlas'),
-            },
-            {
-              key: 'dynasties',
-              label: '왕조·가문',
-              count: dynastiesCount,
-              onPress: () => goTab('/(tabs)/atlas'),
-            },
-          ].map((stat) => (
-            <Pressable
-              key={stat.key}
-              onPress={stat.onPress}
-              style={({ pressed }) => [
-                styles.statPill,
-                {
-                  backgroundColor: pressed
-                    ? colors.bg.cardHover
-                    : colors.bg.elevated,
-                  borderColor: colors.border.default,
-                },
-              ]}
-            >
-              <Text style={[Typography.caption, { color: colors.text.secondary }]}>
-                {stat.label}
-              </Text>
-              <Text style={[Typography.titleSm, { color: colors.brand.primary }]}>
-                {stat.count.toLocaleString()}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-
-        {/* 2x2 빠른 실행 그리드 (깔끔한 벡터 아이콘 스쿼클) */}
-        <View style={styles.quickGrid}>
+        {/* 자주 쓰는 일 네 가지 */}
+        <View style={styles.quickRow}>
           {quickTiles.map((tile) => (
             <Pressable
               key={tile.key}
+              accessibilityRole="button"
+              accessibilityLabel={tile.label}
               onPress={() => {
                 haptics.light()
                 tile.onPress()
               }}
               style={({ pressed }) => [
                 styles.quickTile,
-                {
-                  backgroundColor: pressed
-                    ? colors.bg.cardHover
-                    : colors.bg.elevated,
-                  borderColor: pressed
-                    ? colors.brand.primaryBorder
-                    : colors.border.default,
-                  transform: [{ scale: pressed ? 0.98 : 1 }],
-                },
+                { opacity: pressed ? 0.6 : 1 },
               ]}
             >
               <View
-                style={[
-                  styles.quickIconBubble,
-                  { backgroundColor: tile.bubbleBg },
-                ]}
+                style={[styles.quickIconBubble, { backgroundColor: tile.bubbleBg }]}
               >
-                <Ionicons name={tile.icon} size={18} color={tile.iconColor} />
+                <Ionicons name={tile.icon} size={22} color={tile.iconColor} />
               </View>
-              <Text style={[Typography.titleSm, { color: colors.text.primary }]}>
-                {tile.title}
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={[
-                  Typography.micro,
-                  { color: colors.text.muted, fontWeight: '500' },
-                ]}
-              >
-                {tile.subtitle}
+              <Text style={[Typography.caption, { color: colors.text.secondary }]}>
+                {tile.label}
               </Text>
             </Pressable>
           ))}
@@ -756,50 +661,38 @@ export default function HomeScreen() {
         {deckTab === 'feed' ? (
           <View style={styles.deckSectionStack}>
             {onThisDayQuery.data && onThisDayQuery.data.length > 0 ? (
-              <SectionCard
-                title={`역사 속 오늘 · ${today.month}월 ${today.day}일`}
-                count={onThisDayQuery.data.length}
-              >
-                <View style={styles.cardStack}>
-                  {onThisDayQuery.data.map((eventItem) => (
-                    <EventCard key={eventItem.id} event={eventItem} compact />
-                  ))}
-                </View>
-              </SectionCard>
+              <View style={styles.sectionBlock}>
+                <Text style={[styles.sectionTitle, { color: colors.text.primary }]}>
+                  역사 속 오늘
+                </Text>
+                <EventRowGroup events={onThisDayQuery.data} />
+              </View>
             ) : null}
 
             <View style={styles.sectionBlock}>
               <View style={styles.sectionHeader}>
                 <Text style={[styles.sectionTitle, { color: colors.text.primary }]}>
-                  최근 등록 사건
+                  최근 일어난 사건
                 </Text>
                 <Pressable
+                  hitSlop={8}
                   onPress={() => goTab('/(tabs)/events')}
                   style={styles.viewAllBtn}
                 >
                   <Text style={[Typography.caption, { color: colors.brand.primary }]}>
-                    전체 보기
+                    모두 보기
                   </Text>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={13}
-                    color={colors.brand.primary}
-                  />
                 </Pressable>
               </View>
 
               {recentEvents.length === 0 ? (
                 <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-                  {sampledEventsQuery.isLoading
+                  {recentEventsQuery.isLoading
                     ? '사건을 불러오는 중…'
                     : '등록된 사건이 없습니다.'}
                 </Text>
               ) : (
-                <View style={styles.cardStack}>
-                  {recentEvents.map((eventItem) => (
-                    <EventCard key={eventItem.id} event={eventItem} />
-                  ))}
-                </View>
+                <EventRowGroup events={recentEvents} />
               )}
             </View>
           </View>
@@ -864,11 +757,19 @@ export default function HomeScreen() {
             >
               {centuryBars.length === 0 ? (
                 <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-                  연대가 입력된 기록이 없습니다.
+                  {eraAxisMode === 'events' && allEventsQuery.isLoading
+                    ? '사건을 세는 중…'
+                    : '연대가 입력된 기록이 없습니다.'}
                 </Text>
               ) : (
                 <ScrollView
+                  key={eraAxisMode}
+                  ref={centuryScrollRef}
                   horizontal
+                  onContentSizeChange={() =>
+                    // 기록이 몰려 있는 가까운 시대부터 보여 준다
+                    centuryScrollRef.current?.scrollToEnd({ animated: false })
+                  }
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.centuryRow}
                 >
@@ -896,7 +797,7 @@ export default function HomeScreen() {
                             style={[
                               styles.centuryFill,
                               {
-                                height: `${Math.max(12, Math.round((bucket.count / maxVal) * 100))}%`,
+                                height: `${Math.round((bucket.count / maxVal) * 100)}%`,
                                 backgroundColor: barColor,
                               },
                             ]}
@@ -910,7 +811,7 @@ export default function HomeScreen() {
                         >
                           {bucket.century < 0
                             ? `BC${Math.abs(bucket.century)}`
-                            : `${bucket.century}c`}
+                            : `${bucket.century}세기`}
                         </Text>
                       </View>
                     ))
@@ -920,7 +821,8 @@ export default function HomeScreen() {
             </SectionCard>
 
             <DomainInfographicCard
-              events={sampledEvents}
+              events={allEvents}
+              loading={allEventsQuery.isLoading}
               onOpenEvents={() => goTab('/(tabs)/events')}
             />
           </View>
@@ -1190,93 +1092,59 @@ const styles = StyleSheet.create({
     paddingHorizontal: Space.lg,
     paddingTop: 6,
     paddingBottom: 40,
-    gap: 13,
+    gap: 16,
   },
-  heroCard: {
-    borderRadius: Radii.xl,
-    borderWidth: 1,
-    padding: 18,
-    gap: 8,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.03,
-    shadowRadius: 10,
-    elevation: 1,
-  },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  datePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: Radii.pill,
+  hero: {
+    gap: 2,
+    paddingHorizontal: 2,
+    paddingTop: 4,
   },
   heroGreeting: {
-    fontSize: 21,
-    lineHeight: 27,
+    fontSize: 23,
+    lineHeight: 31,
     fontWeight: '800',
-    letterSpacing: -0.4,
-    marginTop: 2,
+    letterSpacing: -0.5,
   },
   searchBubble: {
-    marginTop: 6,
-    height: 44,
-    borderRadius: Radii.md,
+    height: 48,
+    borderRadius: Radii.pill,
     borderWidth: 1,
-    paddingHorizontal: 14,
+    paddingHorizontal: 17,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 9,
+    gap: 10,
   },
   searchBubbleText: {
     flex: 1,
-    fontSize: 13.5,
-    fontWeight: '500',
+    fontSize: 14.5,
   },
-  statPillsRow: {
-    gap: 8,
-    paddingVertical: 2,
-  },
-  statPill: {
+  quickRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: Radii.pill,
-    borderWidth: 1,
-  },
-  quickGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
+    paddingVertical: 6,
   },
   quickTile: {
-    width: '48%',
-    flexGrow: 1,
-    borderRadius: Radii.lg,
-    borderWidth: 1,
-    padding: 14,
-    gap: 4,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 6,
-    elevation: 1,
+    flex: 1,
+    alignItems: 'center',
+    gap: 7,
   },
   quickIconBubble: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
+  },
+  rowGroup: {
+    borderRadius: Radii.lg,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  sectionTitle: {
+    fontSize: 17,
+    lineHeight: 24,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+    paddingHorizontal: 2,
   },
   deckSegmentWrap: {
     flexDirection: 'row',
@@ -1304,18 +1172,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 2,
   },
-  sectionTitle: {
-    fontSize: 15.5,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-  },
   viewAllBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
-  },
-  cardStack: {
-    gap: 10,
   },
   infographicBody: {
     gap: Space.md,
@@ -1409,6 +1269,7 @@ const styles = StyleSheet.create({
   },
   centuryFill: {
     width: '100%',
+    minHeight: 14,
     borderRadius: 7,
   },
   centuryLabel: {

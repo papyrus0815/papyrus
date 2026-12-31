@@ -8,7 +8,6 @@ import {
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Ionicons } from '@expo/vector-icons'
 import { useQuery } from '@tanstack/react-query'
 import {
   countriesApi,
@@ -24,11 +23,11 @@ import {
   AvatarThumb,
   EmptyState,
   ErrorState,
-  HeaderIconButton,
   LoadingState,
   RailTriggerButton,
   SearchBar,
 } from '@/src/shared/ui/primitives'
+import { ListRow, RowDivider } from '@/src/shared/ui/list-row'
 import { WebRailDrawer } from '@/src/widgets/nav-drawer/web-rail-drawer'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
@@ -38,6 +37,12 @@ const ENTITY_KIND_LABELS: Record<string, string> = {
   STATE: '주권국',
   REGIME: '정권·체제',
   PERIOD: '역사 시대',
+}
+
+/** 끝을 모르면 '현재까지'라고 단정하지 않고 '부터'로만 적는다 */
+function formatSpan(start: string | null, end: string | null): string {
+  if (start && !end) return `${start}부터`
+  return `${start ?? '?'} – ${end ?? '?'}`
 }
 
 export default function AtlasTabScreen() {
@@ -116,14 +121,30 @@ export default function AtlasTabScreen() {
     >
       <View style={styles.header}>
         <RailTriggerButton onPress={() => setDrawerOpen(true)} />
-        <Text style={[Typography.titleLg, { color: colors.text.primary, fontWeight: '800', flex: 1 }]}>
-          국가 · 정치체 · 왕조
-        </Text>
-        <HeaderIconButton
-          icon="search-outline"
-          label="통합 검색"
-          onPress={() => nav.toSearch()}
-        />
+        <View style={styles.headerText}>
+          <Text
+            style={[
+              Typography.titleLg,
+              { color: colors.text.primary, fontWeight: '800' },
+            ]}
+          >
+            국가 아카이브
+          </Text>
+          <Text
+            style={[
+              Typography.micro,
+              { color: colors.text.muted, fontWeight: '500' },
+            ]}
+          >
+            {activeQuery.isLoading
+              ? '불러오는 중'
+              : segment === 'modern'
+                ? `${modernItems.length.toLocaleString()}개국`
+                : segment === 'historical'
+                  ? `${historicalItems.length.toLocaleString()}개국`
+                  : `${dynastyItems.length.toLocaleString()}개 가문`}
+          </Text>
+        </View>
       </View>
 
       <View style={styles.controls}>
@@ -182,10 +203,10 @@ export default function AtlasTabScreen() {
           onChangeText={setQuery}
           placeholder={
             segment === 'modern'
-              ? '국가명, 수도, ISO 코드 검색...'
+              ? '국가명, 수도, ISO 코드 검색'
               : segment === 'historical'
-                ? '역사 국가, 영문명 검색...'
-                : '왕조·가문명, 본관 검색...'
+                ? '역사 국가, 영문명 검색'
+                : '왕조·가문명, 본관 검색'
           }
         />
 
@@ -243,6 +264,7 @@ export default function AtlasTabScreen() {
           data={modernItems}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
+          ItemSeparatorComponent={RowDivider}
           refreshControl={
             <RefreshControl
               refreshing={modernQuery.isRefetching}
@@ -257,51 +279,30 @@ export default function AtlasTabScreen() {
             />
           }
           renderItem={({ item }) => (
-            <Pressable
-              onPress={() => {
-                haptics.light()
-                nav.toCountryDetail(item.id)
-              }}
-              style={({ pressed }) => [
-                styles.rowCard,
-                {
-                  backgroundColor: colors.bg.card,
-                  borderColor: colors.border.default,
-                  opacity: pressed ? 0.86 : 1,
-                },
-              ]}
-            >
-              <AvatarThumb
-                uri={item.thumbnailUrl}
-                emoji={item.flagEmoji}
-                name={item.name}
-                size={48}
-                rounded={false}
-              />
-              <View style={styles.rowText}>
-                <Text
-                  numberOfLines={1}
-                  style={[Typography.titleMd, { color: colors.text.primary }]}
-                >
-                  {item.name}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  style={[Typography.caption, { color: colors.text.muted, marginTop: 2 }]}
-                >
-                  {[
-                    item.capital ? `수도 ${item.capital}` : null,
-                    item.isoCode,
-                    item.historicalCountries?.length
-                      ? `역사국 ${item.historicalCountries.length}`
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') || item.fullName || '현대 주권국'}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.text.muted} />
-            </Pressable>
+            <ListRow
+              leading={
+                <AvatarThumb
+                  uri={item.thumbnailUrl}
+                  emoji={item.flagEmoji}
+                  name={item.name}
+                  size={44}
+                  rounded={false}
+                />
+              }
+              title={item.name}
+              meta={
+                [
+                  item.capital ? `수도 ${item.capital}` : null,
+                  item.isoCode,
+                  item.historicalCountries?.length
+                    ? `옛 나라 ${item.historicalCountries.length}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || item.fullName
+              }
+              onPress={() => nav.toCountryDetail(item.id)}
+            />
           )}
         />
       ) : segment === 'historical' ? (
@@ -309,6 +310,7 @@ export default function AtlasTabScreen() {
           data={historicalItems}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
+          ItemSeparatorComponent={RowDivider}
           refreshControl={
             <RefreshControl
               refreshing={historicalQuery.isRefetching}
@@ -334,65 +336,26 @@ export default function AtlasTabScreen() {
               precision: 'year',
             })
             const span =
-              start || end ? `${start ?? '?'} — ${end ?? '?'}` : '존속 연대 미상'
+              start || end ? formatSpan(start, end) : '존속 연대 미상'
             const kindLabel =
               ENTITY_KIND_LABELS[item.entityKind ?? 'STATE'] ?? item.stateType
 
             return (
-              <Pressable
-                onPress={() => {
-                  haptics.light()
-                  nav.toHistoricalCountryDetail(item.id)
-                }}
-                style={({ pressed }) => [
-                  styles.rowCard,
-                  {
-                    backgroundColor: colors.bg.card,
-                    borderColor: colors.border.default,
-                    opacity: pressed ? 0.86 : 1,
-                  },
-                ]}
-              >
-                <AvatarThumb
-                  uri={item.thumbnailUrl}
-                  name={item.name}
-                  size={48}
-                  rounded={false}
-                />
-                <View style={styles.rowText}>
-                  <View style={styles.inlineRow}>
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        Typography.titleMd,
-                        { color: colors.text.primary, flexShrink: 1 },
-                      ]}
-                    >
-                      {item.name}
-                    </Text>
-                    <View
-                      style={[
-                        styles.kindPill,
-                        { backgroundColor: colors.bg.subtle },
-                      ]}
-                    >
-                      <Text
-                        style={[Typography.micro, { color: colors.text.secondary }]}
-                      >
-                        {kindLabel}
-                      </Text>
-                    </View>
-                  </View>
-                  <Text
-                    numberOfLines={1}
-                    style={[Typography.caption, { color: colors.text.accent, marginTop: 2 }]}
-                  >
-                    {span}
-                    {item.enName ? ` · ${item.enName}` : ''}
-                  </Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={colors.text.muted} />
-              </Pressable>
+              <ListRow
+                leading={
+                  <AvatarThumb
+                    uri={item.thumbnailUrl}
+                    name={item.name}
+                    initials={item.name.slice(0, 1)}
+                    size={44}
+                    rounded={false}
+                  />
+                }
+                title={item.name}
+                meta={[span, kindLabel].filter(Boolean).join(' · ')}
+                detail={item.enName}
+                onPress={() => nav.toHistoricalCountryDetail(item.id)}
+              />
             )
           }}
         />
@@ -401,6 +364,7 @@ export default function AtlasTabScreen() {
           data={dynastyItems}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
+          ItemSeparatorComponent={RowDivider}
           refreshControl={
             <RefreshControl
               refreshing={dynastiesQuery.isRefetching}
@@ -426,47 +390,25 @@ export default function AtlasTabScreen() {
               precision: 'year',
             })
             return (
-              <Pressable
-                onPress={() => {
-                  haptics.light()
-                  nav.toDynastyDetail(item.id)
-                }}
-                style={({ pressed }) => [
-                  styles.rowCard,
-                  {
-                    backgroundColor: colors.bg.card,
-                    borderColor: colors.border.default,
-                    opacity: pressed ? 0.86 : 1,
-                  },
-                ]}
-              >
-                <AvatarThumb
-                  uri={item.crestImageUrl || item.thumbnailUrl}
-                  name={item.name}
-                  size={48}
-                />
-                <View style={styles.rowText}>
-                  <Text
-                    numberOfLines={1}
-                    style={[Typography.titleMd, { color: colors.text.primary }]}
-                  >
-                    {item.name}
-                  </Text>
-                  <Text
-                    numberOfLines={1}
-                    style={[Typography.caption, { color: colors.text.accent, marginTop: 2 }]}
-                  >
-                    {[
-                      start || end ? `${start ?? '?'} ~ ${end ?? '현재'}` : null,
-                      item.originPlace,
-                      `인물 ${item.memberCount}명`,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={colors.text.muted} />
-              </Pressable>
+              <ListRow
+                leading={
+                  <AvatarThumb
+                    uri={item.crestImageUrl || item.thumbnailUrl}
+                    name={item.name}
+                    initials={item.name.slice(0, 1)}
+                    size={44}
+                  />
+                }
+                title={item.name}
+                meta={[
+                  start || end ? formatSpan(start, end) : null,
+                  `인물 ${item.memberCount}명`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                detail={item.originPlace}
+                onPress={() => nav.toDynastyDetail(item.id)}
+              />
             )
           }}
         />
@@ -520,30 +462,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   listContent: {
-    paddingHorizontal: Space.lg,
-    paddingTop: Space.xs,
     paddingBottom: 40,
-    gap: Space.sm,
   },
-  rowCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: Space.md,
-    borderRadius: Radii.lg,
-    borderWidth: 1,
-    gap: Space.md,
-  },
-  rowText: {
+  headerText: {
     flex: 1,
-  },
-  inlineRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  kindPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: Radii.pill,
   },
 })

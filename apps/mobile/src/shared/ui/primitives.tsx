@@ -1,6 +1,8 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
+  Animated,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -276,12 +278,15 @@ export function AvatarThumb({
   size = 44,
   rounded = true,
   emoji,
+  initials,
 }: {
   uri?: string | null
   name: string
   size?: number
   rounded?: boolean
   emoji?: string | null
+  /** 그림이 없을 때 보일 글자. 없으면 이름의 끝 두 글자 */
+  initials?: string
 }) {
   const { colors } = useTheme()
   const [failed, setFailed] = useState(false)
@@ -327,7 +332,7 @@ export function AvatarThumb({
           color: colors.text.accent,
         }}
       >
-        {emoji || getInitials(name)}
+        {emoji || initials || getInitials(name)}
       </Text>
     </View>
   )
@@ -588,40 +593,70 @@ export function FloatingCreateButton({
   label,
   onPress,
   iconOnly = false,
+  hidden = false,
 }: {
   label: string
   onPress: () => void
   /** 목록 글을 가리지 않도록 동그란 + 단추로만 보여 준다 */
   iconOnly?: boolean
+  /** 목록을 읽어 내려가는 동안 아래로 비켜 있는다 */
+  hidden?: boolean
 }) {
   const { colors } = useTheme()
+  const [shown] = useState(() => new Animated.Value(1))
+  useEffect(() => {
+    Animated.timing(shown, {
+      toValue: hidden ? 0 : 1,
+      duration: 180,
+      useNativeDriver: Platform.OS !== 'web',
+    }).start()
+  }, [hidden, shown])
   return (
-    <Pressable
-      onPress={() => {
-        haptics.medium()
-        onPress()
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => [
+    <Animated.View
+      pointerEvents={hidden ? 'none' : 'auto'}
+      style={[
         styles.fabShadow,
-        { transform: [{ scale: pressed ? 0.96 : 1 }] },
+        {
+          opacity: shown,
+          transform: [
+            {
+              translateY: shown.interpolate({
+                inputRange: [0, 1],
+                outputRange: [24, 0],
+              }),
+            },
+          ],
+        },
       ]}
     >
-      <LinearGradient
-        colors={[colors.brand.primary, colors.brand.secondary]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.fabGradient, iconOnly && styles.fabRound]}
+      <Pressable
+        onPress={() => {
+          haptics.medium()
+          onPress()
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        style={({ pressed }) => ({
+          transform: [{ scale: pressed ? 0.96 : 1 }],
+        })}
       >
-        <Ionicons name="add" size={iconOnly ? 26 : 18} color="#FFFFFF" />
-        {iconOnly ? null : (
-          <Text style={[Typography.titleSm, { color: '#FFFFFF', fontWeight: '700' }]}>
-            {label}
-          </Text>
-        )}
-      </LinearGradient>
-    </Pressable>
+        <LinearGradient
+          colors={[colors.brand.primary, colors.brand.secondary]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.fabGradient, iconOnly && styles.fabRound]}
+        >
+          <Ionicons name="add" size={iconOnly ? 26 : 18} color="#FFFFFF" />
+          {iconOnly ? null : (
+            <Text
+              style={[Typography.titleSm, { color: '#FFFFFF', fontWeight: '700' }]}
+            >
+              {label}
+            </Text>
+          )}
+        </LinearGradient>
+      </Pressable>
+    </Animated.View>
   )
 }
 

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert,
   FlatList,
@@ -18,10 +18,13 @@ import {
 import { Ionicons } from '@expo/vector-icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  EventCard,
   EventTimelineItem,
   isSameEventYear,
 } from '@/src/entities/event/event-card'
+import {
+  EventListRow,
+  EventRowDivider,
+} from '@/src/entities/event/event-list-row'
 import {
   countriesApi,
   eventsApi,
@@ -37,6 +40,7 @@ import {
 } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
+import { useHideOnScroll } from '@/src/shared/lib/use-hide-on-scroll'
 import { stripHtmlToPlain } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
@@ -116,6 +120,8 @@ export default function EventsTabScreen() {
   const [kindFilter, setKindFilter] = useState<'ALL' | 'SINGLE' | 'COLLECTION'>('ALL')
   const [includeSubEvents, setIncludeSubEvents] = useState(false)
   const [centurySheetOpen, setCenturySheetOpen] = useState(false)
+  const { hidden: createHidden, onScroll: handleListScroll } = useHideOnScroll()
+  const listRef = useRef<SectionList<EventItem>>(null)
   const [groupByCentury, setGroupByCentury] = useState(true)
   const [onlyMissingDesc, setOnlyMissingDesc] = useState(false)
   const [onlyMissingCountry, setOnlyMissingCountry] = useState(false)
@@ -144,7 +150,7 @@ export default function EventsTabScreen() {
 
   const eventsQuery = useQuery({
     queryKey: qk.events.list(filterParams),
-    queryFn: () => eventsApi.getAll(filterParams),
+    queryFn: () => eventsApi.getEvery(filterParams),
   })
 
   const countriesQuery = useQuery({
@@ -340,6 +346,23 @@ export default function EventsTabScreen() {
     selectedCentury != null ||
     extraFilterCount > 0 ||
     searchText.trim().length > 0
+
+  // 조건을 바꾸면 새 목록을 맨 위에서부터 보여 준다 (숨었던 + 단추도 함께 돌아온다)
+  useEffect(() => {
+    listRef.current?.getScrollResponder()?.scrollTo({ y: 0, animated: false })
+  }, [
+    viewMode,
+    sortOrder,
+    searchText,
+    selectedDomain,
+    selectedSubtype,
+    selectedCentury,
+    selectedPolity,
+    kindFilter,
+    includeSubEvents,
+    onlyMissingDesc,
+    onlyMissingCountry,
+  ])
 
   const resetAllFilters = () => {
     haptics.selection()
@@ -666,27 +689,16 @@ export default function EventsTabScreen() {
         />
       ) : (
         <SectionList
+          ref={listRef}
           sections={sections}
           keyExtractor={(item) => item.id}
           stickySectionHeadersEnabled
+          scrollEventThrottle={32}
+          onScroll={handleListScroll}
           ListHeaderComponent={renderFilterStrip()}
           ItemSeparatorComponent={
             viewMode === 'card'
-              ? () => (
-                  <View
-                    style={[
-                      styles.rowDivider,
-                      { backgroundColor: colors.bg.elevated },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.rowDividerLine,
-                        { backgroundColor: colors.border.hairline },
-                      ]}
-                    />
-                  </View>
-                )
+              ? EventRowDivider
               : null
           }
           contentContainerStyle={styles.listContent}
@@ -781,7 +793,7 @@ export default function EventsTabScreen() {
                 />
               </View>
             ) : (
-              <EventCard event={item} plain />
+              <EventListRow event={item} />
             )
           }
         />
@@ -790,6 +802,7 @@ export default function EventsTabScreen() {
       <FloatingCreateButton
         label="새 사건"
         iconOnly
+        hidden={createHidden}
         onPress={() =>
           nav.toEventCreate(
             selectedPolity && !selectedPolity.isHistorical
@@ -1441,12 +1454,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-  },
-  rowDivider: {
-    paddingHorizontal: Space.lg,
-  },
-  rowDividerLine: {
-    height: 1,
   },
   timelineRow: {
     paddingRight: Space.lg,

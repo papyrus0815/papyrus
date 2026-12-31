@@ -222,6 +222,8 @@ export const personsApi = {
     }),
 }
 
+const EVENTS_PAGE_LIMIT = 1000
+
 export const eventsApi = {
   getAll: (params: EventsFilterParams = {}) =>
     httpRequest<EventItem[]>('/events', {
@@ -240,6 +242,17 @@ export const eventsApi = {
         includeSubEvents: params.includeSubEvents ? 'true' : undefined,
       },
     }),
+  /** 서버는 한 번에 천 건까지만 준다 — 끝까지 이어 받아 하나로 돌려준다 */
+  getEvery: async (
+    params: Omit<EventsFilterParams, 'offset' | 'limit'> = {},
+  ): Promise<EventItem[]> => {
+    const collected = new Map<string, EventItem>()
+    for (let offset = 0; ; offset += EVENTS_PAGE_LIMIT) {
+      const page = await eventsApi.getAll({ ...params, offset, limit: 'all' })
+      for (const eventItem of page) collected.set(eventItem.id, eventItem)
+      if (page.length < EVENTS_PAGE_LIMIT) return [...collected.values()]
+    }
+  },
   getCount: (params: Omit<EventsFilterParams, 'offset' | 'limit'> = {}) =>
     httpRequest<{ total: number }>('/events/count', {
       query: {

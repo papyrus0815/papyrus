@@ -33,9 +33,12 @@ function openInlineEntity(entityType: string, entityId: string) {
 export function RichContent({
   content,
   maxBlocksBeforeFold = 6,
+  previewLines,
 }: {
   content?: string | null
   maxBlocksBeforeFold?: number
+  /** 앞부분 몇 줄만 — 펼치기는 부르는 쪽이 맡는다 */
+  previewLines?: number
 }) {
   const { colors } = useTheme()
   const [expanded, setExpanded] = useState(false)
@@ -43,6 +46,24 @@ export function RichContent({
   const blocks = useMemo(() => parseRichTextBlocks(content), [content])
 
   if (blocks.length === 0) return null
+
+  if (previewLines) {
+    const lead = blocks.find((block) => block.type !== 'heading') ?? blocks[0]
+    return (
+      <Text
+        numberOfLines={previewLines}
+        style={[Typography.bodyLg, { color: colors.text.secondary }]}
+      >
+        {keepWords(
+          blocks
+            .slice(blocks.indexOf(lead))
+            .filter((block) => block.type !== 'heading')
+            .map((block) => block.text)
+            .join(' '),
+        )}
+      </Text>
+    )
+  }
 
   const needsFold = blocks.length > maxBlocksBeforeFold
   const visible =

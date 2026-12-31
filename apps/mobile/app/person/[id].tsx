@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
+import { formatPersonCountry } from '@/src/entities/person/person-country'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
 import { personsApi, qk } from '@/src/shared/api/endpoints'
@@ -346,10 +347,7 @@ export default function PersonDetailScreen() {
                     ]}
                   >
                     <Text style={[Typography.micro, { color: colors.text.primary }]}>
-                      {person.country.flagEmoji
-                        ? `${person.country.flagEmoji} `
-                        : ''}
-                      {person.country.name}
+                      {formatPersonCountry(person)}
                     </Text>
                   </Pressable>
                 ) : null}

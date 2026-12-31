@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Modal,
   Pressable,
@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useQuery } from '@tanstack/react-query'
-import { PersonCard } from '@/src/entities/person/person-card'
+import { PersonListRow } from '@/src/entities/person/person-card'
 import { personsApi, qk } from '@/src/shared/api/endpoints'
 import type { Person } from '@/src/shared/api/types'
 import { getCenturyLabel, toSignedYear } from '@/src/shared/lib/date'
@@ -27,6 +27,8 @@ import {
   RailTriggerButton,
   SearchBar,
 } from '@/src/shared/ui/primitives'
+import { RowDivider } from '@/src/shared/ui/list-row'
+import { useHideOnScroll } from '@/src/shared/lib/use-hide-on-scroll'
 import { WebRailDrawer } from '@/src/widgets/nav-drawer/web-rail-drawer'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
@@ -42,6 +44,13 @@ export default function PersonsTabScreen() {
   const [onlyAlive, setOnlyAlive] = useState(false)
   const [filterSheetVisible, setFilterSheetVisible] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const listRef = useRef<SectionList<Person>>(null)
+  const { hidden: createHidden, onScroll: handleListScroll } = useHideOnScroll()
+
+  // 조건을 바꾸면 새 목록을 맨 위에서부터 보여 준다
+  useEffect(() => {
+    listRef.current?.getScrollResponder()?.scrollTo({ y: 0, animated: false })
+  }, [query, sortBy, groupByCentury, onlyMonarchs, onlyAlive])
 
   const personsQuery = useQuery({
     queryKey: qk.persons.list(),
@@ -131,7 +140,8 @@ export default function PersonsTabScreen() {
               인물 열전
             </Text>
             <Text style={[Typography.micro, { color: colors.text.muted, fontWeight: '500' }]}>
-              {processedPersons.length.toLocaleString()}명 · 길게 눌러 수정
+              {processedPersons.length.toLocaleString()}명
+              {sortBy === 'influence' ? ' · 영향력순' : ''}
             </Text>
           </View>
 
@@ -175,7 +185,7 @@ export default function PersonsTabScreen() {
         <SearchBar
           value={query}
           onChangeText={setQuery}
-          placeholder="이름, 원어명, 왕호, 국가, 가문 검색..."
+          placeholder="이름, 왕호, 국가, 가문 검색"
           onPressFilter={() => setFilterSheetVisible(true)}
           filterCount={activeFilterCount}
         />
@@ -189,7 +199,11 @@ export default function PersonsTabScreen() {
         <SectionList
           sections={sections}
           keyExtractor={(item) => item.id}
-          stickySectionHeadersEnabled={false}
+          ref={listRef}
+          stickySectionHeadersEnabled
+          scrollEventThrottle={32}
+          onScroll={handleListScroll}
+          ItemSeparatorComponent={RowDivider}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl
@@ -200,11 +214,18 @@ export default function PersonsTabScreen() {
           }
           renderSectionHeader={({ section }) =>
             section.title ? (
-              <View style={styles.sectionHeader}>
-                <Text style={[Typography.titleSm, { color: colors.brand.primary }]}>
+              <View
+                style={[styles.sectionHeader, { backgroundColor: colors.bg.canvas }]}
+              >
+                <Text
+                  style={[
+                    Typography.titleLg,
+                    { color: colors.text.primary, fontWeight: '700' },
+                  ]}
+                >
                   {section.title}
                 </Text>
-                <Text style={[Typography.micro, { color: colors.text.muted }]}>
+                <Text style={[Typography.caption, { color: colors.text.muted }]}>
                   {section.data.length}명
                 </Text>
               </View>
@@ -219,11 +240,18 @@ export default function PersonsTabScreen() {
               onAction={() => nav.toPersonCreate()}
             />
           }
-          renderItem={({ item }) => <PersonCard person={item} />}
+          renderItem={({ item }) => (
+            <PersonListRow person={item} showInfluence={sortBy === 'influence'} />
+          )}
         />
       )}
 
-      <FloatingCreateButton label="새 인물" onPress={() => nav.toPersonCreate()} />
+      <FloatingCreateButton
+        label="새 인물"
+        iconOnly
+        hidden={createHidden}
+        onPress={() => nav.toPersonCreate()}
+      />
 
       <WebRailDrawer
         visible={drawerOpen}
@@ -417,17 +445,14 @@ const styles = StyleSheet.create({
     paddingBottom: Space.sm,
   },
   listContent: {
-    paddingHorizontal: Space.lg,
-    paddingTop: Space.xs,
     paddingBottom: 96,
-    gap: Space.sm,
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: Space.md,
-    paddingBottom: 4,
+    gap: 7,
+    paddingHorizontal: Space.lg,
+    paddingVertical: 11,
   },
   sheetOverlay: {
     flex: 1,

@@ -1,5 +1,39 @@
 [
   {
+    "id": "wl-20261231-026",
+    "date": "2026-12-31",
+    "title": "모바일 앱 목록·상세·홈·인물·국가 화면을 한 가지 모양으로 정리",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "목록은 제목·때·나라만 남겨 한 화면에 더 많이 보이고, 상세 본문은 앞부분만 보이다 더 읽기로 펼칩니다. 홈·인물·국가도 같은 줄 모양으로 맞추고 통계가 최근 100건만 세던 것을 바로잡았습니다.",
+    "details": [
+      "사건 목록 줄에서 설명과 북마크 단추를 빼고, 길게 누르면 북마크·수정·공유 메뉴가 열리게 함(인물도 같음)",
+      "읽어 내려갈 때 + 단추가 비켜 있고, 조건을 바꾸면 목록이 맨 위에서 다시 시작함",
+      "사건 상세 본문을 단락별 더 읽기로 접고, 전개 탭 위 숫자 줄을 한 줄 설명으로 바꿈",
+      "사건 수정 화면 아래 단추를 저장 하나로 줄임",
+      "인물·국가·가문 목록을 상자 없는 줄(ListRow)로 통일",
+      "홈에서 겹치던 북마크·테마 단추와 숫자 줄을 정리하고, '최근 등록 사건'을 실제 순서에 맞게 '최근 일어난 사건'으로 고침",
+      "홈 통계와 하위 포함 사건 목록이 서버 상한(1,000건)에서 끊기지 않게 이어 받음",
+      "인물 목록·상세에서 옛 나라에 엉뚱한 현대 국기가 붙던 것을 뺌(소련에 투르크메니스탄 국기 등)",
+      "시험용 사건으로 등록·수정·휴지통 이동을 앱에서 끝까지 확인한 뒤 영구 삭제함"
+    ],
+    "files": [
+      "apps/mobile/app/(tabs)/index.tsx",
+      "apps/mobile/app/(tabs)/events.tsx",
+      "apps/mobile/app/(tabs)/persons.tsx",
+      "apps/mobile/app/(tabs)/atlas.tsx",
+      "apps/mobile/app/event/[id].tsx",
+      "apps/mobile/app/event/form.tsx",
+      "apps/mobile/src/entities/event/event-list-row.tsx",
+      "apps/mobile/src/entities/person/person-card.tsx",
+      "apps/mobile/src/shared/ui/list-row.tsx",
+      "apps/mobile/src/widgets/event-detail/story-part.tsx",
+      "apps/mobile/src/widgets/quick-actions/record-quick-actions.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-025",
     "date": "2026-12-31",
     "title": "모바일 앱 사건 화면 다듬기 — 목록 머리 줄이기, 낱말 끊김·별표 정리, 빈 칸 단순화",

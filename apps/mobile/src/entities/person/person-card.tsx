@@ -6,28 +6,16 @@ import type { Person } from '@/src/shared/api/types'
 import { formatPersonLifespan } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
+import { useQuickActions } from '@/src/shared/lib/quick-actions-store'
 import { formatPersonDisplayName } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
+import { ListRow } from '@/src/shared/ui/list-row'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { formatPersonCountry } from './person-country'
 
-export function PersonCard({ person }: { person: Person }) {
-  const { colors } = useTheme()
-  const displayName = formatPersonDisplayName(person)
-  const lifespan = formatPersonLifespan(person)
-
-  const isSaved = useBookmarkStore((state) => state.isBookmarked('person', person.id))
-  const toggleBookmark = useBookmarkStore((state) => state.toggleBookmark)
-
-  const countryLabel = person.country
-    ? `${person.country.flagEmoji ? `${person.country.flagEmoji} ` : ''}${person.country.name}`
-    : null
-
-  const isMonarch = Boolean(
-    person.regnalName || (person.sovereignReigns && person.sovereignReigns.length > 0),
-  )
-
-  const primaryRole =
+function getPrimaryRole(person: Person): string | null {
+  return (
     person.regnalName ||
     person.sovereignReigns?.[0]?.regnalName ||
     person.sovereignReigns?.[0]?.title ||
@@ -35,6 +23,60 @@ export function PersonCard({ person }: { person: Person }) {
     person.governmentTenures?.[0]?.positionDefinition?.title ||
     person.dynasty?.name ||
     null
+  )
+}
+
+/** 목록 한 줄 — 얼굴·이름·생몰년, 그 아래 자리와 나라 */
+export function PersonListRow({
+  person,
+  showInfluence = false,
+}: {
+  person: Person
+  /** 영향력순일 때만 순서의 근거를 오른쪽에 적는다 */
+  showInfluence?: boolean
+}) {
+  const isSaved = useBookmarkStore((state) => state.isBookmarked('person', person.id))
+  const openActions = useQuickActions((state) => state.open)
+  const displayName = formatPersonDisplayName(person)
+  return (
+    <ListRow
+      leading={
+        <AvatarThumb uri={person.profileImageUrl} name={displayName} size={44} />
+      }
+      title={displayName}
+      meta={formatPersonLifespan(person)}
+      detail={[getPrimaryRole(person), formatPersonCountry(person)]
+        .filter(Boolean)
+        .join(' · ')}
+      trailing={
+        showInfluence && typeof person.influence === 'number'
+          ? String(person.influence)
+          : null
+      }
+      saved={isSaved}
+      accessibilityHint="길게 누르면 북마크·수정·공유"
+      onPress={() => nav.toPersonDetail(person.id)}
+      onLongPress={() => openActions({ kind: 'person', person })}
+    />
+  )
+}
+
+export function PersonCard({ person }: { person: Person }) {
+  const { colors } = useTheme()
+  const openActions = useQuickActions((state) => state.open)
+  const displayName = formatPersonDisplayName(person)
+  const lifespan = formatPersonLifespan(person)
+
+  const isSaved = useBookmarkStore((state) => state.isBookmarked('person', person.id))
+  const toggleBookmark = useBookmarkStore((state) => state.toggleBookmark)
+
+  const countryLabel = formatPersonCountry(person)
+
+  const isMonarch = Boolean(
+    person.regnalName || (person.sovereignReigns && person.sovereignReigns.length > 0),
+  )
+
+  const primaryRole = getPrimaryRole(person)
 
   return (
     <Pressable
@@ -44,7 +86,7 @@ export function PersonCard({ person }: { person: Person }) {
       }}
       onLongPress={() => {
         haptics.medium()
-        nav.toPersonEdit(person.id)
+        openActions({ kind: 'person', person })
       }}
       style={({ pressed }) => [
         styles.card,

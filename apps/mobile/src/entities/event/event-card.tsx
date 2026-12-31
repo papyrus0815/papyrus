@@ -12,6 +12,7 @@ import {
 } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
+import { useQuickActions } from '@/src/shared/lib/quick-actions-store'
 import { keepWords, toPreviewText } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
@@ -65,26 +66,72 @@ function getCountryNames(event: EventItem): string[] {
   ]
 }
 
-function formatCountryLine(event: EventItem, visibleCount: number): string | null {
+export function formatCountryLine(event: EventItem, visibleCount: number): string | null {
   const names = getCountryNames(event)
   if (names.length === 0) return null
   const rest = names.length - visibleCount
   return `${names.slice(0, visibleCount).join(' · ')}${rest > 0 ? ` 외 ${rest}` : ''}`
 }
 
+/** 하위 사건을 제목과 때만으로 줄줄이 */
+export function ChildEventList({ event }: { event: EventItem }) {
+  const { colors } = useTheme()
+  const childList = event.childEvents ?? []
+  const childCount = childList.length
+  return (
+    <View style={[styles.childList, { backgroundColor: colors.bg.subtle }]}>
+      {childList.slice(0, 8).map((subEvent) => (
+        <Pressable
+          key={subEvent.id}
+          onPress={() => {
+            haptics.light()
+            nav.toEventDetail(subEvent.id)
+          }}
+          style={styles.childRow}
+        >
+          <Text
+            numberOfLines={1}
+            style={[
+              Typography.titleSm,
+              styles.contentCol,
+              { color: colors.text.primary },
+            ]}
+          >
+            {subEvent.title}
+          </Text>
+          <Text style={[Typography.caption, { color: colors.text.muted }]}>
+            {formatEventPeriodShort({
+              startDate: subEvent.startDate,
+              startDatePrecision: subEvent.startDatePrecision,
+            })}
+          </Text>
+        </Pressable>
+      ))}
+      {childCount > 8 ? (
+        <Pressable
+          onPress={() => nav.toEventDetail(event.id)}
+          style={styles.childRow}
+        >
+          <Text style={[Typography.titleSm, { color: colors.brand.primary }]}>
+            나머지 {childCount - 8}건 보기
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  )
+}
+
 export function EventCard({
   event,
   compact = false,
-  plain = false,
 }: {
   event: EventItem
   compact?: boolean
-  /** 목록 안에서 테두리 없이 이어지는 줄로 보여 준다 */
-  plain?: boolean
 }) {
   const { colors } = useTheme()
   const isSaved = useBookmarkStore((state) => state.isBookmarked('event', event.id))
   const toggleBookmark = useBookmarkStore((state) => state.toggleBookmark)
+  const openActions = useQuickActions((state) => state.open)
   const [childrenExpanded, setChildrenExpanded] = useState(false)
 
   const domainLabel = getDomainVisual(event.domain).label
@@ -126,10 +173,10 @@ export function EventCard({
       }}
       onLongPress={() => {
         haptics.medium()
-        nav.toEventEdit(event.id)
+        openActions({ kind: 'event', event })
       }}
       style={({ pressed }) => [
-        plain ? styles.plainRow : styles.card,
+        styles.card,
         {
           backgroundColor: pressed ? colors.bg.cardHover : colors.bg.elevated,
           borderColor: colors.border.default,
@@ -267,45 +314,7 @@ export function EventCard({
       ) : null}
 
       {!compact && childrenExpanded && childCount > 0 ? (
-        <View style={[styles.childList, { backgroundColor: colors.bg.subtle }]}>
-          {childList.slice(0, 8).map((subEvent) => (
-            <Pressable
-              key={subEvent.id}
-              onPress={() => {
-                haptics.light()
-                nav.toEventDetail(subEvent.id)
-              }}
-              style={styles.childRow}
-            >
-              <Text
-                numberOfLines={1}
-                style={[
-                  Typography.titleSm,
-                  styles.contentCol,
-                  { color: colors.text.primary },
-                ]}
-              >
-                {subEvent.title}
-              </Text>
-              <Text style={[Typography.caption, { color: colors.text.muted }]}>
-                {formatEventPeriodShort({
-                  startDate: subEvent.startDate,
-                  startDatePrecision: subEvent.startDatePrecision,
-                })}
-              </Text>
-            </Pressable>
-          ))}
-          {childCount > 8 ? (
-            <Pressable
-              onPress={() => nav.toEventDetail(event.id)}
-              style={styles.childRow}
-            >
-              <Text style={[Typography.titleSm, { color: colors.brand.primary }]}>
-                나머지 {childCount - 8}건 보기
-              </Text>
-            </Pressable>
-          ) : null}
-        </View>
+        <ChildEventList event={event} />
       ) : null}
     </Pressable>
   )
@@ -336,6 +345,7 @@ export function EventTimelineItem({
   isLast?: boolean
   showYear?: boolean
 }) {
+  const openActions = useQuickActions((state) => state.open)
   const { colors } = useTheme()
   const parsed = parseEventIsoDate(event.startDate)
   const yearText = parsed
@@ -365,7 +375,7 @@ export function EventTimelineItem({
       }}
       onLongPress={() => {
         haptics.medium()
-        nav.toEventEdit(event.id)
+        openActions({ kind: 'event', event })
       }}
       style={({ pressed }) => [styles.tlRow, { opacity: pressed ? 0.6 : 1 }]}
     >
@@ -431,11 +441,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: Space.lg,
     gap: 8,
-  },
-  plainRow: {
-    paddingHorizontal: Space.lg,
-    paddingVertical: 15,
-    gap: 7,
   },
   kickerRow: {
     flexDirection: 'row',

@@ -2575,21 +2575,13 @@ export default function EventFormScreen() {
             },
           ]}
         >
-          {previousStep ? (
+          {/* 고칠 때는 위에서 단계를 바로 고르므로 저장만 둔다 */}
+          {previousStep && !isEdit ? (
             <View style={styles.flex}>
               <SheetButton
                 tone="quiet"
                 label="이전"
                 onPress={() => goToStep(previousStep.key)}
-              />
-            </View>
-          ) : null}
-          {nextStep && isEdit ? (
-            <View style={styles.flex}>
-              <SheetButton
-                tone="quiet"
-                label="다음"
-                onPress={() => goToStep(nextStep.key)}
               />
             </View>
           ) : null}

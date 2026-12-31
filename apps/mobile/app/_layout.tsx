@@ -10,6 +10,7 @@ import { useAuthStore } from '@/src/entities/session/auth-store'
 import { nav } from '@/src/shared/lib/nav'
 import { ThemeProvider, useTheme } from '@/src/shared/theme/theme-provider'
 import { AppUpdateModal } from '@/src/widgets/app-update/app-update-modal'
+import { RecordQuickActions } from '@/src/widgets/quick-actions/record-quick-actions'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -86,6 +87,7 @@ function NavigationShell() {
         <Stack.Screen name="ai-copilot" />
         <Stack.Screen name="bookmarks" />
       </Stack>
+      <RecordQuickActions />
       <AppUpdateModal ready />
     </>
   )
