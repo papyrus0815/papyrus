@@ -27,6 +27,33 @@ jest.mock('@/shared/hooks/use-click-sound.hook', () => ({
   useClickSound: () => jest.fn(),
 }))
 
+jest.mock('@/features/auth/login/ui/welcome-section', () => {
+  const React = jest.requireActual<typeof import('react')>('react')
+  const styles = jest.requireActual<
+    typeof import('@/features/auth/login/ui/welcome-section.styles')
+  >('@/features/auth/login/ui/welcome-section.styles')
+  return {
+    LOGIN_APP_TITLE: 'Papyrus',
+    StudioSparkleMark: ({ size = 18 }: { size?: number }) =>
+      React.createElement('svg', { width: size, height: size }),
+    WelcomeSection: () =>
+      React.createElement(
+        styles.WelcomeContainer,
+        null,
+        React.createElement(
+          styles.WelcomeHeadingGroup,
+          null,
+          React.createElement(styles.WelcomeTitle, null, '워크스페이스 로그인'),
+          React.createElement(
+            styles.WelcomeSubtitle,
+            null,
+            '계정 정보를 입력해 사료 리서치와 역사 아카이브 스튜디오에 접속하세요.',
+          ),
+        ),
+      ),
+  }
+})
+
 jest.mock('@/entities/session/session.api', () => ({
   sessionApi: {
     login: (...args: unknown[]) => mockLogin(...args),
@@ -58,26 +85,26 @@ function renderLoginPage() {
   )
 }
 
-describe('LoginPage', () => {
+describe('LoginPage (AI Studio 분할 레이아웃 & 인라인 인증 UX)', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     useThemeStore.setState({ mode: 'dark' })
   })
 
-  it('소개, 화면·소리 단추, 로그인 폼을 렌더링한다', () => {
+  it('브랜드 아카이브 브리프, 테마·사운드 유틸리티, 로그인 폼을 렌더링한다', () => {
     renderLoginPage()
 
     expect(
-      screen.getByRole('heading', { name: '어서 오세요' }),
+      screen.getByRole('heading', { name: '워크스페이스 로그인' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('나라와 인물')).toBeInTheDocument()
+    expect(screen.getByText('사건 · 인과 연표 아카이브')).toBeInTheDocument()
     expect(screen.getByLabelText('아이디')).toBeInTheDocument()
     expect(screen.getByLabelText('비밀번호')).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: '밝은 화면으로' }),
+      screen.getByRole('button', { name: '라이트 모드로 전환' }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: '로그인' }),
+      screen.getByRole('button', { name: '워크스페이스 입장' }),
     ).toBeInTheDocument()
   })
 
@@ -85,7 +112,7 @@ describe('LoginPage', () => {
     renderLoginPage()
 
     const themeButton = screen.getByRole('button', {
-      name: '밝은 화면으로',
+      name: '라이트 모드로 전환',
     })
     fireEvent.click(themeButton)
     expect(useThemeStore.getState().mode).toBe('light')
@@ -97,7 +124,7 @@ describe('LoginPage', () => {
     expect(passwordInput.type).toBe('text')
   })
 
-  it('401 인증 실패 시 단추 위에 이유를 알리고 다시 적으면 사라진다', async () => {
+  it('401 인증 실패 시 모달 대신 플랫 인라인 오류 배너를 노출하고 재입력 시 자동으로 닫는다', async () => {
     mockLogin.mockRejectedValueOnce({ status: 401 })
     renderLoginPage()
 
@@ -107,11 +134,11 @@ describe('LoginPage', () => {
     fireEvent.change(screen.getByLabelText('비밀번호'), {
       target: { value: 'wrong-pass' },
     })
-    fireEvent.click(screen.getByRole('button', { name: '로그인' }))
+    fireEvent.click(screen.getByRole('button', { name: '워크스페이스 입장' }))
 
     expect(
       await screen.findByText(
-        '아이디나 비밀번호가 맞지 않아요.',
+        '아이디 또는 비밀번호가 일치하지 않습니다. 입력 정보를 다시 확인해 주세요.',
       ),
     ).toBeInTheDocument()
 
@@ -122,7 +149,7 @@ describe('LoginPage', () => {
     await waitFor(() => {
       expect(
         screen.queryByText(
-          '아이디나 비밀번호가 맞지 않아요.',
+          '아이디 또는 비밀번호가 일치하지 않습니다. 입력 정보를 다시 확인해 주세요.',
         ),
       ).not.toBeInTheDocument()
     })
@@ -138,7 +165,7 @@ describe('LoginPage', () => {
     fireEvent.change(screen.getByLabelText('비밀번호'), {
       target: { value: 'secret-1234' },
     })
-    fireEvent.click(screen.getByRole('button', { name: '로그인' }))
+    fireEvent.click(screen.getByRole('button', { name: '워크스페이스 입장' }))
 
     await waitFor(() => {
       expect(mockLogin).toHaveBeenCalledWith({

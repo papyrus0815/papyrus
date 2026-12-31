@@ -1,7 +1,16 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useState } from 'react'
 
 import { useForm } from 'react-hook-form'
-import { FiEye, FiEyeOff } from 'react-icons/fi'
+import {
+  FiAlertCircle,
+  FiArrowRight,
+  FiCheck,
+  FiEye,
+  FiEyeOff,
+  FiLock,
+  FiUser,
+  FiX,
+} from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 
@@ -14,7 +23,6 @@ import { nestiaApiService } from '@/shared/api/api.service'
 import { useClickSound } from '@/shared/hooks/use-click-sound.hook'
 import { queryClient } from '@/shared/queryClient'
 import { pathKeys } from '@/shared/router'
-import type { MarkMood } from '@/shared/ui/papyrus-mark'
 import { zodResolver } from '@hookform/resolvers/zod'
 
 import * as S from './credential-login.styles'
@@ -22,12 +30,12 @@ import * as S from './credential-login.styles'
 const loginSchema = z.object({
   account: z
     .string()
-    .min(1, '아이디를 적어 주세요.')
-    .max(50, '아이디는 50자까지 쓸 수 있어요.'),
+    .min(1, '아이디를 입력해 주세요.')
+    .max(50, '아이디는 50자를 초과할 수 없습니다.'),
   password: z
     .string()
-    .min(1, '비밀번호를 적어 주세요.')
-    .max(100, '비밀번호는 100자까지 쓸 수 있어요.'),
+    .min(1, '비밀번호를 입력해 주세요.')
+    .max(100, '비밀번호는 100자를 초과할 수 없습니다.'),
   rememberMe: z.boolean().default(true),
 })
 
@@ -35,8 +43,6 @@ type LoginFormData = z.infer<typeof loginSchema>
 
 export interface CredentialLoginFormProps {
   onError?: (error: string) => void
-  /** 입력하는 동안 로고의 표정 */
-  onMoodChange?: (mood: MarkMood) => void
 }
 
 export const getLoginErrorMessage = (error: unknown): string => {
@@ -45,13 +51,20 @@ export const getLoginErrorMessage = (error: unknown): string => {
   if (status) {
     switch (status) {
       case 401:
-        return '아이디나 비밀번호가 맞지 않아요.'
+        return '아이디 또는 비밀번호가 일치하지 않습니다. 입력 정보를 다시 확인해 주세요.'
       case 403:
-        return '이 계정으로는 들어올 수 없어요.'
+        return '이 워크스페이스에 접근할 권한이 없는 계정입니다.'
+      case 404:
+        return '인증 서버 경로를 찾을 수 없습니다. 잠시 후 다시 시도해 주세요.'
       case 429:
-        return '여러 번 틀려서 잠시 쉬어야 해요. 조금 뒤에 다시 해 주세요.'
+        return '로그인 시도가 너무 많습니다. 잠시 기다린 뒤 다시 시도해 주세요.'
+      case 500:
+      case 502:
+      case 503:
+      case 504:
+        return '인증 서버 응답에 일시적인 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.'
       default:
-        return `서버가 제대로 대답하지 않아요. 잠시 뒤에 다시 해 주세요. (${status})`
+        return '로그인 처리 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.'
     }
   }
 
@@ -61,16 +74,15 @@ export const getLoginErrorMessage = (error: unknown): string => {
       errObj.message.includes('Network') ||
       errObj.message.includes('Failed to construct')
     ) {
-      return '서버에 닿지 못했어요. 서버가 켜져 있는지 확인해 주세요.'
+      return '서버에 연결할 수 없습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.'
     }
   }
 
-  return '들어가다가 걸려 넘어졌어요. 잠시 뒤에 다시 해 주세요.'
+  return '로그인 처리 중 알 수 없는 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.'
 }
 
 const CredentialLoginFormComponent = function ({
   onError,
-  onMoodChange,
 }: CredentialLoginFormProps) {
   const navigate = useNavigate()
   const setSession = useSessionStore((state) => state.setSession)
@@ -79,6 +91,7 @@ const CredentialLoginFormComponent = function ({
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
+    watch,
     clearErrors,
   } = useForm<LoginFormData>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -96,24 +109,11 @@ const CredentialLoginFormComponent = function ({
   const [capsLockOn, setCapsLockOn] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
-  const [typingPassword, setTypingPassword] = useState(false)
-
-  const problem =
-    submitError ??
-    (errors.account && errors.password
-      ? '아이디와 비밀번호를 적어 주세요.'
-      : (errors.account ?? errors.password)?.message) ??
-    null
-
-  // 비밀번호를 치는 동안은 눈을 감고, 보이게 해 두면 같이 본다
-  const mood: MarkMood = problem
-    ? 'sorry'
-    : typingPassword && !showPassword
-      ? 'bye'
-      : 'happy'
-  useEffect(() => {
-    onMoodChange?.(mood)
-  }, [mood, onMoodChange])
+  const watchedAccount = watch('account')
+  const watchedPassword = watch('password')
+  const watchedRememberMe = watch('rememberMe')
+  const hasFilledCredentials =
+    Boolean(watchedAccount?.trim()) && Boolean(watchedPassword?.length)
 
   const handleCapsLockCheck = useCallback(
     (keyEvent: React.KeyboardEvent<HTMLInputElement>) => {
@@ -143,7 +143,7 @@ const CredentialLoginFormComponent = function ({
         navigate(pathKeys.home(), { replace: true })
       } else {
         const missingTokenMsg =
-          '서버가 들어갈 열쇠를 주지 않았어요. 잠시 뒤에 다시 해 주세요.'
+          '인증 토큰을 발급받지 못했습니다. 잠시 후 다시 시도해 주세요.'
         setSubmitError(missingTokenMsg)
         onError?.(missingTokenMsg)
       }
@@ -172,80 +172,155 @@ const CredentialLoginFormComponent = function ({
   })
 
   return (
-    <S.LoginForm onSubmit={handleSubmit(onSubmit)} noValidate>
-      <S.Line $invalid={Boolean(submitError ?? errors.account)}>
-        <S.Input
-          {...accountRegister}
-          aria-label="아이디"
-          placeholder="아이디"
-          autoComplete="username"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          aria-invalid={Boolean(errors.account)}
-          aria-describedby="login-notice"
-          readOnly={isSubmitting}
-          autoFocus
-        />
-      </S.Line>
-      <S.Line $invalid={Boolean(submitError ?? errors.password)}>
-        <S.Input
-          {...passwordRegister}
-          type={showPassword ? 'text' : 'password'}
-          aria-label="비밀번호"
-          placeholder="비밀번호"
-          autoComplete="current-password"
-          aria-invalid={Boolean(errors.password)}
-          aria-describedby="login-notice"
-          onKeyDown={handleCapsLockCheck}
-          onKeyUp={handleCapsLockCheck}
-          onFocus={() => setTypingPassword(true)}
-          onBlur={(blurEvent) => {
-            void passwordRegister.onBlur(blurEvent)
-            setCapsLockOn(false)
-            setTypingPassword(false)
-          }}
-          readOnly={isSubmitting}
-        />
-        <S.PasswordToggle
-          type="button"
-          onClick={togglePasswordVisibility}
-          // 누를 때 입력칸이 초점을 잃지 않게
-          onMouseDown={(mouseEvent) => mouseEvent.preventDefault()}
-          aria-label={showPassword ? '비밀번호 가리기' : '비밀번호 보기'}
-          title={showPassword ? '비밀번호 가리기' : '비밀번호 보기'}
-        >
-          {showPassword ? <FiEye size={19} /> : <FiEyeOff size={19} />}
-        </S.PasswordToggle>
-      </S.Line>
-
-      <S.Notice id="login-notice">
-        {problem ? (
-          <span role="alert">{problem}</span>
-        ) : capsLockOn ? (
-          <span role="status">Caps Lock이 켜져 있어요.</span>
-        ) : null}
-      </S.Notice>
-
-      <S.SubmitButton
-        type="submit"
-        disabled={isSubmitting}
-        onClick={playClickSound}
+    <S.LoginFormWrapper>
+      <S.LoginForm
+        onSubmit={handleSubmit(onSubmit)}
+        $hasError={Boolean(submitError)}
+        $isLoading={isSubmitting}
+        noValidate
       >
-        {isSubmitting ? <S.Spinner aria-hidden="true" /> : null}
-        {isSubmitting ? '문을 여는 중' : '로그인'}
-      </S.SubmitButton>
+        {submitError && (
+          <S.ErrorAlert role="alert">
+            <S.ErrorIcon aria-hidden="true">
+              <FiAlertCircle size={15} />
+            </S.ErrorIcon>
+            <S.ErrorMessage>{submitError}</S.ErrorMessage>
+            <S.ErrorDismissButton
+              type="button"
+              onClick={() => setSubmitError(null)}
+              aria-label="오류 안내 닫기"
+            >
+              <FiX size={14} />
+            </S.ErrorDismissButton>
+          </S.ErrorAlert>
+        )}
 
-      <S.Stay>
-        <input
-          type="checkbox"
-          {...register('rememberMe')}
+        <S.InputGroup>
+          <S.InputField>
+            <S.LabelRow>
+              <S.InputLabel htmlFor="login-account">아이디</S.InputLabel>
+            </S.LabelRow>
+            <S.InputWrapper
+              $hasValue={Boolean(watchedAccount?.length)}
+              $invalid={Boolean(errors.account)}
+            >
+              <S.InputIcon aria-hidden="true">
+                <FiUser size={15} />
+              </S.InputIcon>
+              <S.Input
+                id="login-account"
+                {...accountRegister}
+                placeholder="계정 아이디 입력"
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-invalid={Boolean(errors.account)}
+                aria-describedby={
+                  errors.account ? 'login-account-error' : undefined
+                }
+                disabled={isSubmitting}
+                autoFocus
+              />
+            </S.InputWrapper>
+            {errors.account && (
+              <S.FieldErrorText id="login-account-error" role="alert">
+                {errors.account.message}
+              </S.FieldErrorText>
+            )}
+          </S.InputField>
+
+          <S.InputField>
+            <S.LabelRow>
+              <S.InputLabel htmlFor="login-password">비밀번호</S.InputLabel>
+              {capsLockOn && (
+                <S.CapsLockBadge role="status">Caps Lock 켜짐</S.CapsLockBadge>
+              )}
+            </S.LabelRow>
+            <S.InputWrapper
+              $hasValue={Boolean(watchedPassword?.length)}
+              $invalid={Boolean(errors.password)}
+            >
+              <S.InputIcon aria-hidden="true">
+                <FiLock size={15} />
+              </S.InputIcon>
+              <S.Input
+                id="login-password"
+                type={showPassword ? 'text' : 'password'}
+                {...passwordRegister}
+                placeholder="비밀번호 입력"
+                autoComplete="current-password"
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={
+                  errors.password ? 'login-password-error' : undefined
+                }
+                onKeyDown={handleCapsLockCheck}
+                onKeyUp={handleCapsLockCheck}
+                onBlur={(blurEvent) => {
+                  passwordRegister.onBlur(blurEvent)
+                  setCapsLockOn(false)
+                }}
+                disabled={isSubmitting}
+              />
+              <S.PasswordToggle
+                type="button"
+                onClick={togglePasswordVisibility}
+                aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'}
+                title={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'}
+                disabled={isSubmitting}
+              >
+                {showPassword ? <FiEyeOff size={15} /> : <FiEye size={15} />}
+              </S.PasswordToggle>
+            </S.InputWrapper>
+            {errors.password && (
+              <S.FieldErrorText id="login-password-error" role="alert">
+                {errors.password.message}
+              </S.FieldErrorText>
+            )}
+          </S.InputField>
+        </S.InputGroup>
+
+        <S.FormOptions>
+          <S.CheckboxLabel htmlFor="remember-me">
+            <S.HiddenCheckbox
+              type="checkbox"
+              id="remember-me"
+              {...register('rememberMe')}
+              disabled={isSubmitting}
+            />
+            <S.CustomCheckboxBox $checked={Boolean(watchedRememberMe)} aria-hidden="true">
+              {watchedRememberMe && <FiCheck size={11} strokeWidth={3} />}
+            </S.CustomCheckboxBox>
+            <S.CheckboxTextGroup>
+              <S.CheckboxTitle>로그인 상태 유지</S.CheckboxTitle>
+              <S.CheckboxHint>공용 기기에서는 해제를 권장합니다</S.CheckboxHint>
+            </S.CheckboxTextGroup>
+          </S.CheckboxLabel>
+        </S.FormOptions>
+
+        <S.SubmitButton
+          type="submit"
           disabled={isSubmitting}
-        />
-        로그인 유지
-        <span>함께 쓰는 컴퓨터라면 꺼 두세요</span>
-      </S.Stay>
-    </S.LoginForm>
+          $isReady={hasFilledCredentials}
+          $isLoading={isSubmitting}
+          onClick={playClickSound}
+        >
+          <S.ButtonContent>
+            {isSubmitting ? (
+              <>
+                <S.LoadingSpinner aria-hidden="true" />
+                <span>로그인 중…</span>
+              </>
+            ) : (
+              <>
+                <span>워크스페이스 입장</span>
+                <FiArrowRight size={15} aria-hidden="true" />
+              </>
+            )}
+          </S.ButtonContent>
+        </S.SubmitButton>
+      </S.LoginForm>
+    </S.LoginFormWrapper>
   )
 }
 

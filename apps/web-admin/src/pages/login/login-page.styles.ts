@@ -1,100 +1,310 @@
 import styled from 'styled-components'
 
-import { BRAND_MARK } from '@/shared/ui/papyrus-mark'
+const MONO =
+  "'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace"
 
-/** 이보다 좁으면 왼쪽 표지를 접고 작은 로고만 남긴다 */
-const NARROW = '@media (max-width: 959px)'
-
-export const Shell = styled.div`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+export const LoginShell = styled.div`
   min-height: 100vh;
   min-height: 100dvh;
-  background: ${({ theme }) => (theme.mode === 'dark' ? '#141414' : '#ffffff')};
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(460px, 1.06fr) minmax(420px, 0.94fr);
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#141414' : '#ffffff'};
   color: ${({ theme }) => theme.colors.text.primary};
-  word-break: keep-all;
 
-  ${NARROW} {
+  @media (max-width: 959px) {
     grid-template-columns: minmax(0, 1fr);
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#141414' : '#fafafa'};
   }
 `
 
-/* ─── 왼쪽 표지 ─── */
+/* ─── 좌측 브랜드 · 아카이브 소개 컬럼 ─── */
 
-export const Cover = styled.section`
+export const BrandColumn = styled.section`
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 48px;
-  background: ${BRAND_MARK.background};
-  color: #ffffff;
-  text-align: center;
+  justify-content: space-between;
+  padding: clamp(28px, 4vh, 40px) clamp(32px, 4.5vw, 56px);
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#181818' : '#f7f7f7'};
+  border-right: 1px solid ${({ theme }) => theme.colors.border.default};
+  overflow: hidden;
 
-  ${NARROW} {
+  @media (max-width: 959px) {
     display: none;
   }
 `
 
-export const CoverTitle = styled.h2`
-  margin: 20px 0 0;
-  font-size: clamp(26px, 2.5vw, 34px);
-  font-weight: 800;
-  line-height: 1.35;
-  letter-spacing: -0.03em;
+export const BrandGridBackdrop = styled.div`
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? `linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+         linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px)`
+      : `linear-gradient(to right, rgba(0, 0, 0, 0.032) 1px, transparent 1px),
+         linear-gradient(to bottom, rgba(0, 0, 0, 0.032) 1px, transparent 1px)`};
+  background-size: 40px 40px;
+  mask-image: radial-gradient(
+    ellipse 85% 75% at 35% 45%,
+    #000 35%,
+    transparent 100%
+  );
 `
 
-export const Shelves = styled.ul`
-  display: grid;
-  gap: 10px;
-  margin: 28px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 15.5px;
-  line-height: 1.5;
-  text-align: left;
-
-  li {
-    display: grid;
-    grid-template-columns: 92px auto;
-    gap: 14px;
-  }
-
-  strong {
-    font-weight: 700;
-    text-align: right;
-  }
-`
-
-/* ─── 오른쪽 입구 ─── */
-
-export const Entrance = styled.main`
-  display: flex;
-  flex-direction: column;
-  padding: max(20px, env(safe-area-inset-top)) 24px
-    max(20px, env(safe-area-inset-bottom));
-`
-
-export const Tools = styled.div`
+export const BrandHeader = styled.header`
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  min-height: 40px;
+  justify-content: space-between;
+  gap: 12px;
 `
 
-export const Tool = styled.button`
+export const BrandIdentity = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+`
+
+export const BrandEmblem = styled.div`
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  color: ${({ theme }) => theme.colors.text.primary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#222222' : '#ffffff'};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+`
+
+export const BrandWordmark = styled.div`
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: ${({ theme }) => theme.colors.text.primary};
+
+  span {
+    font-weight: 450;
+    color: ${({ theme }) => theme.colors.text.secondary};
+  }
+`
+
+export const BrandTag = styled.span`
+  font-family: ${MONO};
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 4px 8px;
+  border-radius: 5px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1f1f1f' : '#ffffff'};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+`
+
+export const BrandHeroBody = styled.div`
+  position: relative;
+  z-index: 1;
+  max-width: 500px;
+  margin: auto 0;
+  padding: 32px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+`
+
+export const EyebrowPill = styled.span`
+  font-family: ${MONO};
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  padding: 4px 9px;
+  border-radius: 5px;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#212121' : '#ffffff'};
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+`
+
+export const ShowcaseTitle = styled.h2`
+  margin: 0;
+  font-size: clamp(24px, 2.35vw, 31px);
+  font-weight: 650;
+  line-height: 1.32;
+  letter-spacing: -0.03em;
+  color: ${({ theme }) => theme.colors.text.primary};
+  word-break: keep-all;
+`
+
+export const ShowcaseLead = styled.p`
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  word-break: keep-all;
+`
+
+export const CapabilityLedger = styled.div`
+  width: 100%;
+  margin-top: 8px;
+  border-radius: 8px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#141414' : '#ffffff'};
+  overflow: hidden;
+`
+
+export const CapabilityRow = styled.div`
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 14px 16px;
+
+  & + & {
+    border-top: 1px solid ${({ theme }) => theme.colors.border.default};
+  }
+`
+
+export const CapabilityIndex = styled.span`
+  font-family: ${MONO};
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 20px;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+export const CapabilityBody = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+`
+
+export const CapabilityTitleRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: ${({ theme }) => theme.colors.text.primary};
+
+  svg {
+    color: ${({ theme }) => theme.colors.text.secondary};
+    flex-shrink: 0;
+  }
+
+  strong {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+  }
+`
+
+export const CapabilityDesc = styled.p`
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: ${({ theme }) => theme.colors.text.secondary};
+  word-break: keep-all;
+`
+
+export const BrandFooter = styled.footer`
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: ${MONO};
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: ${({ theme }) => theme.colors.text.tertiary};
+`
+
+/* ─── 우측 인증 스테이지 컬럼 ─── */
+
+export const AuthColumn = styled.main`
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(20px, env(safe-area-inset-top)) clamp(20px, 4vw, 44px)
+    max(20px, env(safe-area-inset-bottom));
+`
+
+export const TopUtilityBar = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+`
+
+export const UtilityButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1c1c1c' : '#ffffff'};
+  color: ${({ theme }) => theme.colors.text.secondary};
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.hover};
+    border-color: ${({ theme }) => theme.colors.border.medium};
+    color: ${({ theme }) => theme.colors.text.primary};
+  }
+`
+
+export const SoundControlCluster = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px 0 6px;
+  border-radius: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border.default};
+  background: ${({ theme }) =>
+    theme.mode === 'dark' ? '#1c1c1c' : '#ffffff'};
+
+  @media (max-width: 480px) {
+    padding: 0 5px;
+    gap: 0;
+  }
+`
+
+export const SoundButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: 4px;
   background: transparent;
   color: ${({ theme }) => theme.colors.text.secondary};
   cursor: pointer;
+  flex-shrink: 0;
   transition:
     background-color 0.14s ease,
     color 0.14s ease;
@@ -105,28 +315,33 @@ export const Tool = styled.button`
   }
 `
 
-export const Volume = styled.input`
-  width: 72px;
+export const VolumeSlider = styled.input`
+  width: 68px;
   height: 3px;
   border-radius: 999px;
-  background: ${({ theme }) => theme.colors.border.medium};
+  background: ${({ theme }) => theme.colors.border.default};
+  outline: none;
+  -webkit-appearance: none;
   appearance: none;
   cursor: pointer;
 
   &::-webkit-slider-thumb {
+    -webkit-appearance: none;
     appearance: none;
-    width: 12px;
-    height: 12px;
+    width: 11px;
+    height: 11px;
     border-radius: 50%;
-    background: ${({ theme }) => theme.colors.text.secondary};
+    background: ${({ theme }) => theme.colors.text.primary};
+    cursor: pointer;
   }
 
   &::-moz-range-thumb {
-    width: 12px;
-    height: 12px;
-    border: none;
+    width: 11px;
+    height: 11px;
     border-radius: 50%;
-    background: ${({ theme }) => theme.colors.text.secondary};
+    background: ${({ theme }) => theme.colors.text.primary};
+    cursor: pointer;
+    border: none;
   }
 
   @media (max-width: 480px) {
@@ -134,39 +349,42 @@ export const Volume = styled.input`
   }
 `
 
-export const Door = styled.div`
-  width: 100%;
-  max-width: 380px;
-  margin: auto;
-  padding: 24px 0 56px;
-`
-
-export const SmallMark = styled.div`
-  display: none;
+export const AuthStage = styled.div`
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 80px;
-  height: 80px;
-  margin-bottom: 20px;
-  border-radius: 26px;
-  background: ${BRAND_MARK.background};
+  flex: 1;
+  padding: 24px 0;
+`
 
-  ${NARROW} {
-    display: flex;
+export const LoginPanel = styled.div`
+  width: 100%;
+  max-width: 384px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  @media (max-width: 959px) {
+    max-width: 408px;
+    padding: 28px 24px;
+    border-radius: 8px;
+    border: 1px solid ${({ theme }) => theme.colors.border.default};
+    background: ${({ theme }) =>
+      theme.mode === 'dark' ? '#1a1a1a' : '#ffffff'};
+  }
+
+  @media (max-width: 480px) {
+    padding: 24px 18px;
+    gap: 20px;
   }
 `
 
-export const Hello = styled.h1`
-  margin: 0;
-  font-size: 32px;
-  font-weight: 800;
-  line-height: 1.35;
-  letter-spacing: -0.03em;
-`
-
-export const Question = styled.p`
-  margin: 4px 0 32px;
-  font-size: 16px;
-  line-height: 1.5;
-  color: ${({ theme }) => theme.colors.text.secondary};
+export const AuthFooterNote = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ${MONO};
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  color: ${({ theme }) => theme.colors.text.tertiary};
 `
