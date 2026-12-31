@@ -361,7 +361,7 @@ export function EventAiStudioSidebar({
 
   return (
     <SidebarShell aria-label="AI 도우미">
-      <SidebarHead>
+      <SidebarHead data-ai-assist-head>
         <LuSparkles size={16} aria-hidden />
         <h2>AI 도우미</h2>
         {onClose && (

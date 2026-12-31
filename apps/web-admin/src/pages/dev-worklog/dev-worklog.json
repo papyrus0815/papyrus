@@ -1,5 +1,29 @@
 [
   {
+    "id": "wl-20261231-009",
+    "date": "2026-12-31",
+    "title": "사건 등록 — 좁은 화면의 AI 도우미를 아래에서 올라오는 창으로",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "1180px 이하에서 양식 맨 위에 끼어들던 AI 도우미를 아래 창으로 바꿔, 열고 닫아도 적던 칸이 밀리지 않는다.",
+    "details": [
+      "채운 칸·찾은 자료·다른 단계를 누르면 창이 내려가고 그 자리로 간다",
+      "AI가 쓰는 동안 닫으면 끝난 뒤에도 다시 덮지 않고, 머리의 단추에 남은 수만 보인다",
+      "손가락으로 쓰는 화면에서는 열자마자 자판이 올라오지 않게 한다",
+      "Esc·바깥 누름·초점 관리는 공용 모달 동작을 쓴다",
+      "창이 떠 있을 때는 채움 완료 알림을 겹쳐 띄우지 않는다"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/event-form/ui/ai-assist-sheet.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/ai-assist-sheet.spec.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/event-basic-form.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/event-ai-composer.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/event-ai-studio-sidebar.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-008",
     "date": "2026-12-31",
     "title": "사건 등록 — AI가 찾은 인물·나라·기구를 고르는 자리에 점선 카드로",

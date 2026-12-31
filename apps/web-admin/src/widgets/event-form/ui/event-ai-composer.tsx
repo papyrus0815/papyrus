@@ -62,6 +62,8 @@ export function EventAiComposer({
   useEffect(() => {
     const textarea = textareaRef.current
     if (folded || !textarea) return
+    // 손가락으로 쓰는 화면에서는 자판이 저절로 올라와 창을 가린다
+    if (window.matchMedia?.('(pointer: coarse)').matches) return
     textarea.focus({ preventScroll: true })
     textarea.setSelectionRange(textarea.value.length, textarea.value.length)
   }, [folded])

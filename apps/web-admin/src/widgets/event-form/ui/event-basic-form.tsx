@@ -175,6 +175,8 @@ import {
   type AiFoundValue,
 } from '@/widgets/event-form/ui/ai-found'
 import { AiFoundModal } from '@/widgets/event-form/ui/ai-found-modal'
+import { useMediaQuery } from '@/shared/hooks/use-media-query.hook'
+import { AiAssistSheet } from '@/widgets/event-form/ui/ai-assist-sheet'
 import { AiFoundBlock } from '@/widgets/event-form/ui/ai-found-block'
 import { activeInk } from '@/pages/events/create/event-create.styles'
 import { useHistoricalCountryFormModal } from '@/widgets/historical-country/historical-country-form/model/use-historical-country-form-modal.hook'
@@ -609,6 +611,12 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   const [aiPanelOpen, setAiPanelOpen] = useState(() =>
     Boolean(aiSidebarMode && initialAiPromptSeed),
   )
+  /** 옆 칸을 둘 수 없는 폭 — 도우미가 아래에서 올라오는 창으로 열린다 */
+  const aiAsSheet = useMediaQuery('(max-width: 1180px)') && Boolean(aiSidebarMode)
+  const aiTwoColumn = aiPanelOpen && !aiAsSheet
+  /** 아래 창이 지금 떠 있는지 — AI를 기다리는 사이 닫았을 수 있어 끝난 때의 값을 본다 */
+  const aiSheetShownRef = useRef(false)
+  aiSheetShownRef.current = aiAsSheet && aiPanelOpen
   const [aiLoading, setAiLoading] = useState(false)
   const [aiOverwrite, setAiOverwrite] = useState(false)
   const [aiFillScope, setAiFillScope] = useState<EventAiFillScope>('full')
@@ -3648,13 +3656,18 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           notify.error(res.fallbackNotice || res.errorDetail)
         } else {
           // 스튜디오 사이드바 모드에서는 확인할 미등록 후보가 있거나 사용자가 사이드바를 직접 열어 두었을 때만 우측 패널을 유지한다 (?q= 자동 실행 시 미등록 후보 0건이면 깔끔하게 접힘)
-          setAiPanelOpen(
-            aiSidebarMode
+          setAiPanelOpen((openNow) => {
+            // 아래 창은 기다리는 동안 닫았으면 닫힌 채로 둔다 — 적던 칸을 갑자기 덮지 않게
+            if (aiAsSheet) return openNow
+            return aiSidebarMode
               ? nextPendingCount > 0 ||
                   (!options?.autoTriggered && aiPanelOpen)
-              : false,
-          )
-          notify.success(`사건 초안을 채웠습니다 · ${summaryMsg}`)
+              : false
+          })
+          // 떠 있는 아래 창이 채운 내용을 이미 보여 준다 — 알림이 겹치면 그 단추를 가린다
+          if (!aiSheetShownRef.current) {
+            notify.success(`사건 초안을 채웠습니다 · ${summaryMsg}`)
+          }
           if (res.fallbackNotice) {
             notify.info(res.fallbackNotice, { duration: TOAST_DURATION.long })
           }
@@ -3678,6 +3691,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       aiFilled,
       aiFillScope,
       aiSidebarMode,
+      aiAsSheet,
       aiPanelOpen,
       title,
       subtitle,
@@ -3881,6 +3895,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
   )
   /** 도우미의 '채운 칸'을 누르면 그 단계의 그 칸으로 데려간다 */
   const jumpToAiFilled = (key: AiFilledKey, step: 2 | 3 | 4 | 5) => {
+    if (aiAsSheet) setAiPanelOpen(false)
     handleGoToStudioStep(step)
     window.setTimeout(() => {
       if (key === 'persons' || key === 'organizations') {
@@ -4101,9 +4116,16 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
     else setAiUnmatchedOrganizations((prev) => prev.filter(keep))
   }
   const showAiFound = (kind: AiFoundKind) => {
-    const row = document.getElementById(aiFoundRowId(kind))
-    row?.scrollIntoView({ block: 'center', behavior: 'smooth' })
-    row?.focus({ preventScroll: true })
+    if (aiAsSheet) setAiPanelOpen(false)
+    // 아래 창이 닫히며 초점을 돌려준 뒤에 간다
+    window.setTimeout(
+      () => {
+        const row = document.getElementById(aiFoundRowId(kind))
+        row?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        row?.focus({ preventScroll: true })
+      },
+      aiAsSheet ? 160 : 0,
+    )
   }
   const aiFoundGroundingFor = aiGrounding.result
     ? (name: string) => personGroundingOf(aiGrounding, name) ?? []
@@ -5009,7 +5031,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
         const sideStepControlsNode = showStudioSideArrows ? (
           <>
             {prevStudioStep !== null && (
-              <StudioSideNavRail $side="left" $twoCol={aiPanelOpen}>
+              <StudioSideNavRail $side="left" $twoCol={aiTwoColumn}>
                 <StudioSideStepBtn
                   type="button"
                   aria-label={`이전 단계: ${prevStepShortLabel}`}
@@ -5028,7 +5050,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
             )}
 
             {nextStudioStep !== null && (
-              <StudioSideNavRail $side="right" $twoCol={aiPanelOpen}>
+              <StudioSideNavRail $side="right" $twoCol={aiTwoColumn}>
                 <StudioSideStepBtn
                   type="button"
                   aria-label={`다음 단계: ${nextStepShortLabel}`}
@@ -5221,13 +5243,122 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
           </AiFoundContext.Provider>
         )
 
-        if (!aiPanelOpen) {
+        const assistantNode = (
+          <EventAiStudioSidebar
+            eventTitle={title}
+            activeStudioStep={
+              !isEditMode && isDomainIntroOpen ? 1 : effectiveStudioStep
+            }
+            actorsStepLabel={actorsStepLabel}
+            hasActorsStep={hasActorsStep}
+            onJumpToStudioStep={(step) => {
+              if (aiAsSheet) setAiPanelOpen(false)
+              handleGoToStudioStep(step)
+            }}
+            aiLoading={aiLoading}
+            aiFillScope={aiFillScope}
+            onAiFillScopeChange={setAiFillScope}
+            aiOverwrite={aiOverwrite}
+            onAiOverwriteChange={setAiOverwrite}
+            aiLastSummary={aiLastSummary}
+            aiFilled={aiFilled}
+            onJumpToFilled={jumpToAiFilled}
+            aiErrorMessage={aiErrorMessage}
+            aiDiagnostics={aiDiagnostics}
+            onRunAi={(promptText, modelId) => {
+              void runEventAiAssist(promptText, modelId)
+            }}
+            onUndoAi={aiUndoSnapshot ? handleUndoAiAssist : undefined}
+            onClose={() => setAiPanelOpen(false)}
+            foundOnStage={aiFoundStage}
+            onShowFound={showAiFound}
+            initialPromptSeed={initialAiPromptSeed}
+            grounding={aiGrounding}
+            hasGroundingInput={Boolean(aiGroundingInput)}
+            eventYear={
+              countryHintYearRange?.startYear ??
+              countryHintYearRange?.endYear ??
+              null
+            }
+            modernCountries={availableCountries}
+            historicalCountries={availableHistoricalCountries}
+            primaryParticipantModernId={primaryParticipantModernId}
+            primaryParticipantHistId={primaryParticipantHistId}
+            participantCountryIds={relatedCountries
+              .map((row) => row.countryId)
+              .filter((val): val is string => Boolean(val))}
+            participantHistoricalCountryIds={relatedCountries
+              .map((row) => row.historicalCountryId)
+              .filter((val): val is string => Boolean(val))}
+            unmatchedParticipants={aiUnmatchedParticipants}
+            unmatchedPersons={aiUnmatchedPersons}
+            unmatchedOrganizations={aiUnmatchedOrganizations}
+            unmatchedMilitaryUnits={aiUnmatchedMilitaryUnits}
+            unmatchedRelatedEvents={aiUnmatchedRelatedEvents}
+            queuedNextRelatedTitle={queuedNextRelatedEvent?.title ?? null}
+            fallbackCountryForPerson={unmatchedPersonCountryFor}
+            countryNameOf={countryNameOf}
+            onLinkParticipant={handleLinkUnmatchedParticipant}
+            onSkipParticipant={(participant) =>
+              setAiUnmatchedParticipants((prev) =>
+                prev.filter((item) => item.name !== participant.name),
+              )
+            }
+            onClearParticipants={() => setAiUnmatchedParticipants([])}
+            onLinkedPerson={handleUnmatchedPersonLinked}
+            onClearPersons={() => setAiUnmatchedPersons([])}
+            onLinkOrganization={handleLinkUnmatchedOrganization}
+            onSkipOrganization={(organization) =>
+              setAiUnmatchedOrganizations((prev) =>
+                prev.filter((item) => item.name !== organization.name),
+              )
+            }
+            onClearOrganizations={() => setAiUnmatchedOrganizations([])}
+            onLinkMilitaryUnit={handleLinkUnmatchedMilitaryUnit}
+            onSkipMilitaryUnit={(unitCandidate) =>
+              setAiUnmatchedMilitaryUnits((prev) =>
+                prev.filter(
+                  (item) =>
+                    !(
+                      item.name === unitCandidate.name &&
+                      (item.matchedHistoricalCountryId ??
+                        item.matchedCountryId ??
+                        '') ===
+                        (unitCandidate.matchedHistoricalCountryId ??
+                          unitCandidate.matchedCountryId ??
+                          '')
+                    ),
+                ),
+              )
+            }
+            onClearMilitaryUnits={() => setAiUnmatchedMilitaryUnits([])}
+            onLinkRelatedEvent={handleLinkUnmatchedRelatedEvent}
+            onQueueNextRelatedEvent={setQueuedNextRelatedEvent}
+            onSkipRelatedEvent={(rel) => {
+              setAiUnmatchedRelatedEvents((prev) =>
+                prev.filter((item) => item.title !== rel.title),
+              )
+              if (queuedNextRelatedEvent?.title === rel.title) {
+                setQueuedNextRelatedEvent(null)
+              }
+            }}
+            onClearRelatedEvents={() => {
+              setAiUnmatchedRelatedEvents([])
+              setQueuedNextRelatedEvent(null)
+            }}
+          />
+        )
+
+        if (!aiTwoColumn) {
           return (
             <StudioSingleCenteredColumn
               $intro={Boolean(!isEditMode && isDomainIntroOpen)}
             >
               {sideStepControlsNode}
               {foundStageNode}
+              {aiPanelOpen && (
+                <AiAssistSheet onClose={() => setAiPanelOpen(false)}>{assistantNode}</AiAssistSheet>
+              )}
             </StudioSingleCenteredColumn>
           )
         }
@@ -5239,106 +5370,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
               {foundStageNode}
             </StudioFormColumn>
             <StudioSidebarColumn>
-              <EventAiStudioSidebar
-                eventTitle={title}
-                activeStudioStep={
-                  !isEditMode && isDomainIntroOpen ? 1 : effectiveStudioStep
-                }
-                actorsStepLabel={actorsStepLabel}
-                hasActorsStep={hasActorsStep}
-                onJumpToStudioStep={handleGoToStudioStep}
-                aiLoading={aiLoading}
-                aiFillScope={aiFillScope}
-                onAiFillScopeChange={setAiFillScope}
-                aiOverwrite={aiOverwrite}
-                onAiOverwriteChange={setAiOverwrite}
-                aiLastSummary={aiLastSummary}
-                aiFilled={aiFilled}
-                onJumpToFilled={jumpToAiFilled}
-                aiErrorMessage={aiErrorMessage}
-                aiDiagnostics={aiDiagnostics}
-                onRunAi={(promptText, modelId) => {
-                  void runEventAiAssist(promptText, modelId)
-                }}
-                onUndoAi={aiUndoSnapshot ? handleUndoAiAssist : undefined}
-                onClose={() => setAiPanelOpen(false)}
-                foundOnStage={aiFoundStage}
-                onShowFound={showAiFound}
-                initialPromptSeed={initialAiPromptSeed}
-                grounding={aiGrounding}
-                hasGroundingInput={Boolean(aiGroundingInput)}
-                eventYear={
-                  countryHintYearRange?.startYear ??
-                  countryHintYearRange?.endYear ??
-                  null
-                }
-                modernCountries={availableCountries}
-                historicalCountries={availableHistoricalCountries}
-                primaryParticipantModernId={primaryParticipantModernId}
-                primaryParticipantHistId={primaryParticipantHistId}
-                participantCountryIds={relatedCountries
-                  .map((row) => row.countryId)
-                  .filter((val): val is string => Boolean(val))}
-                participantHistoricalCountryIds={relatedCountries
-                  .map((row) => row.historicalCountryId)
-                  .filter((val): val is string => Boolean(val))}
-                unmatchedParticipants={aiUnmatchedParticipants}
-                unmatchedPersons={aiUnmatchedPersons}
-                unmatchedOrganizations={aiUnmatchedOrganizations}
-                unmatchedMilitaryUnits={aiUnmatchedMilitaryUnits}
-                unmatchedRelatedEvents={aiUnmatchedRelatedEvents}
-                queuedNextRelatedTitle={queuedNextRelatedEvent?.title ?? null}
-                fallbackCountryForPerson={unmatchedPersonCountryFor}
-                countryNameOf={countryNameOf}
-                onLinkParticipant={handleLinkUnmatchedParticipant}
-                onSkipParticipant={(participant) =>
-                  setAiUnmatchedParticipants((prev) =>
-                    prev.filter((item) => item.name !== participant.name),
-                  )
-                }
-                onClearParticipants={() => setAiUnmatchedParticipants([])}
-                onLinkedPerson={handleUnmatchedPersonLinked}
-                onClearPersons={() => setAiUnmatchedPersons([])}
-                onLinkOrganization={handleLinkUnmatchedOrganization}
-                onSkipOrganization={(organization) =>
-                  setAiUnmatchedOrganizations((prev) =>
-                    prev.filter((item) => item.name !== organization.name),
-                  )
-                }
-                onClearOrganizations={() => setAiUnmatchedOrganizations([])}
-                onLinkMilitaryUnit={handleLinkUnmatchedMilitaryUnit}
-                onSkipMilitaryUnit={(unitCandidate) =>
-                  setAiUnmatchedMilitaryUnits((prev) =>
-                    prev.filter(
-                      (item) =>
-                        !(
-                          item.name === unitCandidate.name &&
-                          (item.matchedHistoricalCountryId ??
-                            item.matchedCountryId ??
-                            '') ===
-                            (unitCandidate.matchedHistoricalCountryId ??
-                              unitCandidate.matchedCountryId ??
-                              '')
-                        ),
-                    ),
-                  )
-                }
-                onClearMilitaryUnits={() => setAiUnmatchedMilitaryUnits([])}
-                onLinkRelatedEvent={handleLinkUnmatchedRelatedEvent}
-                onQueueNextRelatedEvent={setQueuedNextRelatedEvent}
-                onSkipRelatedEvent={(rel) => {
-                  setAiUnmatchedRelatedEvents((prev) =>
-                    prev.filter((item) => item.title !== rel.title),
-                  )
-                  if (queuedNextRelatedEvent?.title === rel.title) {
-                    setQueuedNextRelatedEvent(null)
-                  }
-                }}
-                onClearRelatedEvents={() => {
-                  setAiUnmatchedRelatedEvents([])
-                  setQueuedNextRelatedEvent(null)
-                }}
-              />
+              {assistantNode}
             </StudioSidebarColumn>
           </StudioTwoColumnGrid>
         )
@@ -6166,23 +6198,11 @@ const StudioTwoColumnGrid = styled.div`
   @media (max-width: 1740px) {
     padding-left: 44px;
   }
-  @media (max-width: 1180px) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    padding-right: 44px;
-  }
-  @media (max-width: 640px) {
-    padding: 0;
-  }
 `
 
 const StudioFormColumn = styled.div`
   position: relative;
   min-width: 0;
-
-  @media (max-width: 640px) {
-    padding-bottom: 76px;
-  }
 `
 
 const StudioSidebarColumn = styled.div`
@@ -6192,11 +6212,4 @@ const StudioSidebarColumn = styled.div`
   max-height: calc(100vh - 88px);
   overflow-y: auto;
   padding-right: 2px;
-
-  @media (max-width: 1180px) {
-    position: static;
-    max-height: none;
-    overflow-y: visible;
-    order: -1;
-  }
 `
