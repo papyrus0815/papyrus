@@ -1257,7 +1257,7 @@ describe('BasicInfoSection — 펼치기 제거 및 단순·직관적인 참여�
     expect(splitGrid).toHaveAttribute('data-split-ratio', 'right-wide')
   })
 
-  it('등록 페이지의 참여 국가 단계는 그해의 지도에서 나라를 눌러 고르고, 목록으로도 바꿀 수 있다', () => {
+  it('등록 페이지의 참여 국가 단계는 그해의 지도와 나라 줄 어느 쪽에서든 나라를 고른다', () => {
     const setRelatedCountries = jest.fn()
     renderWithTheme(
       <BasicInfoSection
@@ -1288,9 +1288,11 @@ describe('BasicInfoSection — 펼치기 제거 및 단순·직관적인 참여�
       { historicalCountryId: 'e1', role: 'PARTICIPANT' },
     ])
 
-    fireEvent.click(screen.getByRole('button', { name: '목록' }))
-    expect(screen.getByRole('group', { name: '참여국 카드 바로 선택' })).toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: '지도에서 참여국 고르기' })).toBeNull()
+    setRelatedCountries.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: '프랑스 제1제국 고르기' }))
+    expect(setRelatedCountries).toHaveBeenLastCalledWith([
+      { historicalCountryId: 'e1', role: 'PARTICIPANT' },
+    ])
   })
 
   it('참여국 줄의 보조 작업(시점·순서)은 더 보기 메뉴에 모여 있고 그대로 동작한다', async () => {

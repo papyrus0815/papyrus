@@ -1,5 +1,32 @@
 [
   {
+    "id": "wl-20261231-001",
+    "date": "2026-12-31",
+    "title": "사건 등록 참여 국가 — 지도 아래 나라 줄에서 이름으로 고르고, 지도는 고른 결과를 보여 주기",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "지도의 나라 대부분이 이름 없는 점으로 겹쳐 찾기 어렵던 것을, 관계있어 보이는 나라부터 세운 나라 줄로 고르게 바꿨습니다. 지도와 나라 줄은 서로 연결됩니다.",
+    "details": [
+      "나라 줄: 사건명에 나온 나라 → 상위 사건 참여국 → 최근 고른 나라 → 그 시대 주요국 순으로 8개국, 나머지는 더 보기. 나라를 골라도 순서와 자리가 바뀌지 않음",
+      "비추는 곳(유럽·동아시아 등)을 바꾸면 나라 줄도 그곳의 나라로 좁혀지고, 나라 줄을 짚으면 지도에서 그 나라의 이름이 켜짐",
+      "사건명·사건 장소·상위 사건으로 지역을 알 수 있으면 지도가 그곳부터 비춤",
+      "지도는 고른 나라와 관계있는 나라만 이름을 펴고 나머지는 흐린 점으로, 확대하면 모두 폄. 손가락으로는 첫 누름에 이름, 두 번째에 고르기",
+      "수도 좌표가 없는 나라(응우옌 왕조·시암 왕국 등)는 이어지는 현대 국가의 땅에 세움",
+      "지도/목록 전환 단추 제거, 지도 위 단추에 이름표가 깔리던 것과 가장자리에서 잘리던 것 수정"
+    ],
+    "files": [
+      "apps/web-admin/src/widgets/event-form/lib/nation-order.ts",
+      "apps/web-admin/src/widgets/event-form/lib/country-pick-model.ts",
+      "apps/web-admin/src/widgets/event-form/ui/nation-row.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/country-pick-stage.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/country-pick-map.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/basic-info-section.tsx",
+      "apps/web-admin/src/widgets/event-form/ui/event-basic-form.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261230-047",
     "date": "2026-12-30",
     "title": "사건 등록 — 모바일에서 이전·다음 단추를 맨 아래 줄로",

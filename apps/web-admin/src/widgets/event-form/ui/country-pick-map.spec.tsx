@@ -15,13 +15,17 @@ const pin: CountryPin = {
   flagEmoji: null,
   landCodes: ['250'],
   point: project(48.9, 2.3),
+  period: null,
   rank: 1,
+  reason: 'major',
   stack: 0,
 }
-const show = (selected: string[], onToggle = jest.fn()) => {
+const show = (selected: string[], onToggle = jest.fn(), pins = [pin]) => {
   const view = renderWithTheme(
     <CountryPickMap
-      pins={[pin]}
+      pins={pins}
+      area="world"
+      onAreaChange={jest.fn()}
       lands={[land]}
       selectedKeys={new Set(selected)}
       colorOf={() => '#1d4ed8'}
@@ -44,5 +48,19 @@ describe('CountryPickMap', () => {
     expect(container.querySelector('svg path')).toHaveStyle({ fill: '#1d4ed8' })
     fireEvent.click(screen.getByRole('button', { name: '프랑스 제1제국 참여국에서 빼기' }))
     expect(onToggle).toHaveBeenCalledWith(pin)
+  })
+  it('손가락으로는 이름 없는 점을 처음 누르면 이름만 보여 주고, 한 번 더 눌러야 고른다', () => {
+    const { onToggle } = show([], jest.fn(), [{ ...pin, reason: null }])
+    const dot = screen.getByRole('button', { name: '프랑스 제1제국 참여국으로 고르기' })
+    const tap = () => {
+      const down = new Event('pointerdown', { bubbles: true })
+      Object.defineProperty(down, 'pointerType', { value: 'touch' })
+      fireEvent(dot, down)
+      fireEvent.click(dot)
+    }
+    tap()
+    expect(onToggle).not.toHaveBeenCalled()
+    tap()
+    expect(onToggle).toHaveBeenCalledTimes(1)
   })
 })

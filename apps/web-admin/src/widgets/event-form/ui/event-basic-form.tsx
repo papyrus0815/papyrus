@@ -1093,6 +1093,16 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
       }
     }
   }, [isEditMode, category, parentDetail, initialParent?.id, parentEvent?.id, setCategory])
+  const parentNationKeys = useMemo(
+    () =>
+      new Set([
+        ...(parentDetail?.relatedCountries ?? []).map((country) => participantKey({ countryId: country.id })),
+        ...(parentDetail?.relatedHistoricalCountries ?? []).map((country) =>
+          participantKey({ historicalCountryId: country.id }),
+        ),
+      ]),
+    [parentDetail],
+  )
   const parentCountriesToImport = useMemo(() => {
     if (!parentDetail) return []
     const have = new Set(
@@ -4488,6 +4498,7 @@ export const EventBasicForm: React.FC<EventBasicFormProps> = ({
                   : null,
             }
       }
+      parentNationKeys={parentNationKeys}
       parentCountriesSlot={
         parentEvent && parentCountriesToImport.length > 0
           ? {

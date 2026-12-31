@@ -87,12 +87,14 @@ import { notify } from '@/shared/ui/toast'
 import { shouldEndFollowStart } from '../lib/event-date-parts'
 
 import { EventHero, HeroPill } from './event-hero'
-import { CountryPickMap, SeatTile } from './country-pick-map'
+import { SeatTile } from './country-pick-map'
+import { CountryPickStage } from './country-pick-stage'
 import { CountryTile } from './participant-identity'
 import { EventDateField } from './event-date-field'
 import { countryMapView, type MapPoint } from '../lib/country-map-view'
 import { yearPositionPct } from '../lib/enclosing-events'
 import { buildCountryPins, type HistoricalPickSource } from '../lib/country-pick-model'
+import { SIDE_SLOT_DOT } from '../lib/side-slot-dot'
 import { periodSpanText } from '../lib/period-span-text'
 import { project, useLands } from '../lib/world-land'
 import { PlaceMiniMap } from './place-mini-map'
@@ -428,6 +430,8 @@ interface BasicInfoSectionProps {
   /** 최근 사용한 참여국 목록 (생략 시 localStorage에서 읽음) */
   recentParticipants?: RecentParticipantRef[]
 
+  /** 상위 사건의 참여국 전체(이미 고른 나라 포함) — 등록 페이지의 나라 줄에서 앞에 세운다 */
+  parentNationKeys?: ReadonlySet<string>
   /** 상위 사건의 참여국 불러오기 — 상위를 골랐고 아직 안 들어온 나라가 있을 때만 */
   parentCountriesSlot?: {
     count: number
@@ -705,6 +709,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   roleDescriptionPlaceholder = '이 나라가 한 일 (선택)',
   recentParticipants,
   parentCountriesSlot,
+  parentNationKeys,
   participantSidesSlot,
   playClickSound,
   getDateError,
@@ -1676,11 +1681,38 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
     existingParticipantKeys,
   ])
   /* ─── 참여 국가 지도(등록 페이지) — 그해의 나라를 지도에서 짚는다 ─── */
-  const [countryPickView, setCountryPickView] = useState<'map' | 'list'>('map')
   const isCountryMapStep = wizardViewMode === 'studio-step3-countries'
-  const showCountryMap = isCountryMapStep && countryPickView === 'map'
   const lands = useLands(isCountryMapStep)
-  const { pins: countryPins, unplaced: unplacedCountries } = useMemo(
+  /*
+   * 나라 줄의 순서에 쓰는 단서 — 이미 고른 나라도 빼지 않고 센다.
+   * (고를 때마다 단서에서 빠지면 단추가 뒤로 밀려나 다음 나라를 잘못 누른다)
+   */
+  const nationSignals = useMemo(() => {
+    if (!isCountryMapStep) return undefined
+    return {
+      titleKeys: new Set(
+        suggestCountriesFromTitle(
+          title,
+          availableCountries,
+          availableHistoricalCountries,
+          hintYearRange,
+          new Set<string>(),
+        ).map((candidate) => candidate.key),
+      ),
+      parentKeys: parentNationKeys,
+      recentKeys: new Set((recentParticipants ?? storedRecentParticipants).map(participantKey)),
+    }
+  }, [
+    isCountryMapStep,
+    title,
+    availableCountries,
+    availableHistoricalCountries,
+    hintYearRange,
+    parentNationKeys,
+    recentParticipants,
+    storedRecentParticipants,
+  ])
+  const pickableNations = useMemo(
     () =>
       isCountryMapStep
         ? buildCountryPins({
@@ -1690,8 +1722,11 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
             yearRange: hintYearRange,
             selectedKeys: existingParticipantKeys,
             lands,
+            signals: nationSignals,
+            periodOf: (country) =>
+              formatCountryPeriod(country as Parameters<typeof formatCountryPeriod>[0]) ?? null,
           })
-        : { pins: [], unplaced: [] },
+        : [],
     [
       isCountryMapStep,
       availableCountries,
@@ -1700,6 +1735,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
       hintYearRange,
       existingParticipantKeys,
       lands,
+      nationSignals,
     ],
   )
   const nationColorOf = (key: string) => {
@@ -3315,7 +3351,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                         )}
                       </CountryPaletteHeaderLeft>
 
-                      {!showCountryMap && countryDeckCandidates.availableRegions.length > 1 && (
+                      {!isCountryMapStep && countryDeckCandidates.availableRegions.length > 1 && (
                         <CountryRegionFilterBar
                           role="group"
                           aria-label="권역 빠른 필터"
@@ -3357,52 +3393,21 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                           })}
                         </CountryRegionFilterBar>
                       )}
-                      {isCountryMapStep && (
-                        <CountryDeckScopeTabs role="group" aria-label="나라 고르는 방법">
-                          {(
-                            [
-                              ['map', '지도'],
-                              ['list', '목록'],
-                            ] as const
-                          ).map(([mode, label]) => (
-                            <CountryDeckScopeBtn
-                              key={mode}
-                              type="button"
-                              $active={countryPickView === mode}
-                              aria-pressed={countryPickView === mode}
-                              onClick={() => {
-                                playClickSound()
-                                setCountryPickView(mode)
-                              }}
-                            >
-                              {label}
-                            </CountryDeckScopeBtn>
-                          ))}
-                        </CountryDeckScopeTabs>
-                      )}
                     </CountryPaletteHeader>
 
-                    {showCountryMap ? (
-                      <CountryPickMap
-                        pins={countryPins}
+                    {isCountryMapStep ? (
+                      <CountryPickStage
+                        nations={pickableNations}
                         lands={lands}
                         selectedKeys={existingParticipantKeys}
                         colorOf={nationColorOf}
-                        focusKeys={
-                          existingParticipantKeys.size > 0
-                            ? existingParticipantKeys
-                            : new Set(titleSuggestedCountries.map((candidate) => candidate.key))
+                        eventPoint={
+                          locationSlot?.latitude != null && locationSlot.longitude != null
+                            ? project(locationSlot.latitude, locationSlot.longitude)
+                            : null
                         }
-                        caption={[
-                          '땅은 오늘날 국경으로 어림한 것입니다',
-                          unplacedCountries.length > 0
-                            ? `지도에 자리가 없는 나라(${unplacedCountries.slice(0, 2).join(', ')}${unplacedCountries.length > 2 ? ` 외 ${unplacedCountries.length - 2}` : ''})는 목록에서`
-                            : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
                         emptyText={
-                          countryPins.length > 0
+                          pickableNations.length > 0
                             ? null
                             : countryDeckScope === 'historical' && !mapYearLabel
                               ? '기본 정보에 날짜를 적으면 그해의 나라가 나타납니다'
@@ -3410,12 +3415,15 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                                 ? '이 시기에 등록된 나라가 없습니다'
                                 : null
                         }
-                        onToggle={(pin) => {
-                          if (existingParticipantKeys.has(pin.key)) removeParticipant(pin.key)
+                        titleNationCount={titleSuggestedCountries.length}
+                        onAddTitleNations={() => addBatchParticipants(titleSuggestedCountries)}
+                        playClickSound={playClickSound}
+                        onToggle={(nation) => {
+                          if (existingParticipantKeys.has(nation.key)) removeParticipant(nation.key)
                           else
                             addQuickParticipant({
-                              countryId: pin.countryId,
-                              historicalCountryId: pin.historicalCountryId,
+                              countryId: nation.countryId,
+                              historicalCountryId: nation.historicalCountryId,
                             })
                         }}
                       />
@@ -3716,7 +3724,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
               </CountryCommandAnchor>
 
               {/* 2. 문맥 자동 감지 · 시대 · 최근 추천 칩 */}
-              {titleSuggestedCountries.length > 0 ? (
+              {isCountryMapStep ? null /* 나라 줄이 이 나라들을 까닭과 함께 맨 앞에 세운다 */ : titleSuggestedCountries.length > 0 ? (
                 <CountryContextChipBar aria-label="사건명 추천 참여국">
                   <RecentParticipantLabel>사건명 감지</RecentParticipantLabel>
                   {titleSuggestedCountries.map((candidate) => (
@@ -3764,7 +3772,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   ))}
                 </CountryContextChipBar>
               ) : (
-                !showCountryMap && eraParticipantSuggestions.length > 0 && (
+                eraParticipantSuggestions.length > 0 && (
                   // 기준은 '그 연도에 있던 나라'뿐이다(참전 여부와 무관) — '추천'이라 부르면 30년 전쟁에
                   // 조선이 참여국 후보처럼 보였다. 기준을 그대로 이름에 적는다
                   <CountryContextChipBar aria-label="같은 시기에 있던 나라">
@@ -7233,13 +7241,6 @@ const ParticipantRoleChipBtn = styled.button<{ $active: boolean }>`
     color: ${({ theme }) => theme.colors.text.primary};
   }
 `
-
-const SIDE_SLOT_DOT: Record<'A' | 'B' | 'C' | 'D', string> = {
-  ['A']: '#1d4ed8',
-  ['B']: '#c2593f',
-  ['C']: '#2b7a69',
-  ['D']: '#6b5ca5',
-}
 
 const ParticipantSideGroup = styled.div`
   display: inline-flex;
