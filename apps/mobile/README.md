@@ -24,6 +24,10 @@ Papyrus 역사 아카이브의 **React Native (Expo SDK 54)** 네이티브 모�
    npm run serve:mobile
    ```
 
+## 업데이트 소식 쓰기
+
+APK를 만들기 전에 `release-notes.json` 맨 앞에 달라진 점을 적으면(`at`은 만드는 시각보다 앞) 업데이트 창과 앱 받기 페이지에 나옵니다.
+
 ## 실기기 설치(APK/IPA) 및 스토어 출시 빌드
 
 루트 디렉터리에서 아래 명령어로 단독 설치 파일 및 스토어 번들을 생성할 수 있습니다. 자세한 절차는 [DEPLOYMENT.md](./DEPLOYMENT.md)를 참고하세요.

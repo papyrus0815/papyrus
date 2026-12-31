@@ -223,6 +223,10 @@ function main() {
 
   const gradleTask = mode === 'apk' ? 'assembleRelease' : 'bundleRelease'
   const gradleArgs = [
+    // 빌드 번호는 화면 코드에 박힌다. 코드가 그대로면 Gradle이 이 단계를 건너뛰어
+    // 옛 번호가 남고, 깔아도 계속 업데이트하라고 뜬다 — 늘 새로 만든다
+    ':app:createBundleReleaseJsAndAssets',
+    '--rerun',
     gradleTask,
     '--no-daemon',
     `-PpapyrusVersionCode=${computedVersionCode}`,
@@ -264,6 +268,10 @@ function main() {
       fileName: `papyrus-v${version}.apk`,
       sizeBytes: stat.size,
       sha256,
+      // 앱의 업데이트 창이 '달라진 점'으로 보여 준다
+      notes: JSON.parse(
+        fs.readFileSync(path.join(mobileRoot, 'release-notes.json'), 'utf8'),
+      ).slice(0, 10),
     }
     fs.writeFileSync(
       releaseManifestPath,

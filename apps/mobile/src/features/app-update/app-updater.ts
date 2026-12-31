@@ -1,5 +1,4 @@
 import {
-  Alert,
   Linking,
   NativeEventEmitter,
   NativeModules,
@@ -8,6 +7,14 @@ import {
 import Constants from 'expo-constants'
 import { create } from 'zustand'
 import { getApiBaseUrl } from '@/src/shared/api/http'
+import { readJson, writeJson } from '@/src/shared/lib/storage'
+import bundledNotes from '../../../release-notes.json'
+
+/** 한 번에 나간 변경 — 새 것이 앞 (apps/mobile/release-notes.json) */
+export interface ReleaseNote {
+  at: string
+  items: string[]
+}
 
 export interface MobileReleaseManifest {
   version: string
@@ -18,6 +25,7 @@ export interface MobileReleaseManifest {
   fileName: string
   sizeBytes: number
   sha256?: string
+  notes?: ReleaseNote[]
 }
 
 export interface ApkDownloadProgress {
@@ -128,6 +136,9 @@ async function fetchManifestWithTimeout(
         sizeBytes: Number(payload.sizeBytes ?? 0),
         sha256:
           typeof payload.sha256 === 'string' ? payload.sha256 : undefined,
+        notes: Array.isArray(payload.notes)
+          ? (payload.notes as ReleaseNote[])
+          : undefined,
       }
     }
     return null
@@ -207,131 +218,163 @@ export async function startInAppApkUpdate(params: {
   }
 }
 
+/** 허락을 받았으면 받아 둔 파일로 이어서 설치하고, 아니면 허락하는 설정을 연다 — 다시 받지 않는다 */
+async function continuePendingInstall(): Promise<'INSTALLED' | 'SETTINGS' | 'LOST'> {
+  if (!nativeUpdater || !(await nativeUpdater.hasPendingApk())) return 'LOST'
+  if (await nativeUpdater.canRequestPackageInstalls()) {
+    return (await nativeUpdater.installPendingApk()) ? 'INSTALLED' : 'LOST'
+  }
+  await nativeUpdater.openInstallPermissionSettings()
+  return 'SETTINGS'
+}
+
+/** 그 시각 뒤에 나간 변경만 */
+function notesSince(
+  notes: readonly ReleaseNote[] | undefined,
+  sinceMs: number,
+): string[] {
+  return (notes ?? [])
+    .filter((note) => new Date(note.at).getTime() > sinceMs)
+    .flatMap((note) => note.items)
+}
+
+const LAST_BUILD_KEY = 'papyrus.mobile.last_build_ts'
+
+/**
+ * available 새 버전 있음 · downloading 받는 중 · permission 설치 허락 기다림 · failed 받다가 끊김
+ * latest 이미 최신 · offline 소식을 못 들음 · updated 막 새 버전으로 바뀜
+ */
+export type AppUpdatePhase =
+  | 'available'
+  | 'downloading'
+  | 'permission'
+  | 'failed'
+  | 'latest'
+  | 'offline'
+  | 'updated'
+
 interface AppUpdateState {
-  modalVisible: boolean
+  /** null이면 창을 닫아 둔 것 */
+  phase: AppUpdatePhase | null
   checking: boolean
-  downloading: boolean
-  awaitingPermission: boolean
   progress: ApkDownloadProgress | null
   latestManifest: MobileReleaseManifest | null
   downloadUrl: string | null
+  /** 창에 보여 줄 달라진 점 */
+  notes: string[]
   dismissedBuildId: string | null
   lastCheckedAtMs: number
+  greetAfterUpdate: () => Promise<void>
   checkForUpdate: (options?: { manual?: boolean }) => Promise<void>
   startUpdateDownload: () => Promise<void>
+  continueInstall: () => Promise<void>
   openBrowserFallback: () => Promise<void>
-  dismissModal: () => void
+  close: () => void
 }
 
 export const useAppUpdateStore = create<AppUpdateState>((set, get) => ({
-  modalVisible: false,
+  phase: null,
   checking: false,
-  downloading: false,
-  awaitingPermission: false,
   progress: null,
   latestManifest: null,
   downloadUrl: null,
+  notes: [],
   dismissedBuildId: null,
   lastCheckedAtMs: 0,
+
+  greetAfterUpdate: async () => {
+    if (!CURRENT_BUILD_TS) return
+    const lastBuildTs = await readJson<number>(LAST_BUILD_KEY, 0)
+    if (lastBuildTs === CURRENT_BUILD_TS) return
+    await writeJson(LAST_BUILD_KEY, CURRENT_BUILD_TS)
+    // 처음 깐 사람에게는 '달라진 점'이 없다
+    if (!lastBuildTs || lastBuildTs > CURRENT_BUILD_TS) return
+    const notes = notesSince(bundledNotes, lastBuildTs)
+    if (notes.length > 0) set({ phase: 'updated', notes })
+  },
 
   checkForUpdate: async (options) => {
     if (Platform.OS === 'web') return
     const manual = Boolean(options?.manual)
     const state = get()
-    if (state.checking || state.downloading) return
+    if (state.checking || state.phase === 'downloading') return
 
     // 자동 확인은 45초 이내 중복 호출 방지
     const now = Date.now()
-    if (!manual && now - state.lastCheckedAtMs < 45_000) {
-      return
-    }
+    if (!manual && now - state.lastCheckedAtMs < 45_000) return
 
     set({ checking: true, lastCheckedAtMs: now })
     try {
       const probed = await probeLatestMobileRelease()
       if (!probed) {
-        if (manual) {
-          Alert.alert(
-            '업데이트 서버 미응답',
-            '배포 서버에서 릴리스 정보를 가져올 수 없습니다. 동일 Wi-Fi 또는 API 서버 실행 상태를 확인해 주세요.',
-          )
-        }
+        if (manual) set({ phase: 'offline' })
         return
       }
-
       set({
         latestManifest: probed.manifest,
         downloadUrl: probed.downloadUrl,
       })
-
-      if (probed.hasUpdate) {
-        if (manual || state.dismissedBuildId !== probed.manifest.buildId) {
-          set({
-            modalVisible: true,
-            progress: null,
-            awaitingPermission: false,
-          })
-        }
-      } else if (manual) {
-        Alert.alert(
-          '최신 버전 사용 중',
-          `현재 최신 빌드(${CURRENT_BUILD_ID || `v${CURRENT_APP_VERSION}`})가 설치되어 있습니다.`,
-        )
+      if (!probed.hasUpdate) {
+        if (manual) set({ phase: 'latest' })
+        return
       }
+      // 자동 확인은 이미 떠 있는 창(허락 기다림·인사)을 덮지 않는다
+      const isQuiet =
+        get().phase !== null ||
+        state.dismissedBuildId === probed.manifest.buildId
+      if (!manual && isQuiet) return
+      set({
+        phase: 'available',
+        progress: null,
+        notes: notesSince(probed.manifest.notes, CURRENT_BUILD_TS),
+      })
     } finally {
       set({ checking: false })
     }
   },
 
   startUpdateDownload: async () => {
-    const { downloadUrl, downloading } = get()
-    if (!downloadUrl || downloading) return
-
+    const { downloadUrl, phase } = get()
+    if (!downloadUrl || phase === 'downloading') return
     set({
-      downloading: true,
-      awaitingPermission: false,
+      phase: 'downloading',
       progress: { receivedBytes: 0, totalBytes: 0, progress: 0 },
     })
-
     try {
       const status = await startInAppApkUpdate({
         downloadUrl,
-        onProgress: (prog) => set({ progress: prog }),
+        onProgress: (progress) => set({ progress }),
       })
-      if (status === 'NEEDS_PERMISSION') {
-        set({ awaitingPermission: true, downloading: false })
-      } else {
-        set({ downloading: false, modalVisible: false })
-      }
-    } catch (err) {
-      set({ downloading: false })
-      const msg =
-        err instanceof Error ? err.message : '업데이트 파일 다운로드에 실패했습니다.'
-      Alert.alert('업데이트 오류', msg, [
-        { text: '닫기', style: 'cancel' },
-        {
-          text: '브라우저로 다운로드',
-          onPress: () => {
-            void Linking.openURL(downloadUrl)
-          },
-        },
-      ])
+      set({ phase: status === 'NEEDS_PERMISSION' ? 'permission' : null })
+    } catch {
+      set({ phase: 'failed' })
+    }
+  },
+
+  continueInstall: async () => {
+    try {
+      const outcome = await continuePendingInstall()
+      if (outcome === 'INSTALLED') set({ phase: null })
+      if (outcome === 'LOST') await get().startUpdateDownload()
+    } catch {
+      set({ phase: 'failed' })
     }
   },
 
   openBrowserFallback: async () => {
     const { downloadUrl } = get()
-    if (!downloadUrl) return
-    await Linking.openURL(downloadUrl)
+    if (downloadUrl) await Linking.openURL(downloadUrl)
   },
 
-  dismissModal: () => {
-    const { latestManifest, downloading } = get()
-    if (downloading) return
+  close: () => {
+    const { latestManifest, phase } = get()
+    if (phase === 'downloading') return
     set({
-      modalVisible: false,
-      awaitingPermission: false,
-      dismissedBuildId: latestManifest?.buildId ?? null,
+      phase: null,
+      dismissedBuildId:
+        phase === 'available' || phase === 'permission' || phase === 'failed'
+          ? (latestManifest?.buildId ?? null)
+          : get().dismissedBuildId,
     })
   },
 }))

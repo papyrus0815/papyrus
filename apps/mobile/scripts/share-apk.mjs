@@ -158,12 +158,21 @@ const server = http.createServer((req, res) => {
     return
   }
 
+  const escapeHtml = (text) =>
+    String(text).replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`)
+  const latestItems = manifest.notes?.[0]?.items ?? []
+  const notesHtml = latestItems.length
+    ? `<div class="meta"><strong>이번에 달라진 점</strong><ul>${latestItems
+        .map((item) => `<li>${escapeHtml(item)}</li>`)
+        .join('')}</ul></div>`
+    : ''
+
   const html = `<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-  <title>Papyrus 모바일 설치</title>
+  <title>파피루스 앱 받기</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -211,7 +220,10 @@ const server = http.createServer((req, res) => {
       color: #5E6478;
       margin-bottom: 22px;
       line-height: 1.6;
+      text-align: left;
+      word-break: keep-all;
     }
+    .meta ul { margin: 4px 0 0 16px; }
     .btn {
       display: block;
       width: 100%;
@@ -234,15 +246,12 @@ const server = http.createServer((req, res) => {
 <body>
   <div class="card">
     <div class="badge">P</div>
-    <h1>Papyrus v${latest.version}</h1>
-    <p class="sub">사건 · 인물 · 국가 역사 아카이브 모바일 앱</p>
-    <div class="meta">
-      파일명: <strong>${latest.fileName}</strong> (${sizeMb} MB)<br/>
-      빌드 ID: <strong>${manifest.buildId}</strong><br/>
-      빌드 시각: ${updatedTime}
-    </div>
-    <a class="btn" href="/papyrus.apk">APK 다운로드 및 설치</a>
-    <p class="hint">다운로드 완료 후 상단 알림창 또는 [파일] 앱에서<br/>파일을 눌러 업데이트(덮어쓰기) 설치해 주세요.</p>
+    <h1>역사책을 주머니에</h1>
+    <p class="sub">사건·인물·나라를 모아 두는 파피루스 앱이에요.</p>
+    ${notesHtml}
+    <a class="btn" href="/papyrus.apk">앱 받기</a>
+    <p class="hint">다 받으면 화면 위 알림을 눌러 설치하세요.<br/>쓰던 앱이 있어도 그대로 이어져요.</p>
+    <p class="hint">${updatedTime}에 만든 판 · ${sizeMb}MB</p>
   </div>
 </body>
 </html>`

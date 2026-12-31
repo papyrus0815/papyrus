@@ -18,6 +18,7 @@ export function BottomSheet({
   visible,
   title,
   leading,
+  closable = true,
   onClose,
   footer,
   children,
@@ -25,24 +26,27 @@ export function BottomSheet({
   visible: boolean
   title: string
   leading?: React.ReactNode
+  /** 끝나기 전에 닫으면 안 되는 일을 하는 중이면 false */
+  closable?: boolean
   onClose: () => void
   footer?: React.ReactNode
   children: React.ReactNode
 }) {
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
+  const close = closable ? onClose : undefined
   return (
     <Modal
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onClose}
+      onRequestClose={() => close?.()}
     >
       <KeyboardRoom>
         <Pressable
           accessible={false}
           style={[styles.backdrop, { backgroundColor: colors.bg.overlay }]}
-          onPress={onClose}
+          onPress={close}
         >
           <Pressable
             accessible={false}
@@ -58,7 +62,7 @@ export function BottomSheet({
             <View style={styles.header}>
               {leading}
               <Text
-                numberOfLines={1}
+                numberOfLines={2}
                 style={[
                   Typography.titleLg,
                   styles.title,
@@ -67,14 +71,16 @@ export function BottomSheet({
               >
                 {title}
               </Text>
-              <Pressable
-                onPress={onClose}
-                hitSlop={12}
-                accessibilityRole="button"
-                accessibilityLabel="창 닫기"
-              >
-                <Ionicons name="close" size={22} color={colors.text.muted} />
-              </Pressable>
+              {closable ? (
+                <Pressable
+                  onPress={onClose}
+                  hitSlop={12}
+                  accessibilityRole="button"
+                  accessibilityLabel="창 닫기"
+                >
+                  <Ionicons name="close" size={22} color={colors.text.muted} />
+                </Pressable>
+              ) : null}
             </View>
             <ScrollView
               keyboardShouldPersistTaps="handled"
