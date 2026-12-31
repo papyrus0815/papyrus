@@ -20,6 +20,7 @@ export function StoryPart({
   content,
   previewLines,
   subjectEventId,
+  onEdit,
   first = false,
 }: {
   title: string
@@ -27,6 +28,8 @@ export function StoryPart({
   /** 접었을 때 보이는 줄 수. 없으면 늘 다 보인다 */
   previewLines?: number
   subjectEventId?: string | null
+  /** 있으면 제목 옆에 연필을 둔다 */
+  onEdit?: () => void
   first?: boolean
 }) {
   const { colors } = useTheme()
@@ -84,6 +87,19 @@ export function StoryPart({
             </Text>
           </Pressable>
         ) : null}
+        {onEdit ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${title} 고치기`}
+            hitSlop={14}
+            onPress={() => {
+              haptics.selection()
+              onEdit()
+            }}
+          >
+            <Ionicons name="create-outline" size={18} color={colors.text.muted} />
+          </Pressable>
+        ) : null}
       </View>
       {isLong && !open ? (
         <Pressable
@@ -109,6 +125,7 @@ export interface StoryPartItem {
   title: string
   content?: string | null
   subjectEventId?: string | null
+  onEdit?: () => void
 }
 
 /** 여러 글을 한 장에 이어 담는다 — 여럿이면 뒤로 갈수록 짧게 접어 둔다 */
@@ -131,6 +148,7 @@ export function StorySheet({ parts }: { parts: readonly StoryPartItem[] }) {
           title={part.title}
           content={part.content}
           subjectEventId={part.subjectEventId}
+          onEdit={part.onEdit}
           previewLines={
             parts.length === 1 ? undefined : partIndex === 0 ? 8 : 4
           }

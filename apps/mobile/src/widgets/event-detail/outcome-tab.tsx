@@ -1,0 +1,429 @@
+import React, { useState } from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
+import type {
+  EventObservation,
+  SideWeapon,
+  TerritoryTransfer,
+} from '@/src/shared/api/event-extras.types'
+import type { EventItem } from '@/src/shared/api/types'
+import { formatEraSpan, formatStructuredDate } from '@/src/shared/lib/date'
+import { haptics } from '@/src/shared/lib/haptics'
+import { nav } from '@/src/shared/lib/nav'
+import { keepWords } from '@/src/shared/lib/text'
+import { useTheme } from '@/src/shared/theme/theme-provider'
+import { Typography } from '@/src/shared/theme/tokens'
+import { DetailSection } from '@/src/shared/ui/detail-section'
+import { DashedSlot } from '@/src/shared/ui/form-fields'
+import { SectionAddButton } from '@/src/shared/ui/section-add-button'
+import { NumberSheet } from './number-sheet'
+import {
+  buildSideMetricRows,
+  describeWeapon,
+  formatBigNumber,
+  getTerritoryMethodLabel,
+  listMetricSubjects,
+} from './outcome.lib'
+import { collectCountries, type SideMembers } from './participants.lib'
+import { CountryRow } from './participant-rows'
+import { describeNumberSources, NumberRow, SideNumbers } from './side-numbers'
+import { TerritorySheet } from './territory-sheet'
+
+const NO_WEAPONS: SideWeapon[] = []
+
+/** 결과 — 얼마나 잃었고, 어느 땅이 넘어갔고, 무엇이 새로 생겼나 */
+export function OutcomeTab({
+  event,
+  sideMembers,
+  observations,
+  territories,
+  weapons,
+  unitNames,
+}: {
+  event: EventItem
+  sideMembers: readonly SideMembers[]
+  observations: readonly EventObservation[]
+  territories: readonly TerritoryTransfer[]
+  weapons: Record<string, SideWeapon[]>
+  /** 부대 줄 번호 → 부대 이름 */
+  unitNames: ReadonlyMap<string, string>
+}) {
+  const { colors } = useTheme()
+  const [numberSheet, setNumberSheet] = useState<{
+    editing: EventObservation | null
+  } | null>(null)
+  const [territorySheet, setTerritorySheet] = useState<{
+    editing: TerritoryTransfer | null
+  } | null>(null)
+
+  const subjects = listMetricSubjects(event, sideMembers)
+  const sideRows = buildSideMetricRows(observations, sideMembers)
+  const otherNumbers = observations.filter(
+    (observation) => observation.subjectType !== 'EVENT_SIDE',
+  )
+  const labelOf = (observation: EventObservation) =>
+    subjects.find((subject) => subject.subjectId === observation.subjectId)
+      ?.label ??
+    unitNames.get(observation.subjectId) ??
+    '참여 부대'
+  const sourceLine = describeNumberSources(observations)
+
+  const countries = collectCountries(event)
+  const statehood = countries.filter(
+    (country) => country.role === 'FOUNDED' || country.role === 'DISSOLVED',
+  )
+  const armedSides = sideMembers.filter(
+    (members) => (weapons[members.side.id] ?? NO_WEAPONS).length > 0,
+  )
+  const divider = { borderTopColor: colors.border.hairline }
+
+  return (
+    <View style={styles.stack}>
+      {observations.length > 0 || event.warCost ? (
+        <DetailSection
+          icon="stats-chart-outline"
+          title="병력과 피해"
+          rightAction={
+            <SectionAddButton
+              label="수치 추가"
+              onPress={() => setNumberSheet({ editing: null })}
+            />
+          }
+        >
+          {sideRows.length > 0 ? (
+            <SideNumbers
+              rows={sideRows}
+              onPressObservation={(editing) => setNumberSheet({ editing })}
+            />
+          ) : null}
+          {otherNumbers.length > 0 ? (
+            <View style={sideRows.length > 0 ? [styles.divided, divider] : null}>
+              {otherNumbers.map((observation) => (
+                <NumberRow
+                  key={observation.id}
+                  label={labelOf(observation)}
+                  observation={observation}
+                  onPress={() => setNumberSheet({ editing: observation })}
+                />
+              ))}
+            </View>
+          ) : null}
+          {event.warCost ? (
+            <View style={styles.cost}>
+              <Text style={[Typography.titleSm, { color: colors.text.muted }]}>
+                전쟁 비용
+              </Text>
+              <Text style={[Typography.bodyMd, { color: colors.text.secondary }]}>
+                {keepWords(event.warCost)}
+              </Text>
+            </View>
+          ) : null}
+          {sourceLine ? (
+            <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
+              {keepWords(sourceLine)}
+            </Text>
+          ) : null}
+        </DetailSection>
+      ) : (
+        <DashedSlot
+          card
+          icon="stats-chart-outline"
+          label="병력과 피해 적기"
+          hint="얼마나 모였고 얼마나 다쳤는지 숫자로 남겨요"
+          onPress={() => setNumberSheet({ editing: null })}
+        />
+      )}
+
+      {territories.length > 0 ? (
+        <DetailSection
+          icon="map-outline"
+          title="넘어간 땅"
+          count={territories.length}
+          rightAction={
+            <SectionAddButton
+              label="넘어간 땅 추가"
+              onPress={() => setTerritorySheet({ editing: null })}
+            />
+          }
+        >
+          <View>
+            {territories.map((row, rowIndex) => (
+              <TerritoryRow
+                key={row.id}
+                row={row}
+                first={rowIndex === 0}
+                onPress={() => setTerritorySheet({ editing: row })}
+              />
+            ))}
+          </View>
+        </DetailSection>
+      ) : (
+        <DashedSlot
+          card
+          icon="map-outline"
+          label="넘어간 땅 적기"
+          hint="할양·병합·반환으로 주인이 바뀐 곳을 남겨요"
+          onPress={() => setTerritorySheet({ editing: null })}
+        />
+      )}
+
+      {statehood.length > 0 ? (
+        <DetailSection icon="flag-outline" title="생기거나 사라진 나라">
+          <View>
+            {statehood.map((country) => (
+              <CountryRow
+                key={`${country.isHistorical}-${country.id}`}
+                country={country}
+              />
+            ))}
+          </View>
+        </DetailSection>
+      ) : null}
+
+      {event.accessions && event.accessions.length > 0 ? (
+        <DetailSection
+          icon="ribbon-outline"
+          title="이때 시작된 자리"
+          count={event.accessions.length}
+        >
+          <View>
+            {event.accessions.map((accession, index) => (
+              <Pressable
+                key={accession.recordId}
+                accessibilityRole="button"
+                onPress={() => {
+                  haptics.light()
+                  nav.toPersonDetail(accession.personId)
+                }}
+                style={({ pressed }) => [
+                  styles.row,
+                  index > 0 && [styles.rowDivider, divider],
+                  { opacity: pressed ? 0.6 : 1 },
+                ]}
+              >
+                <View style={styles.flex}>
+                  <Text style={[Typography.titleMd, { color: colors.text.primary }]}>
+                    {accession.personName}
+                    {accession.regnalName ? ` (${accession.regnalName})` : ''}
+                  </Text>
+                  <Text style={[Typography.bodySm, { color: colors.text.secondary }]}>
+                    {[accession.countryName, accession.title]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                </View>
+                <Ionicons
+                  name="chevron-forward"
+                  size={16}
+                  color={colors.text.muted}
+                />
+              </Pressable>
+            ))}
+          </View>
+        </DetailSection>
+      ) : null}
+
+      {event.politicalSystemsFounded && event.politicalSystemsFounded.length > 0 ? (
+        <DetailSection
+          icon="library-outline"
+          title="새로 선 정치 체제"
+          count={event.politicalSystemsFounded.length}
+        >
+          <View>
+            {event.politicalSystemsFounded.map((system, index) => (
+              <View
+                key={system.id}
+                style={[styles.row, index > 0 && [styles.rowDivider, divider]]}
+              >
+                <View style={styles.flex}>
+                  <Text style={[Typography.titleMd, { color: colors.text.primary }]}>
+                    {system.name || system.governmentForm || '헌정 체제'}
+                  </Text>
+                  <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
+                    {[
+                      system.countryName,
+                      formatEraSpan(system),
+                      system.constitutionLaw?.name,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </DetailSection>
+      ) : null}
+
+      {event.elections && event.elections.length > 0 ? (
+        <DetailSection
+          icon="checkbox-outline"
+          title="관련 선거"
+          count={event.elections.length}
+        >
+          <View>
+            {event.elections.map((election, index) => (
+              <View
+                key={election.id}
+                style={[styles.row, index > 0 && [styles.rowDivider, divider]]}
+              >
+                <View style={styles.flex}>
+                  <Text style={[Typography.titleMd, { color: colors.text.primary }]}>
+                    {election.name}
+                  </Text>
+                  <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
+                    {[
+                      election.pollDate?.slice(0, 10),
+                      election.totalSeats ? `총 ${election.totalSeats}석` : null,
+                      election.voterTurnoutPercent
+                        ? `투표율 ${election.voterTurnoutPercent}%`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </DetailSection>
+      ) : null}
+
+      {armedSides.length > 0 ? (
+        <DetailSection icon="construct-outline" title="쓰인 병기">
+          {armedSides.map((members, sideIndex) => (
+            <View
+              key={members.side.id}
+              style={sideIndex > 0 ? [styles.divided, divider] : null}
+            >
+              <View style={styles.sideHead}>
+                <View style={[styles.dot, { backgroundColor: members.color }]} />
+                <Text style={[Typography.titleSm, { color: colors.text.muted }]}>
+                  {members.side.name}
+                </Text>
+              </View>
+              {(weapons[members.side.id] ?? NO_WEAPONS).map((weapon) => (
+                <View key={weapon.id} style={styles.weapon}>
+                  <Text style={[Typography.titleMd, { color: colors.text.primary }]}>
+                    {weapon.name}
+                    {describeWeapon(weapon) ? (
+                      <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
+                        {'  '}
+                        {keepWords(describeWeapon(weapon))}
+                      </Text>
+                    ) : null}
+                  </Text>
+                  {weapon.note ? (
+                    <Text style={[Typography.bodySm, { color: colors.text.secondary }]}>
+                      {keepWords(weapon.note)}
+                    </Text>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          ))}
+        </DetailSection>
+      ) : null}
+
+      {numberSheet ? (
+        <NumberSheet
+          eventId={event.id}
+          subjects={subjects}
+          editing={numberSheet.editing}
+          onClose={() => setNumberSheet(null)}
+        />
+      ) : null}
+      {territorySheet ? (
+        <TerritorySheet
+          eventId={event.id}
+          countries={countries}
+          editing={territorySheet.editing}
+          onClose={() => setTerritorySheet(null)}
+        />
+      ) : null}
+    </View>
+  )
+}
+
+function TerritoryRow({
+  row,
+  first,
+  onPress,
+}: {
+  row: TerritoryTransfer
+  first: boolean
+  onPress: () => void
+}) {
+  const { colors } = useTheme()
+  const facts = [
+    formatStructuredDate({
+      era: row.effectiveEra,
+      year: row.effectiveYear,
+      month: row.effectiveMonth,
+      day: row.effectiveDay,
+    }),
+    row.areaKm2 ? `${formatBigNumber(row.areaKm2)}km²` : null,
+    row.population ? `${formatBigNumber(row.population)}명` : null,
+    row.treaty?.name,
+  ].filter(Boolean)
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint="눌러서 고칩니다"
+      onPress={() => {
+        haptics.selection()
+        onPress()
+      }}
+      style={({ pressed }) => [
+        styles.territory,
+        !first && [styles.rowDivider, { borderTopColor: colors.border.hairline }],
+        { opacity: pressed ? 0.6 : 1 },
+      ]}
+    >
+      <View style={styles.parties}>
+        <Text style={[Typography.titleSm, { color: colors.text.muted }]}>
+          {row.from.name ?? '주인 없는 땅'}
+        </Text>
+        <Ionicons name="arrow-forward" size={13} color={colors.text.muted} />
+        <Text style={[Typography.titleSm, { color: colors.text.primary }]}>
+          {row.to.name ?? '알 수 없음'}
+        </Text>
+        <Text style={[Typography.titleSm, { color: colors.text.muted }]}>
+          {getTerritoryMethodLabel(row.method)}
+        </Text>
+      </View>
+      <Text style={[Typography.titleMd, { color: colors.text.primary }]}>
+        {keepWords(row.regionName)}
+      </Text>
+      {facts.length > 0 ? (
+        <Text style={[Typography.bodySm, { color: colors.text.secondary }]}>
+          {keepWords(facts.join(' · '))}
+        </Text>
+      ) : null}
+      {row.note ? (
+        <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
+          {keepWords(row.note)}
+        </Text>
+      ) : null}
+    </Pressable>
+  )
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  stack: { gap: 12 },
+  divided: { borderTopWidth: 1, paddingTop: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  rowDivider: { borderTopWidth: 1 },
+  territory: { gap: 3, paddingVertical: 11 },
+  parties: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  cost: { gap: 3 },
+  sideHead: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingBottom: 3 },
+  dot: { width: 9, height: 9, borderRadius: 5 },
+  weapon: { gap: 1, paddingVertical: 6 },
+})

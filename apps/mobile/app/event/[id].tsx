@@ -1,6 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react'
 import {
-  ActivityIndicator,
   Linking,
   Modal,
   Platform,
@@ -10,7 +9,6 @@ import {
   Share,
   StyleSheet,
   Text,
-  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native'
@@ -20,33 +18,17 @@ import { useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
-import {
-  EventTimelineItem,
-  isSameEventYear,
-} from '@/src/entities/event/event-card'
-import { aiApi, eventsApi, qk } from '@/src/shared/api/endpoints'
+import { eventsApi, qk } from '@/src/shared/api/endpoints'
 import { formatErrorMessage, resolveImageUrl } from '@/src/shared/api/http'
-import type {
-  EventRelationDirection,
-  EventRelationItem,
-  EventRelationType,
-} from '@/src/shared/api/types'
 import {
   formatEventDuration,
   formatEventPeriod,
-  formatStructuredDate,
-  sortByStart,
 } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
-import { keepWords, stripHtmlToPlain } from '@/src/shared/lib/text'
-import { DialogHost, showDialog } from '@/src/shared/ui/dialog'
-import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
+import { keepWords } from '@/src/shared/lib/text'
+import { showDialog } from '@/src/shared/ui/dialog'
 import { useTheme } from '@/src/shared/theme/theme-provider'
-import {
-  EntityPickerModal,
-  type PickerOption,
-} from '@/src/shared/ui/entity-picker-modal'
 import {
   DomainBadge,
   EmptyState,
@@ -55,17 +37,29 @@ import {
   LoadingState,
   ScreenHeader,
 } from '@/src/shared/ui/primitives'
-import { getPreferredAiModel } from '@/src/widgets/ai-assist/ai-form-assist'
-import { EntityConnectionsCard } from '@/src/widgets/entity-graph/entity-connections-card'
+import { CausalFinder } from '@/src/widgets/event-detail/causal-finder'
 import { ChildSuggestionsSheet } from '@/src/widgets/event-detail/child-suggestions-sheet'
 import {
   type ActionItem,
   ActionSheet,
 } from '@/src/shared/ui/action-sheet'
-import { StorySheet } from '@/src/widgets/event-detail/story-part'
+import {
+  AgenciesSection,
+  ContextTab,
+} from '@/src/widgets/event-detail/context-tab'
+import { EventLinkPicker } from '@/src/widgets/event-detail/event-link-picker'
+import { GapFiller } from '@/src/widgets/event-detail/gap-filler'
+import { NarrativeAiSheet } from '@/src/widgets/event-detail/narrative-ai-sheet'
+import { OutcomeTab } from '@/src/widgets/event-detail/outcome-tab'
+import {
+  type ParentLink,
+  ParentLinkSheet,
+} from '@/src/widgets/event-detail/parent-link-sheet'
+import { SiblingNav } from '@/src/widgets/event-detail/sibling-nav'
+import { StoryTab } from '@/src/widgets/event-detail/story-tab'
+import { TimelineTab } from '@/src/widgets/event-detail/timeline-tab'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { DetailTabs } from '@/src/shared/ui/detail-tabs'
-import { SectionAddButton } from '@/src/shared/ui/section-add-button'
 import { CountryRow, PersonRow } from '@/src/widgets/event-detail/participant-rows'
 import {
   collectCountries,
@@ -81,73 +75,11 @@ import {
   Typography,
 } from '@/src/shared/theme/tokens'
 
-type DetailTab = 'story' | 'actors' | 'timeline' | 'context'
+type DetailTab = 'story' | 'actors' | 'timeline' | 'outcome' | 'context'
 
-const TREATY_LINK_LABELS: Record<string, string> = {
-  SIGNING: '조약 체결',
-  RATIFICATION: '비준·발효',
-  VIOLATION: '파기·위반',
-  RELATED: '관련 조약',
-}
+const TABS: readonly DetailTab[] = ['story', 'actors', 'timeline', 'outcome', 'context']
 
-const RELATION_TYPE_META: Record<
-  EventRelationType,
-  {
-    label: string
-    outgoingLabel: string
-    incomingLabel: string
-    directional: boolean
-  }
-> = {
-  LED_TO: {
-    label: '인과·계기',
-    outgoingLabel: '계기가 됨',
-    incomingLabel: '원인이 됨',
-    directional: true,
-  },
-  INFLUENCED: {
-    label: '영향',
-    outgoingLabel: '영향을 줌',
-    incomingLabel: '영향을 받음',
-    directional: true,
-  },
-  RESPONSE_TO: {
-    label: '대응·반작용',
-    outgoingLabel: '이에 대응함',
-    incomingLabel: '대응을 부름',
-    directional: true,
-  },
-  CONCURRENT: {
-    label: '동시대 사건',
-    outgoingLabel: '동시대 진행',
-    incomingLabel: '동시대 진행',
-    directional: false,
-  },
-  RELATED: {
-    label: '연관 사건',
-    outgoingLabel: '서로 연관',
-    incomingLabel: '서로 연관',
-    directional: false,
-  },
-}
-
-function formatRelationDate(rel: EventRelationItem['event']): string {
-  if (rel.startDate) {
-    return formatEventPeriod({
-      startDate: rel.startDate,
-      startDatePrecision: rel.startDatePrecision,
-    })
-  }
-  const structured = formatStructuredDate({
-    era: rel.startEra,
-    year: rel.startYear,
-    month: rel.startMonth,
-    day: rel.startDay,
-    precision:
-      (rel.startDatePrecision as 'year' | 'month' | 'day' | null) ?? 'year',
-  })
-  return structured || '연대 미상'
-}
+type AiTool = 'narrative' | 'gaps' | 'causes'
 
 export default function EventDetailScreen() {
   const { id, tab } = useLocalSearchParams<{ id: string; tab?: string }>()
@@ -158,7 +90,7 @@ export default function EventDetailScreen() {
   const heroSlideWidth = Math.max(280, windowWidth - Space.lg * 2 - 2)
 
   const [activeTab, setActiveTab] = useState<DetailTab>(
-    tab === 'timeline' ? 'timeline' : 'story',
+    TABS.find((item) => item === tab) ?? 'story',
   )
   const [childFinderOpen, setChildFinderOpen] = useState(false)
   const [actionsOpen, setActionsOpen] = useState(false)
@@ -169,21 +101,10 @@ export default function EventDetailScreen() {
   const summaryHeightRef = useRef(0)
   const [previewImgIdx, setPreviewImgIdx] = useState<number | null>(null)
 
-  const [aiModalOpen, setAiModalOpen] = useState(false)
-  const [aiTarget, setAiTarget] = useState<
-    'narrative' | 'background' | 'aftermath'
-  >('narrative')
-  const [aiFocusPrompt, setAiFocusPrompt] = useState('')
-
-  const [relPickerOpen, setRelPickerOpen] = useState(false)
-  const [relConfigTarget, setRelConfigTarget] = useState<{
-    id: string
-    title: string
-  } | null>(null)
-  const [newRelType, setNewRelType] = useState<EventRelationType>('LED_TO')
-  const [newRelDir, setNewRelDir] =
-    useState<EventRelationDirection>('outgoing')
-  const [newRelDesc, setNewRelDesc] = useState('')
+  const [aiMenuOpen, setAiMenuOpen] = useState(false)
+  const [aiTool, setAiTool] = useState<AiTool | null>(null)
+  const [parentPickerOpen, setParentPickerOpen] = useState(false)
+  const [parentLink, setParentLink] = useState<ParentLink | null>(null)
 
   const eventQuery = useQuery({
     queryKey: qk.events.detail(id),
@@ -205,7 +126,10 @@ export default function EventDetailScreen() {
   const sideUnitsQuery = useQuery({
     queryKey: qk.events.sideUnits(id),
     queryFn: () => eventsApi.getSideUnits(id),
-    enabled: Boolean(id) && hasSides && activeTab === 'actors',
+    enabled:
+      Boolean(id) &&
+      hasSides &&
+      (activeTab === 'actors' || activeTab === 'outcome'),
   })
 
   const overviewQuery = useQuery({
@@ -215,10 +139,25 @@ export default function EventDetailScreen() {
       Boolean(id) && isCollectionOrHasChildren && activeTab === 'timeline',
   })
 
-  const candidateEventsQuery = useQuery({
-    queryKey: qk.events.list({ limit: 'all', includeSubEvents: true }),
-    queryFn: () => eventsApi.getAll({ limit: 'all', includeSubEvents: true }),
-    enabled: relPickerOpen,
+  const observationsQuery = useQuery({
+    queryKey: qk.events.observations(id),
+    queryFn: () => eventsApi.getObservations(id),
+    enabled: Boolean(id),
+  })
+  const territoriesQuery = useQuery({
+    queryKey: qk.events.territories(id),
+    queryFn: () => eventsApi.getTerritories(id),
+    enabled: Boolean(id),
+  })
+  const sideWeaponsQuery = useQuery({
+    queryKey: qk.events.sideWeapons(id),
+    queryFn: () => eventsApi.getSideWeapons(id),
+    enabled: Boolean(id) && hasSides,
+  })
+  const contextLinksQuery = useQuery({
+    queryKey: qk.events.contextLinks(id),
+    queryFn: () => eventsApi.getContextLinks(id),
+    enabled: Boolean(id),
   })
 
   const isSaved = useBookmarkStore((state) =>
@@ -267,126 +206,6 @@ export default function EventDetailScreen() {
       showDialog('묶음 사건으로 바꾸지 못했어요', formatErrorMessage(err))
     },
   })
-
-  const createRelationMutation = useMutation({
-    mutationFn: async () => {
-      if (!relConfigTarget) throw new Error('연결할 사건을 선택해 주세요.')
-      return eventsApi.createRelation(id, {
-        relatedEventId: relConfigTarget.id,
-        relationType: newRelType,
-        direction: newRelDir,
-        description: newRelDesc.trim() || null,
-      })
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: qk.events.relations(id) })
-      await queryClient.invalidateQueries({ queryKey: qk.events.detail(id) })
-      haptics.success()
-      setRelConfigTarget(null)
-      setNewRelDesc('')
-    },
-    onError: (err) => {
-      haptics.error()
-      showDialog('두 사건을 잇지 못했어요', formatErrorMessage(err))
-    },
-  })
-
-  const removeRelationMutation = useMutation({
-    mutationFn: (relationId: string) => eventsApi.removeRelation(id, relationId),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: qk.events.relations(id) })
-      await queryClient.invalidateQueries({ queryKey: qk.events.detail(id) })
-      haptics.success()
-    },
-    onError: (err) => {
-      haptics.error()
-      showDialog('연결을 끊지 못했어요', formatErrorMessage(err))
-    },
-  })
-
-  const aiNarrativeMutation = useMutation({
-    mutationFn: async () => {
-      if (!eventQuery.data) throw new Error('사건 정보가 없습니다.')
-      const currentEvent = eventQuery.data
-      const preferredModel = await getPreferredAiModel()
-      const generated = await aiApi.assistEventNarrative({
-        eventId: currentEvent.id,
-        targetKind: aiTarget,
-        focusPrompt: aiFocusPrompt.trim() || undefined,
-        preferredModel,
-      })
-
-      const leadPlain = stripHtmlToPlain(generated.leadSummaryHtml)
-      if (aiTarget === 'background') {
-        const merged = [
-          leadPlain,
-          ...generated.sections.map(
-            (sec) => `${sec.title}\n${stripHtmlToPlain(sec.contentHtml)}`,
-          ),
-        ]
-          .filter(Boolean)
-          .join('\n\n')
-        return eventsApi.update(currentEvent.id, { background: merged })
-      }
-      if (aiTarget === 'aftermath') {
-        const merged = [
-          leadPlain,
-          ...generated.sections.map(
-            (sec) => `${sec.title}\n${stripHtmlToPlain(sec.contentHtml)}`,
-          ),
-        ]
-          .filter(Boolean)
-          .join('\n\n')
-        return eventsApi.update(currentEvent.id, { aftermath: merged })
-      }
-
-      const existingSections = (currentEvent.eventSections ?? []).map(
-        (sec, idx) => ({
-          id: sec.id,
-          title: sec.title,
-          content: sec.content,
-          order: idx,
-        }),
-      )
-      const appendedSections = [
-        ...existingSections,
-        ...generated.sections.map((sec, idx) => ({
-          title: sec.title,
-          content: sec.contentHtml || stripHtmlToPlain(sec.contentHtml),
-          order: existingSections.length + idx,
-        })),
-      ]
-      return eventsApi.update(currentEvent.id, {
-        description: currentEvent.description || leadPlain || undefined,
-        eventSections: appendedSections,
-      })
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: qk.events.detail(id) })
-      await queryClient.invalidateQueries({ queryKey: qk.events.all })
-      haptics.success()
-      setAiModalOpen(false)
-      setAiFocusPrompt('')
-    },
-    onError: (err) => {
-      haptics.error()
-      showDialog('AI가 붓을 놓쳤어요', formatErrorMessage(err))
-    },
-  })
-
-  const relationPickerOptions = useMemo<PickerOption[]>(() => {
-    const existingIds = new Set(
-      (relationsQuery.data ?? []).map((rel) => rel.event.id),
-    )
-    existingIds.add(id)
-    return (candidateEventsQuery.data ?? [])
-      .filter((cand) => !existingIds.has(cand.id))
-      .map((cand) => ({
-        id: cand.id,
-        label: cand.title,
-        subtitle: `${formatEventPeriod(cand)} · ${getDomainVisual(cand.domain).label}`,
-      }))
-  }, [candidateEventsQuery.data, relationsQuery.data, id])
 
   const overviewStats = useMemo(() => {
     const ov = overviewQuery.data
@@ -532,39 +351,17 @@ export default function EventDetailScreen() {
 
   const allCountries = collectCountries(event)
 
-  const sections = [...(event.eventSections ?? [])].sort(
-    (left, right) => (left.order ?? 0) - (right.order ?? 0),
-  )
   const sides = [...(event.sides ?? [])].sort(
     (left, right) => (left.sortOrder ?? 0) - (right.sortOrder ?? 0),
   )
   const { sideMembers, looseCountries, loosePersons } = groupBySide(event, sides)
-  const phases = [...(event.phases ?? [])].sort(
-    (left, right) => (left.order ?? 0) - (right.order ?? 0),
-  )
   const countrySwitches = event.countrySwitches ?? []
-  const childEvents = sortByStart(event.childEvents ?? [])
-  const extraChildren = event.extraChildren ?? []
+  const childCount = event.childEvents?.length ?? 0
   const relations = relationsQuery.data ?? []
-
-  const incomingRelations = relations.filter(
-    (rel) =>
-      RELATION_TYPE_META[rel.relationType]?.directional &&
-      rel.direction === 'incoming',
-  )
-  const outgoingRelations = relations.filter(
-    (rel) =>
-      RELATION_TYPE_META[rel.relationType]?.directional &&
-      rel.direction === 'outgoing',
-  )
-  const peerRelations = relations.filter(
-    (rel) => !RELATION_TYPE_META[rel.relationType]?.directional,
-  )
-
-  const allWarDecls = [
-    ...(event.warDeclarations ?? []),
-    ...(event.warDeclarationsInWar ?? []),
-  ]
+  const observations = observationsQuery.data ?? []
+  const territories = territoriesQuery.data ?? []
+  const contextLinks = contextLinksQuery.data ?? []
+  const weapons = sideWeaponsQuery.data ?? {}
 
   const actorsTotalCount =
     allCountries.length +
@@ -574,15 +371,25 @@ export default function EventDetailScreen() {
     (event.organizations?.length ?? 0)
 
   const timelineTotalCount =
-    childEvents.length + extraChildren.length + phases.length
+    childCount + (event.extraChildren?.length ?? 0) + (event.phases?.length ?? 0)
 
-  const contextTotalCount =
-    relations.length +
-    (event.treaties?.length ?? 0) +
-    allWarDecls.length +
+  const outcomeTotalCount =
+    observations.length +
+    territories.length +
+    Object.values(weapons).reduce((total, rows) => total + rows.length, 0) +
+    allCountries.filter(
+      (country) => country.role === 'FOUNDED' || country.role === 'DISSOLVED',
+    ).length +
     (event.accessions?.length ?? 0) +
     (event.politicalSystemsFounded?.length ?? 0) +
     (event.elections?.length ?? 0)
+
+  const contextTotalCount =
+    relations.length +
+    contextLinks.length +
+    (event.treaties?.length ?? 0) +
+    (event.warDeclarations?.length ?? 0) +
+    (event.warDeclarationsInWar?.length ?? 0)
 
   // 장소 칸에 설명까지 적힌 기록은 두 줄만 보이고 누르면 펼친다
   const isLongPlace =
@@ -594,7 +401,7 @@ export default function EventDetailScreen() {
       Number(event.locationLatitude) !== 0)
 
   // 탭에 이미 적힌 수는 되풀이하지 않고, 하위 사건까지 합친 규모만 한 줄로
-  const scaleParts = overviewStats
+  const scaleParts = overviewStats && childCount > 0
     ? [
         overviewStats.descendantCount > (event.childEvents?.length ?? 0)
           ? `사건 ${overviewStats.descendantCount}`
@@ -612,20 +419,6 @@ export default function EventDetailScreen() {
     : []
   const scaleLine =
     scaleParts.length > 0 ? `하위 사건까지 합쳐 ${scaleParts.join(' · ')}` : null
-
-  const storyParts = [
-    { key: 'description', title: '개요', content: event.description },
-    { key: 'background', title: '배경', content: event.background },
-    ...sections.map((sec, idx) => ({
-      key: sec.id,
-      title: sec.title || `전개 ${idx + 1}`,
-      content: sec.content,
-      subjectEventId: sec.subjectEventId ?? null,
-    })),
-    { key: 'aftermath', title: '여파와 의의', content: event.aftermath },
-  ].flatMap((part) =>
-    part.content ? [{ subjectEventId: null as string | null, ...part }] : [],
-  )
 
   // 탭을 바꿔도 화면이 튀지 않도록, 탭이 위에 붙어 있을 때만 그 자리에서 새 내용을 시작한다
   const selectTab = (nextTab: DetailTab) => {
@@ -645,10 +438,32 @@ export default function EventDetailScreen() {
     },
     {
       key: 'ai',
-      label: 'AI로 서술 보강',
+      label: 'AI에게 맡기기',
       icon: 'sparkles-outline',
-      onPress: () => setAiModalOpen(true),
+      onPress: () => setAiMenuOpen(true),
     },
+    {
+      key: 'parent',
+      label: event.parentEvent ? '다른 묶음으로 옮기기' : '묶음 사건에 넣기',
+      icon: 'git-branch-outline',
+      onPress: () => setParentPickerOpen(true),
+    },
+    ...(event.parentEvent
+      ? [
+          {
+            key: 'reason',
+            label: '묶인 까닭 적기 · 빼기',
+            icon: 'chatbox-ellipses-outline' as const,
+            onPress: () =>
+              setParentLink({
+                child: event,
+                parent: event.parentEvent!,
+                reason: event.parentLinkReason ?? '',
+                linked: true,
+              }),
+          },
+        ]
+      : []),
     {
       key: 'share',
       label: '공유',
@@ -669,6 +484,51 @@ export default function EventDetailScreen() {
       onPress: handleDeletePress,
     },
   ]
+
+  const aiActions: ActionItem[] = [
+    {
+      key: 'narrative',
+      label: '배경과 여파 써 달라고 하기',
+      icon: 'create-outline',
+      onPress: () => setAiTool('narrative'),
+    },
+    {
+      key: 'gaps',
+      label: '빈 곳 채우기',
+      icon: 'color-fill-outline',
+      onPress: () => setAiTool('gaps'),
+    },
+    {
+      key: 'causes',
+      label: '원인과 결과 찾기',
+      icon: 'git-compare-outline',
+      onPress: () => setAiTool('causes'),
+    },
+    ...(event.kind === 'COLLECTION'
+      ? [
+          {
+            key: 'children',
+            label: '하위 사건 찾기',
+            icon: 'git-branch-outline' as const,
+            onPress: () => setChildFinderOpen(true),
+          },
+        ]
+      : []),
+  ]
+
+  const askPromote = () =>
+    showDialog(
+      '묶음 사건으로 바꿀까요?',
+      `‘${event.title}’ 아래에 하위 사건을 담을 수 있게 돼요.${
+        (event.eventSections?.length ?? 0) > 0
+          ? ' 지금 적힌 단락은 하나씩 하위 사건이 돼요.'
+          : ''
+      }`,
+      [
+        { text: '다음에요', style: 'cancel' },
+        { text: '바꾸기', onPress: () => promoteMutation.mutate() },
+      ],
+    )
 
   return (
     <SafeAreaView
@@ -706,6 +566,8 @@ export default function EventDetailScreen() {
 
       <ScrollView
         ref={scrollRef}
+        // 탭 안에서 뜬 창의 단추가 자판이 떠 있어도 한 번에 눌리게
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scrollContent}
         stickyHeaderIndices={[1]}
         scrollEventThrottle={32}
@@ -721,7 +583,7 @@ export default function EventDetailScreen() {
             refreshing={eventQuery.isRefetching}
             onRefresh={() => {
               void eventQuery.refetch()
-              void relationsQuery.refetch()
+              void queryClient.invalidateQueries({ queryKey: qk.events.all })
             }}
             tintColor={colors.brand.primary}
           />
@@ -737,39 +599,42 @@ export default function EventDetailScreen() {
           {event.parentEvent || (event.extraParents?.length ?? 0) > 0 ? (
             <View style={styles.parentStack}>
               {event.parentEvent ? (
-                <Pressable
-                  onPress={() => nav.toEventDetail(event.parentEvent!.id)}
-                  style={[
-                    styles.parentBanner,
-                    { backgroundColor: colors.bg.subtle },
-                  ]}
+                <View
+                  style={[styles.parentCard, { backgroundColor: colors.bg.subtle }]}
                 >
-                  <Ionicons
-                    name="git-branch-outline"
-                    size={15}
-                    color={colors.text.secondary}
-                  />
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      Typography.titleSm,
-                      { color: colors.text.primary, flex: 1 },
-                    ]}
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => nav.toEventDetail(event.parentEvent!.id)}
+                    style={styles.parentBanner}
                   >
-                    {event.parentEvent.title}
-                    {event.parentLinkReason ? (
-                      <Text style={{ color: colors.text.muted, fontWeight: '400' }}>
-                        {'  '}
-                        {event.parentLinkReason}
-                      </Text>
-                    ) : null}
-                  </Text>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={14}
-                    color={colors.text.muted}
-                  />
-                </Pressable>
+                    <Ionicons
+                      name="git-branch-outline"
+                      size={15}
+                      color={colors.text.secondary}
+                    />
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        Typography.titleSm,
+                        { color: colors.text.primary, flex: 1 },
+                      ]}
+                    >
+                      {event.parentEvent.title}
+                      {event.parentLinkReason ? (
+                        <Text style={{ color: colors.text.muted, fontWeight: '400' }}>
+                          {'  '}
+                          {event.parentLinkReason}
+                        </Text>
+                      ) : null}
+                    </Text>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={14}
+                      color={colors.text.muted}
+                    />
+                  </Pressable>
+                  <SiblingNav event={event} />
+                </View>
               ) : null}
 
               {(event.extraParents ?? []).map((extraParent) => (
@@ -1074,6 +939,7 @@ export default function EventDetailScreen() {
               { key: 'story', label: '개요' },
               { key: 'actors', label: '참여', count: actorsTotalCount },
               { key: 'timeline', label: '전개', count: timelineTotalCount },
+              { key: 'outcome', label: '결과', count: outcomeTotalCount },
               { key: 'context', label: '연관', count: contextTotalCount },
             ]}
             active={activeTab}
@@ -1082,98 +948,18 @@ export default function EventDetailScreen() {
         </View>
 
         <View style={[styles.tabBody, { minHeight: windowHeight - 200 }]}>
-          {/* ==================== TAB 1: 서술 ==================== */}
           {activeTab === 'story' ? (
-            <View style={styles.tabBodyStack}>
-              {!event.description &&
-              !event.background &&
-              sections.length === 0 &&
-              !event.aftermath ? (
-                <EmptyState
-                  title="아직 작성된 서술 본문이 없어요"
-                  description="AI 서술 보강 도우미로 초안을 작성하거나 직접 편집해 보세요."
-                  actionLabel="AI 서술 보강"
-                  onAction={() => setAiModalOpen(true)}
-                />
-              ) : (
-                <>
-                  <StorySheet parts={storyParts} />
-
-                  <Pressable
-                    onPress={() => {
-                      haptics.light()
-                      setAiModalOpen(true)
-                    }}
-                    style={[
-                      styles.aiPromoCard,
-                      {
-                        backgroundColor: colors.brand.primarySoft,
-                        borderColor: colors.brand.primaryBorder,
-                      },
-                    ]}
-                  >
-                    <Ionicons
-                      name="sparkles-outline"
-                      size={18}
-                      color={colors.brand.primary}
-                    />
-                    <View style={styles.flex}>
-                      <Text
-                        style={[
-                          Typography.titleSm,
-                          { color: colors.brand.primary, fontWeight: '700' },
-                        ]}
-                      >
-                        AI로 서술 보강
-                      </Text>
-                      <Text
-                        style={[Typography.micro, { color: colors.text.secondary }]}
-                      >
-                        배경, 전개, 여파를 이어서 써 줍니다
-                      </Text>
-                    </View>
-                    <Ionicons
-                      name="chevron-forward"
-                      size={16}
-                      color={colors.brand.primary}
-                    />
-                  </Pressable>
-                </>
-              )}
-
-              {event.keywords && event.keywords.length > 0 ? (
-                <View style={styles.keywordWrap}>
-                  {event.keywords.map((kw) => (
-                    <Pressable
-                      key={kw}
-                      onPress={() => nav.toSearch(kw)}
-                      style={[
-                        styles.keywordChip,
-                        {
-                          backgroundColor: colors.bg.elevated,
-                          borderColor: colors.border.default,
-                        },
-                      ]}
-                    >
-                      <Text style={[Typography.caption, { color: colors.brand.primary }]}>
-                        #{kw}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
-            </View>
+            <StoryTab event={event} onOpenAi={() => setAiMenuOpen(true)} />
           ) : null}
 
-          {/* ==================== TAB 2: 진영·인물 ==================== */}
           {activeTab === 'actors' ? (
             <View style={styles.tabBodyStack}>
               {actorsTotalCount === 0 ? (
                 <EmptyState
-                  title="연결된 참여 국가나 인물이 없어요"
-                  description="수정 화면에서 참여 국가와 관련 인물을 연결해 보세요."
-                  actionLabel="사건 수정"
-                  onAction={() => nav.toEventEdit(event.id)}
+                  title="아직 아무도 없어요"
+                  description="이 일에 얽힌 나라와 인물을 불러 모아 볼까요?"
+                  actionLabel="불러 모으기"
+                  onAction={() => nav.toEventEdit(event.id, 'participants')}
                 />
               ) : null}
 
@@ -1347,650 +1133,54 @@ export default function EventDetailScreen() {
                   </View>
                 </DetailSection>
               ) : null}
+
+              <AgenciesSection event={event} />
+
+              {actorsTotalCount > 0 ? (
+                <DashedSlot
+                  card
+                  icon="person-add-outline"
+                  label="나라와 인물 더하기"
+                  hint="진영을 나누고 누가 함께했는지 고쳐요"
+                  onPress={() => nav.toEventEdit(event.id, 'participants')}
+                />
+              ) : null}
             </View>
           ) : null}
 
-          {/* ==================== TAB 3: 연표·국면 ==================== */}
           {activeTab === 'timeline' ? (
-            <View style={styles.tabBodyStack}>
-              {phases.length > 0 ? (
-                <DetailSection icon="list-outline" title="국면" count={phases.length}>
-                  <View style={styles.listStack}>
-                    {phases.map((phase, idx) => (
-                      <View
-                        key={phase.id}
-                        style={[
-                          styles.phaseCard,
-                          {
-                            borderTopColor: colors.border.hairline,
-                          },
-                        ]}
-                      >
-                        <View
-                          style={[
-                            styles.phaseOrderBadge,
-                            { backgroundColor: colors.brand.primarySoft },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              Typography.micro,
-                              { color: colors.brand.primary, fontWeight: '800' },
-                            ]}
-                          >
-                            {idx + 1}장
-                          </Text>
-                        </View>
-                        <View style={styles.flex}>
-                          <Text
-                            style={[
-                              Typography.titleSm,
-                              { color: colors.text.primary, fontWeight: '700' },
-                            ]}
-                          >
-                            {phase.title}
-                          </Text>
-                          {phase.description ? (
-                            <Text
-                              style={[
-                                Typography.caption,
-                                { color: colors.text.secondary, marginTop: 2 },
-                              ]}
-                            >
-                              {phase.description}
-                            </Text>
-                          ) : null}
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-                </DetailSection>
-              ) : null}
-
-              {isCollectionOrHasChildren ? (
-                <DetailSection
-                  icon="git-branch-outline"
-                  title="하위 사건"
-                  count={childEvents.length}
-                  rightAction={
-                    <SectionAddButton
-                      label="하위 사건 추가"
-                      onPress={() => nav.toEventCreate(undefined, event.id)}
-                    />
-                  }
-                >
-                  {scaleLine ? (
-                    <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-                      {scaleLine}
-                    </Text>
-                  ) : null}
-                  {childEvents.length > 0 ? (
-                    <View style={styles.childTimeline}>
-                      {childEvents.map((childItem, idx) => (
-                        <EventTimelineItem
-                          key={childItem.id}
-                          event={childItem}
-                          isFirst={idx === 0}
-                          isLast={idx === childEvents.length - 1}
-                          showYear={!isSameEventYear(childEvents[idx - 1], childItem)}
-                        />
-                      ))}
-                    </View>
-                  ) : null}
-                  {event.kind === 'COLLECTION' ? (
-                    <DashedSlot
-                      icon="sparkles"
-                      label={
-                        childEvents.length > 0
-                          ? 'AI로 빠진 하위 사건 찾기'
-                          : 'AI로 하위 사건 찾기'
-                      }
-                      hint="전투·회담·조약을 찾아 골라서 한 번에 등록해요"
-                      onPress={() => setChildFinderOpen(true)}
-                    />
-                  ) : null}
-                </DetailSection>
-              ) : (
-                <DetailSection icon="git-branch-outline" title="묶음 사건으로 전환">
-                  <Text style={[Typography.bodySm, { color: colors.text.secondary }]}>
-                    현재 단일 사건입니다. 전쟁이나 연속된 역사 국면처럼 하위 사건을 계층으로 묶으려면 묶음 사건으로 전환할 수 있습니다.
-                  </Text>
-                  <Pressable
-                    disabled={promoteMutation.isPending}
-                    onPress={() => {
-                      showDialog(
-                        '묶음 사건으로 바꿀까요?',
-                        `‘${event.title}’ 아래에 하위 사건을 담을 수 있게 돼요.`,
-                        [
-                          { text: '다음에요', style: 'cancel' },
-                          {
-                            text: '바꾸기',
-                            onPress: () => promoteMutation.mutate(),
-                          },
-                        ],
-                      )
-                    }}
-                    style={[
-                      styles.promoteBtn,
-                      { backgroundColor: colors.brand.primarySoft },
-                    ]}
-                  >
-                    {promoteMutation.isPending ? (
-                      <ActivityIndicator size="small" color={colors.brand.primary} />
-                    ) : (
-                      <Text
-                        style={[
-                          Typography.titleSm,
-                          { color: colors.brand.primary, fontWeight: '700' },
-                        ]}
-                      >
-                        묶음 사건으로 전환하기
-                      </Text>
-                    )}
-                  </Pressable>
-                </DetailSection>
-              )}
-
-              {extraChildren.length > 0 ? (
-                <DetailSection
-                  icon="git-network-outline"
-                  title="함께 묶인 사건"
-                  count={extraChildren.length}
-                >
-                  <View style={styles.listStack}>
-                    {extraChildren.map((extraChild) => (
-                      <Pressable
-                        key={extraChild.id}
-                        onPress={() => nav.toEventDetail(extraChild.id)}
-                        style={[
-                          styles.subEventRow,
-                          {
-                            borderTopColor: colors.border.hairline,
-                          },
-                        ]}
-                      >
-                        <View style={styles.flex}>
-                          <Text
-                            style={[
-                              Typography.titleSm,
-                              { color: colors.text.primary },
-                            ]}
-                          >
-                            {extraChild.title}
-                          </Text>
-                          {extraChild.reason ? (
-                            <Text
-                              style={[Typography.micro, { color: colors.text.muted }]}
-                            >
-                              {extraChild.reason}
-                            </Text>
-                          ) : null}
-                        </View>
-                        <Ionicons
-                          name="chevron-forward"
-                          size={16}
-                          color={colors.text.muted}
-                        />
-                      </Pressable>
-                    ))}
-                  </View>
-                </DetailSection>
-              ) : null}
-            </View>
+            <TimelineTab
+              event={event}
+              scaleLine={scaleLine}
+              promoting={promoteMutation.isPending}
+              onPromote={askPromote}
+              onFindChildren={() => setChildFinderOpen(true)}
+            />
           ) : null}
 
-          {/* ==================== TAB 4: 인과·조약 ==================== */}
+          {activeTab === 'outcome' ? (
+            <OutcomeTab
+              event={event}
+              sideMembers={sideMembers}
+              observations={observations}
+              territories={territories}
+              weapons={weapons}
+              unitNames={
+                new Map(
+                  (sideUnitsQuery.data ?? []).map((unit) => [unit.id, unit.unit.name]),
+                )
+              }
+            />
+          ) : null}
+
           {activeTab === 'context' ? (
-            <View style={styles.tabBodyStack}>
-              <DetailSection
-                icon="git-compare-outline"
-                title="앞뒤로 이어진 사건"
-                count={relations.length}
-                rightAction={
-                  <Pressable
-                    onPress={() => {
-                      haptics.light()
-                      setRelPickerOpen(true)
-                    }}
-                    style={[
-                      styles.inlineAddBtn,
-                      {
-                        backgroundColor: colors.brand.primarySoft,
-                        borderColor: colors.brand.primaryBorder,
-                      },
-                    ]}
-                  >
-                    <Ionicons name="add" size={13} color={colors.brand.primary} />
-                    <Text style={[Typography.micro, { color: colors.brand.primary }]}>
-                      사건 연결
-                    </Text>
-                  </Pressable>
-                }
-              >
-                {relationsQuery.isLoading ? (
-                  <ActivityIndicator size="small" color={colors.brand.primary} />
-                ) : relations.length === 0 ? (
-                  <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-                    이 사건의 원인이 되었거나 뒤이어 일어난 사건을 연결할 수 있습니다.
-                  </Text>
-                ) : (
-                  <View style={styles.listStack}>
-                    {[
-                      ...incomingRelations,
-                      ...outgoingRelations,
-                      ...peerRelations,
-                    ].map((relItem) => {
-                      const meta = RELATION_TYPE_META[relItem.relationType]
-                      const badgeLabel =
-                        relItem.direction === 'incoming'
-                          ? meta.incomingLabel
-                          : meta.outgoingLabel
-                      const dirIcon = !meta.directional
-                        ? 'git-compare-outline'
-                        : relItem.direction === 'incoming'
-                          ? 'arrow-back-outline'
-                          : 'arrow-forward-outline'
-                      return (
-                        <View
-                          key={relItem.id}
-                          style={[
-                            styles.relationCard,
-                            {
-                              borderTopColor: colors.border.hairline,
-                            },
-                          ]}
-                        >
-                          <Pressable
-                            onPress={() => nav.toEventDetail(relItem.event.id)}
-                            style={styles.flex}
-                          >
-                            <View style={styles.nameBadgeLine}>
-                              <View
-                                style={[
-                                  styles.miniIconPill,
-                                  { backgroundColor: colors.bg.subtle },
-                                ]}
-                              >
-                                <Ionicons
-                                  name={dirIcon}
-                                  size={11}
-                                  color={colors.brand.primary}
-                                />
-                                <Text
-                                  style={[
-                                    Typography.micro,
-                                    { color: colors.brand.primary },
-                                  ]}
-                                >
-                                  {badgeLabel}
-                                </Text>
-                              </View>
-                              <DomainBadge domain={relItem.event.domain} compact />
-                              <Text
-                                style={[
-                                  Typography.micro,
-                                  { color: colors.text.muted },
-                                ]}
-                              >
-                                {formatRelationDate(relItem.event)}
-                              </Text>
-                            </View>
-                            <Text
-                              style={[
-                                Typography.titleSm,
-                                {
-                                  color: colors.text.primary,
-                                  fontWeight: '700',
-                                  marginTop: 5,
-                                },
-                              ]}
-                            >
-                              {relItem.event.title}
-                            </Text>
-                            {relItem.description ? (
-                              <Text
-                                style={[
-                                  Typography.caption,
-                                  { color: colors.text.secondary, marginTop: 2 },
-                                ]}
-                              >
-                                {relItem.description}
-                              </Text>
-                            ) : null}
-                          </Pressable>
-
-                          <Pressable
-                            onPress={() => {
-                              showDialog(
-                                '두 사건의 인연을 끊을까요?',
-                                `‘${relItem.event.title}’ 사건과의 연결만 끊고, 기록은 그대로 둬요.`,
-                                [
-                                  { text: '그냥 둘래요', style: 'cancel' },
-                                  {
-                                    text: '연결 끊기',
-                                    style: 'destructive',
-                                    onPress: () =>
-                                      removeRelationMutation.mutate(relItem.id),
-                                  },
-                                ],
-                              )
-                            }}
-                            hitSlop={8}
-                            style={styles.unlinkBtn}
-                          >
-                            <Ionicons
-                              name="close-circle-outline"
-                              size={18}
-                              color={colors.text.muted}
-                            />
-                          </Pressable>
-                        </View>
-                      )
-                    })}
-                  </View>
-                )}
-              </DetailSection>
-
-              {event.treaties && event.treaties.length > 0 ? (
-                <DetailSection icon="document-text-outline" title="관련 조약" count={event.treaties.length}>
-                  <View style={styles.listStack}>
-                    {event.treaties.map((treaty) => (
-                      <View
-                        key={treaty.linkId || treaty.id}
-                        style={[
-                          styles.treatyCard,
-                          {
-                            borderTopColor: colors.border.hairline,
-                          },
-                        ]}
-                      >
-                        <View style={styles.nameBadgeLine}>
-                          {treaty.linkType ? (
-                            <View
-                              style={[
-                                styles.miniPill,
-                                { backgroundColor: colors.bg.subtle },
-                              ]}
-                            >
-                              <Text
-                                style={[
-                                  Typography.micro,
-                                  { color: colors.brand.primary },
-                                ]}
-                              >
-                                {TREATY_LINK_LABELS[treaty.linkType] ??
-                                  treaty.linkType}
-                              </Text>
-                            </View>
-                          ) : null}
-                          {treaty.signDate ? (
-                            <Text
-                              style={[Typography.micro, { color: colors.text.muted }]}
-                            >
-                              {treaty.signDate.slice(0, 10)}
-                            </Text>
-                          ) : null}
-                        </View>
-
-                        <Text
-                          style={[
-                            Typography.titleSm,
-                            { color: colors.text.primary, fontWeight: '800' },
-                          ]}
-                        >
-                          {treaty.name}
-                        </Text>
-
-                        {treaty.summary ? (
-                          <Text
-                            style={[
-                              Typography.bodySm,
-                              { color: colors.text.secondary },
-                            ]}
-                          >
-                            {treaty.summary}
-                          </Text>
-                        ) : null}
-
-                        {treaty.signatories && treaty.signatories.length > 0 ? (
-                          <View style={styles.sideMemberWrap}>
-                            {treaty.signatories.slice(0, 6).map((sig, idx) => (
-                              <View
-                                key={`sig-${idx}`}
-                                style={[
-                                  styles.sideMemberChip,
-                                  {
-                                    backgroundColor: colors.bg.elevated,
-                                    borderColor: colors.border.default,
-                                  },
-                                ]}
-                              >
-                                <Text
-                                  style={[
-                                    Typography.micro,
-                                    { color: colors.text.secondary },
-                                  ]}
-                                >
-                                  {sig.countryName || sig.personName || '서명자'}
-                                </Text>
-                              </View>
-                            ))}
-                          </View>
-                        ) : null}
-
-                        {treaty.termsPreview && treaty.termsPreview.length > 0 ? (
-                          <View
-                            style={[
-                              styles.termsBox,
-                              { backgroundColor: colors.bg.elevated },
-                            ]}
-                          >
-                            {treaty.termsPreview.map((term) => (
-                              <Text
-                                key={term.id}
-                                numberOfLines={2}
-                                style={[
-                                  Typography.bodySm,
-                                  { color: colors.text.secondary },
-                                ]}
-                              >
-                                • 제{term.order}조{term.title ? ` (${term.title})` : ''}
-                                {term.isSecret ? ' [비밀]' : ''}: {term.excerpt}
-                              </Text>
-                            ))}
-                          </View>
-                        ) : null}
-                      </View>
-                    ))}
-                  </View>
-                </DetailSection>
-              ) : null}
-
-              {allWarDecls.length > 0 ? (
-                <DetailSection icon="flag-outline" title="선전포고" count={allWarDecls.length}>
-                  <View style={styles.listStack}>
-                    {allWarDecls.map((decl) => (
-                      <View
-                        key={decl.id}
-                        style={[
-                          styles.treatyCard,
-                          {
-                            borderTopColor: colors.border.hairline,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[Typography.titleMd, { color: colors.text.primary }]}
-                        >
-                          {decl.displayTitle}
-                        </Text>
-                        {decl.displayTitle.includes(decl.declaringCountryName) &&
-                        decl.displayTitle.includes(decl.targetCountryName) ? null : (
-                          <Text
-                            style={[Typography.bodySm, { color: colors.text.secondary }]}
-                          >
-                            {decl.declaringFlagEmoji ? `${decl.declaringFlagEmoji} ` : ''}
-                            {decl.declaringCountryName} →{' '}
-                            {decl.targetFlagEmoji ? `${decl.targetFlagEmoji} ` : ''}
-                            {decl.targetCountryName}
-                          </Text>
-                        )}
-                        {decl.casusBelli ? (
-                          <Text
-                            style={[Typography.bodyMd, { color: colors.text.secondary }]}
-                          >
-                            {decl.casusBelli}
-                          </Text>
-                        ) : null}
-                      </View>
-                    ))}
-                  </View>
-                </DetailSection>
-              ) : null}
-
-              {event.accessions && event.accessions.length > 0 ? (
-                <DetailSection
-                  icon="ribbon-outline"
-                  title="이때 시작된 자리"
-                  count={event.accessions.length}
-                >
-                  <View style={styles.listStack}>
-                    {event.accessions.map((acc) => (
-                      <Pressable
-                        key={acc.recordId}
-                        onPress={() => nav.toPersonDetail(acc.personId)}
-                        style={[
-                          styles.participantRow,
-                          {
-                            borderTopColor: colors.border.hairline,
-                          },
-                        ]}
-                      >
-                        <Ionicons
-                          name={
-                            acc.isMonarchical
-                              ? 'ribbon-outline'
-                              : 'briefcase-outline'
-                          }
-                          size={17}
-                          color={colors.brand.primary}
-                        />
-                        <View style={styles.flex}>
-                          <Text
-                            style={[
-                              Typography.titleSm,
-                              { color: colors.text.primary, fontWeight: '700' },
-                            ]}
-                          >
-                            {acc.personName}
-                            {acc.regnalName ? ` (${acc.regnalName})` : ''}
-                          </Text>
-                          <Text
-                            style={[Typography.micro, { color: colors.text.secondary }]}
-                          >
-                            {[acc.countryName, acc.title].filter(Boolean).join(' · ')}
-                          </Text>
-                        </View>
-                        <Ionicons
-                          name="chevron-forward"
-                          size={16}
-                          color={colors.text.muted}
-                        />
-                      </Pressable>
-                    ))}
-                  </View>
-                </DetailSection>
-              ) : null}
-
-              {event.politicalSystemsFounded &&
-              event.politicalSystemsFounded.length > 0 ? (
-                <DetailSection
-                  icon="library-outline"
-                  title="새로 선 정치 체제"
-                  count={event.politicalSystemsFounded.length}
-                >
-                  <View style={styles.listStack}>
-                    {event.politicalSystemsFounded.map((sys) => (
-                      <View
-                        key={sys.id}
-                        style={[
-                          styles.subEventRow,
-                          {
-                            borderTopColor: colors.border.hairline,
-                          },
-                        ]}
-                      >
-                        <View style={styles.flex}>
-                          <Text
-                            style={[
-                              Typography.titleSm,
-                              { color: colors.text.primary },
-                            ]}
-                          >
-                            {sys.name || sys.governmentForm || '헌정 체제'}
-                          </Text>
-                          <Text
-                            style={[Typography.micro, { color: colors.text.muted }]}
-                          >
-                            {[sys.countryName, sys.constitutionLaw?.name]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </Text>
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-                </DetailSection>
-              ) : null}
-
-              {event.elections && event.elections.length > 0 ? (
-                <DetailSection icon="checkbox-outline" title="관련 선거" count={event.elections.length}>
-                  <View style={styles.listStack}>
-                    {event.elections.map((elec) => (
-                      <View
-                        key={elec.id}
-                        style={[
-                          styles.subEventRow,
-                          {
-                            borderTopColor: colors.border.hairline,
-                          },
-                        ]}
-                      >
-                        <View style={styles.flex}>
-                          <Text
-                            style={[
-                              Typography.titleSm,
-                              { color: colors.text.primary },
-                            ]}
-                          >
-                            {elec.name}
-                          </Text>
-                          <Text
-                            style={[Typography.micro, { color: colors.text.muted }]}
-                          >
-                            {[
-                              elec.pollDate?.slice(0, 10),
-                              elec.totalSeats ? `총 ${elec.totalSeats}석` : null,
-                              elec.voterTurnoutPercent
-                                ? `투표율 ${elec.voterTurnoutPercent}%`
-                                : null,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </Text>
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-                </DetailSection>
-              ) : null}
-
-              <EntityConnectionsCard
-                kind="event"
-                entityId={event.id}
-                title="이어진 기록"
-              />
-            </View>
+            <ContextTab
+              event={event}
+              relations={relations}
+              relationsLoading={relationsQuery.isLoading}
+              contextLinks={contextLinks}
+              onFindCauses={() => setAiTool('causes')}
+            />
           ) : null}
         </View>
       </ScrollView>
@@ -2049,330 +1239,52 @@ export default function EventDetailScreen() {
         </Pressable>
       </Modal>
 
-      {/* 연관 사건 검색 피커 */}
-      <EntityPickerModal
-        visible={relPickerOpen}
-        title="연관 · 인과 사건 선택"
-        options={relationPickerOptions}
-        allowClear={false}
-        onSelect={(option) => {
-          if (option) {
-            setRelConfigTarget({ id: option.id, title: option.label })
-          }
-        }}
-        onClose={() => setRelPickerOpen(false)}
-        placeholder="연결할 사건 이름으로 검색"
+      <ActionSheet
+        visible={aiMenuOpen}
+        title="AI에게 맡기기"
+        actions={aiActions}
+        onClose={() => setAiMenuOpen(false)}
       />
+      {aiTool === 'narrative' ? (
+        <NarrativeAiSheet event={event} onClose={() => setAiTool(null)} />
+      ) : null}
+      {aiTool === 'gaps' ? (
+        <GapFiller event={event} onClose={() => setAiTool(null)} />
+      ) : null}
+      {aiTool === 'causes' ? (
+        <CausalFinder event={event} onClose={() => setAiTool(null)} />
+      ) : null}
 
-      {/* 인과 유형·방향 설정 모달 */}
-      <Modal
-        visible={Boolean(relConfigTarget)}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setRelConfigTarget(null)}
-      >
-        <DialogHost />
-        <KeyboardRoom>
-          <Pressable
-            style={[styles.modalBackdrop, { backgroundColor: colors.bg.overlay }]}
-            onPress={() => setRelConfigTarget(null)}
-          >
-            <Pressable
-              onPress={(evt) => evt.stopPropagation()}
-              style={[
-                styles.aiSheet,
-                {
-                  backgroundColor: colors.bg.elevated,
-                  borderColor: colors.border.default,
-                },
-              ]}
-            >
-              <View style={styles.sheetTop}>
-                <Text
-                  style={[
-                    Typography.titleLg,
-                    { color: colors.text.primary, fontWeight: '800' },
-                  ]}
-                >
-                  사건 연결 설정
-                </Text>
-                <Pressable onPress={() => setRelConfigTarget(null)}>
-                  <Ionicons name="close" size={20} color={colors.text.secondary} />
-                </Pressable>
-              </View>
-
-              <Text style={[Typography.caption, { color: colors.brand.primary }]}>
-                상대 사건: {relConfigTarget?.title}
-              </Text>
-
-              <View style={styles.targetRow}>
-                {(Object.keys(RELATION_TYPE_META) as EventRelationType[]).map(
-                  (typeKey) => {
-                    const active = newRelType === typeKey
-                    return (
-                      <Pressable
-                        key={typeKey}
-                        onPress={() => {
-                          haptics.selection()
-                          setNewRelType(typeKey)
-                        }}
-                        style={[
-                          styles.targetChip,
-                          {
-                            backgroundColor: active
-                              ? colors.brand.primarySoft
-                              : colors.bg.subtle,
-                            borderColor: active
-                              ? colors.brand.primary
-                              : 'transparent',
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            Typography.caption,
-                            {
-                              color: active
-                                ? colors.brand.primary
-                                : colors.text.secondary,
-                              fontWeight: active ? '700' : '500',
-                            },
-                          ]}
-                        >
-                          {RELATION_TYPE_META[typeKey].label}
-                        </Text>
-                      </Pressable>
-                    )
-                  },
-                )}
-              </View>
-
-              {RELATION_TYPE_META[newRelType].directional ? (
-                <View style={styles.targetRow}>
-                  {(
-                    [
-                      {
-                        key: 'outgoing',
-                        label: `이 사건 → 상대 사건 (${RELATION_TYPE_META[newRelType].outgoingLabel})`,
-                      },
-                      {
-                        key: 'incoming',
-                        label: `상대 사건 → 이 사건 (${RELATION_TYPE_META[newRelType].incomingLabel})`,
-                      },
-                    ] as const
-                  ).map((dirOpt) => {
-                    const active = newRelDir === dirOpt.key
-                    return (
-                      <Pressable
-                        key={dirOpt.key}
-                        onPress={() => {
-                          haptics.selection()
-                          setNewRelDir(dirOpt.key)
-                        }}
-                        style={[
-                          styles.dirChip,
-                          {
-                            backgroundColor: active
-                              ? colors.brand.primarySoft
-                              : colors.bg.subtle,
-                            borderColor: active
-                              ? colors.brand.primary
-                              : 'transparent',
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            Typography.caption,
-                            {
-                              color: active
-                                ? colors.brand.primary
-                                : colors.text.secondary,
-                            },
-                          ]}
-                        >
-                          {dirOpt.label}
-                        </Text>
-                      </Pressable>
-                    )
-                  })}
-                </View>
-              ) : null}
-
-              <TextInput
-                value={newRelDesc}
-                onChangeText={setNewRelDesc}
-                placeholder="인과·연관 설명 한 줄 (선택)"
-                placeholderTextColor={colors.text.muted}
-                style={[
-                  styles.focusInput,
-                  {
-                    backgroundColor: colors.bg.subtle,
-                    borderColor: colors.border.default,
-                    color: colors.text.primary,
-                  },
-                ]}
-              />
-
-              <Pressable
-                disabled={createRelationMutation.isPending}
-                onPress={() => createRelationMutation.mutate()}
-                style={[
-                  styles.aiSubmitBtn,
-                  { backgroundColor: colors.brand.primary },
-                ]}
-              >
-                {createRelationMutation.isPending ? (
-                  <ActivityIndicator color={colors.brand.onPrimary} />
-                ) : (
-                  <Text
-                    style={[
-                      Typography.titleSm,
-                      { color: colors.brand.onPrimary, fontWeight: '700' },
-                    ]}
-                  >
-                    연결 저장
-                  </Text>
-                )}
-              </Pressable>
-            </Pressable>
-          </Pressable>
-        </KeyboardRoom>
-      </Modal>
-
-      {/* AI 서술 보강 모달 */}
-      <Modal
-        visible={aiModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setAiModalOpen(false)}
-      >
-        <DialogHost />
-        <KeyboardRoom>
-          <Pressable
-            style={[styles.modalBackdrop, { backgroundColor: colors.bg.overlay }]}
-            onPress={() => setAiModalOpen(false)}
-          >
-            <Pressable
-              onPress={(evt) => evt.stopPropagation()}
-              style={[
-                styles.aiSheet,
-                {
-                  backgroundColor: colors.bg.elevated,
-                  borderColor: colors.border.default,
-                },
-              ]}
-            >
-              <View style={styles.sheetTop}>
-                <Text
-                  style={[
-                    Typography.titleLg,
-                    { color: colors.text.primary, fontWeight: '800' },
-                  ]}
-                >
-                  AI 역사 서술 보강
-                </Text>
-                <Pressable onPress={() => setAiModalOpen(false)}>
-                  <Ionicons name="close" size={20} color={colors.text.secondary} />
-                </Pressable>
-              </View>
-
-              <Text style={[Typography.caption, { color: colors.text.secondary }]}>
-                아카이브 맥락을 참조해 ‘{event.title}’의 서술 단락을 작성합니다.
-              </Text>
-
-              <View style={styles.targetRow}>
-                {(
-                  [
-                    { key: 'narrative', label: '전개 단락 추가' },
-                    { key: 'background', label: '배경 작성' },
-                    { key: 'aftermath', label: '여파·의의 작성' },
-                  ] as const
-                ).map((targetOpt) => {
-                  const active = aiTarget === targetOpt.key
-                  return (
-                    <Pressable
-                      key={targetOpt.key}
-                      onPress={() => {
-                        haptics.selection()
-                        setAiTarget(targetOpt.key)
-                      }}
-                      style={[
-                        styles.targetChip,
-                        {
-                          backgroundColor: active
-                            ? colors.brand.primarySoft
-                            : colors.bg.subtle,
-                          borderColor: active
-                            ? colors.brand.primary
-                            : 'transparent',
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          Typography.caption,
-                          {
-                            color: active
-                              ? colors.brand.primary
-                              : colors.text.secondary,
-                            fontWeight: active ? '700' : '500',
-                          },
-                        ]}
-                      >
-                        {targetOpt.label}
-                      </Text>
-                    </Pressable>
-                  )
-                })}
-              </View>
-
-              <TextInput
-                value={aiFocusPrompt}
-                onChangeText={setAiFocusPrompt}
-                placeholder="강조할 관점이나 초점 (선택)"
-                placeholderTextColor={colors.text.muted}
-                style={[
-                  styles.focusInput,
-                  {
-                    backgroundColor: colors.bg.subtle,
-                    borderColor: colors.border.default,
-                    color: colors.text.primary,
-                  },
-                ]}
-              />
-
-              <Pressable
-                disabled={aiNarrativeMutation.isPending}
-                onPress={() => aiNarrativeMutation.mutate()}
-                style={[
-                  styles.aiSubmitBtn,
-                  {
-                    backgroundColor: colors.brand.primary,
-                    opacity: aiNarrativeMutation.isPending ? 0.65 : 1,
-                  },
-                ]}
-              >
-                {aiNarrativeMutation.isPending ? (
-                  <ActivityIndicator color={colors.brand.onPrimary} />
-                ) : (
-                  <>
-                    <Ionicons name="sparkles-outline" size={16} color={colors.brand.onPrimary} />
-                    <Text
-                      style={[
-                        Typography.titleSm,
-                        { color: colors.brand.onPrimary, fontWeight: '700' },
-                      ]}
-                    >
-                      AI 서술 생성 및 반영
-                    </Text>
-                  </>
-                )}
-              </Pressable>
-            </Pressable>
-          </Pressable>
-        </KeyboardRoom>
-      </Modal>
+      {parentPickerOpen ? (
+        <EventLinkPicker
+          title="어느 묶음에 넣을까요"
+          kind="COLLECTION"
+          excludeIds={
+            new Set([
+              event.id,
+              ...(event.parentEvent ? [event.parentEvent.id] : []),
+              ...(event.childEvents ?? []).map((child) => child.id),
+            ])
+          }
+          onPick={(candidate) =>
+            setParentLink({
+              child: event,
+              parent: candidate,
+              reason: '',
+              linked: false,
+              movingFrom: event.parentEvent?.title,
+            })
+          }
+          onClose={() => setParentPickerOpen(false)}
+        />
+      ) : null}
+      {parentLink ? (
+        <ParentLinkSheet
+          key={parentLink.parent.id}
+          link={parentLink}
+          onClose={() => setParentLink(null)}
+        />
+      ) : null}
     </SafeAreaView>
   )
 }
@@ -2392,6 +1304,7 @@ const styles = StyleSheet.create({
   parentStack: {
     gap: 6,
   },
+  parentCard: { borderRadius: Radii.sm },
   parentBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2498,17 +1411,6 @@ const styles = StyleSheet.create({
   tabBodyStack: {
     gap: 12,
   },
-  childTimeline: {
-    marginLeft: -10,
-  },
-  aiPromoCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 11,
-    padding: 15,
-    borderRadius: Radii.lg,
-    borderWidth: 1,
-  },
   listStack: {
     marginTop: -2,
   },
@@ -2517,111 +1419,12 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 5,
   },
-  sideMemberWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  sideMemberChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: Radii.pill,
-    borderWidth: 1,
-  },
   participantRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Space.md,
     borderTopWidth: 1,
     paddingVertical: 12,
-  },
-  nameBadgeLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  miniPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 2.5,
-    borderRadius: Radii.xs,
-  },
-  miniIconPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 2.5,
-    borderRadius: Radii.xs,
-  },
-  phaseCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    borderTopWidth: 1,
-    paddingVertical: 12,
-  },
-  phaseOrderBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: Radii.xs,
-  },
-  inlineAddBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: Radii.pill,
-    borderWidth: 1,
-  },
-  promoteBtn: {
-    marginTop: 10,
-    height: 42,
-    borderRadius: Radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  subEventRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Space.sm,
-    borderTopWidth: 1,
-    paddingVertical: 12,
-  },
-  relationCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderTopWidth: 1,
-    paddingVertical: 12,
-  },
-  unlinkBtn: {
-    padding: 4,
-  },
-  treatyCard: {
-    borderTopWidth: 1,
-    paddingVertical: 12,
-    gap: 6,
-  },
-  termsBox: {
-    padding: 10,
-    borderRadius: Radii.sm,
-    gap: 5,
-  },
-  keywordWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  keywordChip: {
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: Radii.pill,
-    borderWidth: 1,
   },
   lightboxBackdrop: {
     flex: 1,
@@ -2653,55 +1456,5 @@ const styles = StyleSheet.create({
     color: '#B8B8BE',
     fontSize: 12,
     textAlign: 'center',
-  },
-  modalBackdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  aiSheet: {
-    borderTopLeftRadius: Radii.xl,
-    borderTopRightRadius: Radii.xl,
-    borderWidth: 1,
-    padding: 22,
-    gap: 13,
-  },
-  sheetTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  targetRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 7,
-  },
-  targetChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: Radii.pill,
-    borderWidth: 1,
-  },
-  dirChip: {
-    width: '100%',
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: Radii.md,
-    borderWidth: 1,
-  },
-  focusInput: {
-    height: 44,
-    borderRadius: Radii.md,
-    borderWidth: 1,
-    paddingHorizontal: 13,
-    fontSize: 13.5,
-  },
-  aiSubmitBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    height: 46,
-    borderRadius: Radii.md,
-    marginTop: 4,
   },
 })

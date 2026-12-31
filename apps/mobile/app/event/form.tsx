@@ -190,6 +190,8 @@ export default function EventFormScreen() {
     id?: string
     countryId?: string
     parentId?: string
+    step?: string
+    title?: string
   }>()
   const editId = params.id
   const isEdit = Boolean(editId)
@@ -216,7 +218,10 @@ export default function EventFormScreen() {
     enabled: isEdit,
   })
 
-  const [step, setStep] = useState<FormStep>(isEdit ? 'basic' : 'domain')
+  const [step, setStep] = useState<FormStep>(
+    FORM_STEPS.find((item) => item.key === params.step)?.key ??
+      (isEdit ? 'basic' : 'domain'),
+  )
   const scrollRef = useRef<ScrollView>(null)
   const goToStep = (next: FormStep) => {
     setStep(next)
@@ -256,7 +261,7 @@ export default function EventFormScreen() {
   const [uploadingCover, setUploadingCover] = useState(false)
 
   const [coverUrl, setCoverUrl] = useState<string | null>(null)
-  const [title, setTitle] = useState('')
+  const [title, setTitle] = useState(params.title ?? '')
   const [subtitle, setSubtitle] = useState('')
   const [originalTitle, setOriginalTitle] = useState('')
   const [kind, setKind] = useState<'SINGLE' | 'COLLECTION'>('SINGLE')

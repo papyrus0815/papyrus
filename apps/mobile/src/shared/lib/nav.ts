@@ -28,6 +28,9 @@ export const nav = {
   toAiCopilot: () => pushHref('/ai-copilot'),
   toEventDetail: (id: string, tab?: 'timeline') =>
     pushHref(`/event/${encodeURIComponent(id)}${tab ? `?tab=${tab}` : ''}`),
+  /** 앞뒤 사건으로 옮겨 갈 때 — 뒤로 가기가 길게 쌓이지 않는다 */
+  replaceEventDetail: (id: string) =>
+    replaceHref(`/event/${encodeURIComponent(id)}`),
   toEventCreate: (presetCountryId?: string, presetParentId?: string) => {
     const params = new URLSearchParams()
     if (presetCountryId) params.set('countryId', presetCountryId)
@@ -35,8 +38,14 @@ export const nav = {
     const qs = params.toString()
     pushHref(qs ? `/event/form?${qs}` : '/event/form')
   },
-  toEventEdit: (id: string) =>
-    pushHref(`/event/form?id=${encodeURIComponent(id)}`),
+  /** 이름을 미리 적어 둔 새 사건 */
+  toEventCreateNamed: (title: string) =>
+    pushHref(`/event/form?title=${encodeURIComponent(title)}`),
+  /** step — 고칠 칸이 있는 단계를 바로 연다 */
+  toEventEdit: (id: string, step?: 'basic' | 'participants' | 'story') =>
+    pushHref(
+      `/event/form?id=${encodeURIComponent(id)}${step ? `&step=${step}` : ''}`,
+    ),
   toPersonDetail: (id: string) => pushHref(`/person/${encodeURIComponent(id)}`),
   toPersonCreate: (presetCountryId?: string, presetDynastyId?: string) => {
     const params = new URLSearchParams()

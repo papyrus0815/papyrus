@@ -1,5 +1,31 @@
 [
   {
+    "id": "wl-20261231-044",
+    "date": "2026-12-31",
+    "title": "모바일 앱 — 사건 상세에 웹의 기능을 채워 넣음",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "웹 사건 상세와 견주어 빠져 있던 결과·글 고치기·AI 도우미·계층 연결·국면·기관·댓글을 앱에 넣고, AI 글이 묻지 않고 저장되던 결함을 고쳤다.",
+    "details": [
+      "결과 탭 신설 — 진영별 병력·피해 막대 비교, 영토 이전, 병기, 전쟁 비용, 생기거나 사라진 나라. 수치와 영토는 앱에서 적고 고친다",
+      "글과 단락을 그 자리에서 쓰기·고치기·지우기·순서 바꾸기",
+      "AI 글은 미리 보고 고른 것만 저장. 저장할 때 단락 종류가 content로 덮이던 결함 수정",
+      "AI로 원인·결과 사건 찾기, 빈 곳 채우기 — 담기 전에 확인",
+      "같은 묶음의 앞뒤 사건으로 이동, 묶음에 넣기·빼기, 묶인 까닭 적기",
+      "국면 기간 표시와 편집, 사건 관계 고치기, 기관·내각·법령 맥락, 댓글(최상위 사건만)",
+      "상세 화면을 탭별 부품으로 분리 (2,707줄 → 1,460줄)"
+    ],
+    "files": [
+      "apps/mobile/app/event/[id].tsx",
+      "apps/mobile/src/widgets/event-detail/",
+      "apps/mobile/src/shared/api/event-extras.types.ts",
+      "apps/mobile/src/shared/api/endpoints.ts",
+      "apps/mobile/src/shared/lib/nav.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20261231-043",
     "date": "2026-12-31",
     "title": "모바일 앱 — 테마색을 남색에서 먹색으로",

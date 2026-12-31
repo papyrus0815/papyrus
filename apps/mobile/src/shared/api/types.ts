@@ -1,3 +1,4 @@
+import type { EventPhaseItem } from './event-extras.types'
 import type { Era } from '../lib/date'
 import type { EventDomainKey } from '../theme/tokens'
 
@@ -666,12 +667,9 @@ export interface EventItem {
     label: string
     dateLabel: string | null
   }[]
-  phases?: {
-    id: string
-    title: string
-    description?: string | null
-    order: number
-  }[]
+  phases?: EventPhaseItem[]
+  /** 전쟁·분쟁에 든 비용과 피해를 글로 적은 것 */
+  warCost?: string | null
   sides?: EventSideView[]
   eventSections?: {
     id: string
@@ -690,6 +688,8 @@ export interface EventItem {
     isPrimary: boolean
   }[]
   relatedCountries?: {
+    /** 참여국 줄 번호 — 나라별 수치가 이것을 가리킨다 */
+    participantId?: string | null
     id: string
     name: string
     flagEmoji?: string | null
@@ -704,6 +704,7 @@ export interface EventItem {
     withdrawReason?: string | null
   }[]
   relatedHistoricalCountries?: {
+    participantId?: string | null
     id: string
     name: string
     role?: string | null
@@ -928,6 +929,7 @@ export interface CreateEventPayload {
     content: string
     order?: number
     sectionType?: string
+    subjectEventId?: string | null
   }[]
   relatedCountries?: EventParticipantInput[]
   relatedPersons?: {
@@ -942,6 +944,9 @@ export interface CreateEventPayload {
 
 export type UpdateEventPayload = Partial<CreateEventPayload> & {
   phaseId?: string | null
+  warCost?: string
+  /** 상위 사건과 묶인 까닭 — 적은 쌍만 고친다 */
+  parentLinkReasons?: { parentEventId: string; reason: string | null }[]
 }
 
 /** AI가 찾은 빠진 하위 사건 — POST /ai/assist/event-collection-plan */

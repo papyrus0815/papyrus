@@ -1,5 +1,22 @@
 import { httpRequest, uploadImageAsset, type UploadCategory } from './http'
 import type {
+  CommentItem,
+  EventCausalLinksResponse,
+  EventContextLink,
+  EventDepartmentLink,
+  EventGapFillResponse,
+  EventLinkCandidate,
+  EventObservation,
+  EventPhaseInput,
+  EventPhaseItem,
+  MetricDefinition,
+  ObservationSubjectType,
+  ObservationValueInput,
+  SideWeapon,
+  TerritoryTransfer,
+  TerritoryTransferInput,
+} from './event-extras.types'
+import type {
   AccountMe,
   AiModelSpec,
   ContemporaryLeaderCandidate,
@@ -85,11 +102,21 @@ export const qk = {
     relations: (id: string) => ['events', 'relations', id] as const,
     sideUnits: (id: string) => ['events', 'side-units', id] as const,
     overview: (id: string) => ['events', 'overview', id] as const,
+    siblings: (parentId: string) => ['events', 'siblings', parentId] as const,
+    observations: (id: string) => ['events', 'observations', id] as const,
+    territories: (id: string) => ['events', 'territories', id] as const,
+    sideWeapons: (id: string) => ['events', 'side-weapons', id] as const,
+    contextLinks: (id: string) => ['events', 'context-links', id] as const,
+    departments: (id: string) => ['events', 'departments', id] as const,
+    linkCandidates: (queryText: string, kind?: string) =>
+      ['events', 'link-candidates', queryText, kind ?? 'ALL'] as const,
     statehood: (targetKey: string) => ['events', 'statehood', targetKey] as const,
     deleted: () => ['events', 'deleted'] as const,
     onThisDay: (month: number, day: number) =>
       ['events', 'on-this-day', month, day] as const,
   },
+  comments: (recordId: string) => ['comments', 'EVENT', recordId] as const,
+  metricDefinitions: ['metric-definitions'] as const,
   countries: {
     all: ['countries'] as const,
     list: () => ['countries', 'list'] as const,
@@ -288,6 +315,74 @@ export const eventsApi = {
       method: 'POST',
       body: dto,
     }),
+  updateRelation: (
+    id: string,
+    relationId: string,
+    dto: {
+      relationType?: EventRelationType
+      direction?: EventRelationDirection
+      description?: string | null
+    },
+  ) =>
+    httpRequest<EventRelationItem>(
+      `/events/${encodeURIComponent(id)}/relations/${encodeURIComponent(relationId)}`,
+      { method: 'PATCH', body: dto },
+    ),
+  /** 같은 상위 사건 아래의 사건들 */
+  getSiblings: (parentId: string) =>
+    httpRequest<EventItem[]>(`/events/parent/${encodeURIComponent(parentId)}`),
+  /** 이름으로 찾는 연결 후보 — 하위 사건까지 모두 나온다 */
+  getLinkCandidates: (queryText: string, kind?: 'SINGLE' | 'COLLECTION') =>
+    httpRequest<EventLinkCandidate[]>('/events/link-candidates', {
+      query: { q: queryText, limit: 40, kind },
+    }),
+  syncPhases: (id: string, phases: EventPhaseInput[]) =>
+    httpRequest<EventPhaseItem[]>(`/events/${encodeURIComponent(id)}/phases`, {
+      method: 'PUT',
+      body: { phases },
+    }),
+  getObservations: (id: string) =>
+    httpRequest<EventObservation[]>(
+      `/events/${encodeURIComponent(id)}/observations`,
+    ),
+  getTerritories: (id: string) =>
+    httpRequest<TerritoryTransfer[]>(
+      `/events/${encodeURIComponent(id)}/territory-transfers`,
+    ),
+  syncTerritories: (id: string, transfers: TerritoryTransferInput[]) =>
+    httpRequest<TerritoryTransfer[]>(
+      `/events/${encodeURIComponent(id)}/territory-transfers`,
+      { method: 'PUT', body: { transfers } },
+    ),
+  /** 진영 번호마다 묶인 병기 목록 */
+  getSideWeapons: (id: string) =>
+    httpRequest<Record<string, SideWeapon[]>>(
+      `/events/${encodeURIComponent(id)}/side-weapons`,
+    ),
+  getContextLinks: (id: string) =>
+    httpRequest<EventContextLink[]>(
+      `/events/${encodeURIComponent(id)}/context-links`,
+    ),
+  getDepartments: (id: string) =>
+    httpRequest<EventDepartmentLink[]>(
+      `/events/${encodeURIComponent(id)}/departments`,
+    ),
+  addOrganization: (
+    id: string,
+    dto: { organizationId: string; role: string; sideId?: string },
+  ) =>
+    httpRequest<unknown>(`/events/${encodeURIComponent(id)}/organizations`, {
+      method: 'POST',
+      body: dto,
+    }),
+  addPoliticalParty: (
+    id: string,
+    dto: { partyId: string; role: string; sideId?: string },
+  ) =>
+    httpRequest<unknown>(
+      `/events/${encodeURIComponent(id)}/political-parties`,
+      { method: 'POST', body: dto },
+    ),
   removeRelation: (id: string, relationId: string) =>
     httpRequest<void>(
       `/events/${encodeURIComponent(id)}/relations/${encodeURIComponent(relationId)}`,
@@ -367,6 +462,44 @@ export const eventsApi = {
     httpRequest<void>(`/events/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       query: withChildren ? { withChildren: 'true' } : undefined,
+    }),
+}
+
+/** 병력·사상자 같은 수치 */
+export const observationsApi = {
+  getMetrics: () => httpRequest<MetricDefinition[]>('/metric-definitions'),
+  create: (
+    dto: ObservationValueInput & {
+      subjectType: ObservationSubjectType
+      subjectId: string
+      metricKey: string
+    },
+  ) =>
+    httpRequest<EventObservation>('/observations', { method: 'POST', body: dto }),
+  update: (id: string, dto: ObservationValueInput) =>
+    httpRequest<EventObservation>(`/observations/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: dto,
+    }),
+  remove: (id: string) =>
+    httpRequest<void>(`/observations/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+}
+
+export const commentsApi = {
+  list: (recordId: string) =>
+    httpRequest<CommentItem[]>('/comments', {
+      query: { ownerType: 'EVENT', recordId },
+    }),
+  create: (recordId: string, content: string) =>
+    httpRequest<CommentItem>('/comments', {
+      method: 'POST',
+      body: { ownerType: 'EVENT', recordId, content },
+    }),
+  remove: (id: string) =>
+    httpRequest<void>(`/comments/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
     }),
 }
 
@@ -574,6 +707,20 @@ export const aiApi = {
       method: 'POST',
       body: input,
       timeoutMs: 60000,
+    }),
+
+  suggestCausalLinks: (input: { eventId: string; preferredModel?: string }) =>
+    httpRequest<EventCausalLinksResponse>('/ai/assist/event-causal-links', {
+      method: 'POST',
+      body: { ...input, side: 'BOTH' },
+      timeoutMs: 150000,
+    }),
+
+  fillEventGaps: (input: { eventId: string; preferredModel?: string }) =>
+    httpRequest<EventGapFillResponse>('/ai/assist/event-gap-fill', {
+      method: 'POST',
+      body: input,
+      timeoutMs: 150000,
     }),
 
   suggestChildEvents: (input: {
