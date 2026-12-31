@@ -1,5 +1,9 @@
 import { httpRequest, uploadImageAsset, type UploadCategory } from './http'
 import type {
+  PersonFamilyAssistResponse,
+  PersonTenuresAssistResponse,
+} from './person-assist.types'
+import type {
   AgencyItem,
   AgencyRole,
   CommentItem,
@@ -881,6 +885,20 @@ export const aiApi = {
     preferredModel?: string
   }) =>
     httpRequest<PersonBiographyAssistResponse>('/ai/assist/person-biography', {
+      method: 'POST',
+      body: input,
+      timeoutMs: 100000,
+    }),
+
+  findFamily: (input: { personId: string; preferredModel?: string }) =>
+    httpRequest<PersonFamilyAssistResponse>('/ai/assist/person-family', {
+      method: 'POST',
+      body: input,
+      timeoutMs: 100000,
+    }),
+
+  findTenures: (input: { personId: string; preferredModel?: string }) =>
+    httpRequest<PersonTenuresAssistResponse>('/ai/assist/person-tenures', {
       method: 'POST',
       body: input,
       timeoutMs: 100000,

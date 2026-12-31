@@ -32,6 +32,7 @@ import {
   type SpouseRelation,
   unlinkNotice,
 } from './kin.lib'
+import { KinFinder } from './kin-finder'
 import { KinPicker } from './kin-picker'
 import { KinSheet, type KinTarget } from './kin-sheet'
 
@@ -85,6 +86,7 @@ export function PersonFamilyTab({ person }: { person: PersonDetail }) {
   const [includeCollaterals, setIncludeCollaterals] = useState(false)
   const [roleMenuOpen, setRoleMenuOpen] = useState(false)
   const [pickingRole, setPickingRole] = useState<KinRole | null>(null)
+  const [finderOpen, setFinderOpen] = useState(false)
   const [target, setTarget] = useState<KinTarget | null>(null)
 
   const familyTreeQuery = useQuery({
@@ -111,6 +113,7 @@ export function PersonFamilyTab({ person }: { person: PersonDetail }) {
   })
 
   const rows = familyRowsOf(person)
+  const linkedIds = new Set(rows.map((row) => row.ref.id))
   const roles = KIN_ROLES.filter(({ key }) => {
     if (key === 'father') return !(person.father && person.adoptiveFather)
     if (key === 'mother') return !(person.mother && person.adoptiveMother)
@@ -240,12 +243,20 @@ export function PersonFamilyTab({ person }: { person: PersonDetail }) {
       <ActionSheet
         visible={roleMenuOpen}
         title="누구를 이을까요?"
-        actions={roles.map(({ key, label, icon }) => ({
-          key,
-          label,
-          icon,
-          onPress: () => setPickingRole(key),
-        }))}
+        actions={[
+          {
+            key: 'ai',
+            label: 'AI로 찾기',
+            icon: 'sparkles-outline',
+            onPress: () => setFinderOpen(true),
+          },
+          ...roles.map(({ key, label, icon }) => ({
+            key,
+            label,
+            icon,
+            onPress: () => setPickingRole(key),
+          })),
+        ]}
         onClose={() => setRoleMenuOpen(false)}
       />
       <KinPicker
@@ -260,13 +271,20 @@ export function PersonFamilyTab({ person }: { person: PersonDetail }) {
           id ? [id] : [],
         )}
         dynastyId={person.dynastyId}
-        excludedIds={new Set(rows.map((row) => row.ref.id))}
+        excludedIds={linkedIds}
         canCreate
         onPick={(choice) => {
           if (pickingRole) setTarget({ role: pickingRole, choice })
         }}
         onClose={() => setPickingRole(null)}
       />
+      {finderOpen ? (
+        <KinFinder
+          person={person}
+          linkedIds={linkedIds}
+          onClose={() => setFinderOpen(false)}
+        />
+      ) : null}
       {target ? (
         <KinSheet
           person={person}

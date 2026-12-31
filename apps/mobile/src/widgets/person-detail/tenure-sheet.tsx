@@ -26,7 +26,7 @@ import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Typography } from '@/src/shared/theme/tokens'
 import { BottomSheet } from '@/src/shared/ui/bottom-sheet'
-import { DateLine } from '@/src/shared/ui/date-line'
+import { DateLine, type HistoricalDateFieldValue } from '@/src/shared/ui/date-line'
 import { showDialog } from '@/src/shared/ui/dialog'
 import { EntityPickerModal } from '@/src/shared/ui/entity-picker-modal'
 import {
@@ -39,6 +39,7 @@ import { RowIcon } from '@/src/shared/ui/list-row'
 import { SheetGroup } from '@/src/shared/ui/sheet-group'
 import { CountryMark } from '@/src/widgets/event-detail/participant-rows'
 import { NationPicker, type PickedNation } from '@/src/widgets/event-form/nation-picker'
+import { writeWithNewPosition } from './person-records.actions'
 import {
   endChoices,
   POSITION_KINDS,
@@ -52,6 +53,21 @@ interface PickedPosition {
   id: string | null
   title: string
   isMonarchical: boolean
+}
+
+/** AI가 찾았지만 나라나 해가 모자라 사람이 마저 적을 자리 */
+export interface TenureDraft {
+  nation: PickedNation | null
+  position: PickedPosition
+  /** 새 직책일 때의 갈래 */
+  positionKind: string
+  specificTitle: string | null
+  start: HistoricalDateFieldValue
+  end: HistoricalDateFieldValue
+  regnalName: string | null
+  appointmentMethod: string | null
+  endReason: string | null
+  notes: string | null
 }
 
 function nationOf(person: PersonDetail, saved: PersonTenure | null): PickedNation | null {
@@ -77,16 +93,19 @@ function nationOf(person: PersonDetail, saved: PersonTenure | null): PickedNatio
 export function TenureSheet({
   person,
   saved,
+  draft,
   onClose,
 }: {
   person: PersonDetail
   saved: PersonTenure | null
+  /** 새로 적을 때 미리 채워 둘 것 */
+  draft?: TenureDraft
   onClose: () => void
 }) {
   const { colors } = useTheme()
   const queryClient = useQueryClient()
   const [firstNation] = useState(() => nationOf(person, saved))
-  const [nation, setNation] = useState(firstNation)
+  const [nation, setNation] = useState(draft ? draft.nation : firstNation)
   const [position, setPosition] = useState<PickedPosition | null>(
     saved
       ? {
@@ -94,9 +113,9 @@ export function TenureSheet({
           title: tenureTitle(saved),
           isMonarchical: saved.isMonarchical,
         }
-      : null,
+      : (draft?.position ?? null),
   )
-  const [newKind, setNewKind] = useState<string | null>(null)
+  const [newKind, setNewKind] = useState<string | null>(draft?.positionKind ?? null)
   const [firstStart] = useState(() =>
     toDateField(
       saved && {
@@ -119,13 +138,17 @@ export function TenureSheet({
       saved?.endDate,
     ),
   )
-  const [start, setStart] = useState(firstStart)
-  const [end, setEnd] = useState(firstEnd)
+  const [start, setStart] = useState(draft?.start ?? firstStart)
+  const [end, setEnd] = useState(draft?.end ?? firstEnd)
   const [ordinal, setOrdinal] = useState(saved?.ordinal?.toString() ?? '')
-  const [regnalName, setRegnalName] = useState(saved?.regnalName ?? '')
-  const [method, setMethod] = useState(saved?.appointmentMethod ?? null)
-  const [endReason, setEndReason] = useState(saved?.endReason ?? null)
-  const [notes, setNotes] = useState(saved?.notes ?? '')
+  const [regnalName, setRegnalName] = useState(
+    saved?.regnalName ?? draft?.regnalName ?? '',
+  )
+  const [method, setMethod] = useState(
+    saved?.appointmentMethod ?? draft?.appointmentMethod ?? null,
+  )
+  const [endReason, setEndReason] = useState(saved?.endReason ?? draft?.endReason ?? null)
+  const [notes, setNotes] = useState(saved?.notes ?? draft?.notes ?? '')
   const [picking, setPicking] = useState<'nation' | 'position' | null>(null)
 
   const countriesQuery = useQuery({
@@ -160,7 +183,10 @@ export function TenureSheet({
     const nextNotes = notes.trim() || null
     return {
       ...(!saved || positionChanged
-        ? { positionDefinitionId: positionId, title: null }
+        ? {
+            positionDefinitionId: positionId,
+            title: position === draft?.position ? (draft?.specificTitle ?? null) : null,
+          }
         : {}),
       ...(nation && (!saved || nationChanged)
         ? nation.isHistorical
@@ -190,19 +216,15 @@ export function TenureSheet({
         : tenuresApi.create(person.id, input(positionId))
     if (position.id) return write(position.id)
     if (!kind) throw new Error('어떤 자리인지 골라 주세요.')
-    const created = await tenuresApi.createPosition({
-      title: position.title,
-      positionType: kind.isMonarchical ? 'HEAD_OF_STATE' : kind.key,
-      isMonarchical: Boolean(kind.isMonarchical),
-    })
-    try {
-      await tenuresApi.scopePosition(created.id, nation)
-      return await write(created.id)
-    } catch (err) {
-      // 적지 못했으면 방금 올린 직책만 덩그러니 남지 않게 거둔다
-      await tenuresApi.removePosition(created.id).catch(() => undefined)
-      throw err
-    }
+    return writeWithNewPosition(
+      nation,
+      {
+        title: position.title,
+        positionType: kind.isMonarchical ? 'HEAD_OF_STATE' : kind.key,
+        isMonarchical: Boolean(kind.isMonarchical),
+      },
+      write,
+    )
   }
 
   const mutation = useMutation({

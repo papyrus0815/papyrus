@@ -35,16 +35,20 @@ const MEMBER_SCHEMA: Record<string, unknown> = {
       enum: ['father', 'mother', 'adoptiveFather', 'adoptiveMother', 'spouse', 'child', 'sibling'],
     },
     name: { type: 'STRING' },
+    surname: { type: 'STRING', nullable: true },
     originalName: { type: 'STRING', nullable: true },
     aliases: { type: 'ARRAY', items: { type: 'STRING' } },
     birthYear: { type: 'INTEGER', nullable: true },
     deathYear: { type: 'INTEGER', nullable: true },
+    gender: { type: 'STRING', enum: ['MALE', 'FEMALE'], nullable: true },
+    marriageYear: { type: 'INTEGER', nullable: true },
     marriageRank: { type: 'STRING', nullable: true },
     siblingLineage: { type: 'STRING', nullable: true },
     isAdoptive: { type: 'BOOLEAN', nullable: true },
     evidence: { type: 'STRING' },
   },
-  required: ['role', 'name', 'evidence'],
+  // 선택 칸으로 두면 모델이 생몰년과 성별을 통째로 빼먹는다
+  required: ['role', 'name', 'surname', 'birthYear', 'deathYear', 'gender', 'marriageYear', 'evidence'],
 }
 
 const RESPONSE_SCHEMA: Record<string, unknown> = {
@@ -204,11 +208,11 @@ export class AiPersonFamilyService {
       const systemInstruction = [
         '당신은 역사 인물의 가계를 정리하는 Papyrus 아카이브 편집자입니다. 주어진 인물의 가족을 members 배열로 답하십시오.',
         'role: father·mother(친부모), adoptiveFather·adoptiveMother(입양·출계로 모신 부모), spouse(배우자, 최대 8), child(자녀, 최대 15), sibling(형제자매, 최대 10).',
-        'name: 그 사람의 가장 널리 쓰이는 한국어 통칭. 군주는 묘호·왕호(예: 세종, 루이 14세), 왕비·후궁은 시호나 작호(예: 소헌왕후). originalName: 원어 또는 한자 이름, 모르면 null. aliases: 한국어로 달리 쓰는 표기·별칭 최대 3개(예: 카를 2세 → 샤를 2세, 대머리왕 샤를), 없으면 빈 배열.',
-        'birthYear·deathYear: 알려진 경우만, 기원전은 음수. 모르면 null.',
+        'name: 그 사람의 가장 널리 쓰이는 한국어 통칭. 군주는 묘호·왕호(예: 세종, 루이 14세), 왕비·후궁은 시호나 작호(예: 소헌왕후). surname: name에 들어 있는 성만 그대로(예: 윈스턴 처칠 → 처칠), 성이 안 들어 있으면 null. originalName: 원어 또는 한자 이름, 모르면 null. aliases: 한국어로 달리 쓰는 표기·별칭 최대 3개(예: 카를 2세 → 샤를 2세, 대머리왕 샤를), 없으면 빈 배열.',
+        'birthYear·deathYear: 알려진 경우만, 기원전은 음수. 모르면 null. gender: MALE 또는 FEMALE. spouse의 marriageYear: 혼인한 해, 모르면 null.',
         'spouse의 marriageRank: PRIMARY(정실·정비·첫 정식 배우자), SECONDARY(계비·재혼한 정식 배우자), CONCUBINE(후궁·첩), MORGANATIC(귀천상혼), COMMON_LAW(사실혼), OTHER. 모르면 null.',
         'sibling의 siblingLineage: FULL(부모가 같음), PATERNAL_HALF(아버지만 같음), MATERNAL_HALF(어머니만 같음), ADOPTIVE(입양 형제). child가 양자녀면 isAdoptive true.',
-        'evidence: 그 관계를 보여 주는 사실 한 문장(연도 포함, 40~120자).',
+        'evidence: 그 관계를 보여 주는 사실 한 문장(연도 포함, 40~120자, "~다"로 끝낼 것).',
         '규칙: 역사 기록에 분명히 남은 가족만 넣으십시오. 확실하지 않거나 이름이 전해지지 않는 사람(예: 이름 미상의 딸)은 넣지 마십시오. 사람이나 관계를 지어내지 마십시오.',
         '이미 연결된 가족도 기록에 맞으면 그대로 넣으십시오(확인용). 기록과 다르면 기록대로 쓰십시오.',
       ].join('\n')
@@ -322,6 +326,11 @@ export class AiPersonFamilyService {
           name: mention.name,
           originalName: mention.originalName,
           lifeLabel: lifeLabelFromYears(mention.birthYear, mention.deathYear),
+          surname: mention.surname ?? null,
+          birthYear: mention.birthYear,
+          deathYear: mention.deathYear,
+          gender: mention.gender ?? null,
+          marriageYear: mention.marriageYear ?? null,
           evidence: mention.evidence,
           status,
           matches: matches.map(toMatchDto),

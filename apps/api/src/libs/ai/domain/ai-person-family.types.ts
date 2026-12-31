@@ -43,9 +43,17 @@ export interface PersonFamilyCandidateDto {
   role: PersonFamilyRole
   /** AI가 준 이름 */
   name: string
+  /** name에 들어 있는 성 — 새로 올릴 때 이름과 나눠 적는다 */
+  surname: string | null
   originalName: string | null
   /** AI가 준 생몰 표시 — 미등록 인물을 알아보는 데 쓴다 */
   lifeLabel: string | null
+  /** AI가 준 생몰년(기원전은 음수)과 성별 — 미등록 인물을 새로 올릴 때 쓴다 */
+  birthYear: number | null
+  deathYear: number | null
+  gender: 'MALE' | 'FEMALE' | null
+  /** 배우자 — 혼인한 해(기원전은 음수), 모르면 null */
+  marriageYear: number | null
   /** 근거 한두 문장(연도 포함) */
   evidence: string | null
   status: PersonFamilyCandidateStatus

@@ -41,6 +41,9 @@ export interface AiFamilyMention {
   marriageRank: string | null
   siblingLineage: 'FULL' | 'PATERNAL_HALF' | 'MATERNAL_HALF' | 'ADOPTIVE' | null
   isAdoptive: boolean
+  surname?: string | null
+  gender?: 'MALE' | 'FEMALE' | null
+  marriageYear?: number | null
 }
 
 export interface EgoFamilyContext {
@@ -379,6 +382,9 @@ export function parseAiFamily(text: string): AiFamilyMention[] | null {
             : 'FULL'
           : null,
       isAdoptive: role === 'child' && item.isAdoptive === true,
+      surname: toText(item.surname, 60),
+      gender: item.gender === 'MALE' || item.gender === 'FEMALE' ? item.gender : null,
+      marriageYear: role === 'spouse' ? toYear(item.marriageYear) : null,
     })
   }
   return result

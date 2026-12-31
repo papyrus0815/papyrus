@@ -1,5 +1,29 @@
 [
   {
+    "id": "wl-20270101-002",
+    "date": "2027-01-01",
+    "title": "모바일 앱 — 인물의 가족과 지낸 자리를 AI로 찾기",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "인물 상세의 가족·경력 탭에서 AI가 가족과 왕위·관직을 찾아 주고, 고른 것만 확인을 거쳐 담는다.",
+    "details": [
+      "지낸 자리 찾기 API(POST /ai/assist/person-tenures) 신설: 본인 계정의 나라와 직책 목록에 맞추고, 이미 적힌 자리와 살아 있던 때를 벗어난 자리는 뺀다",
+      "가족 찾기 API가 성·생몰년·성별·혼인한 해도 돌려주어, 목록에 없는 사람을 새로 올릴 때 함께 적는다",
+      "이름을 달리 불렀을 뿐 생몰년이 같은 사람은 새로 올리기 전에 기존 인물로 잇도록 보여 준다. 부모가 바뀌는 줄은 처음에 골라 두지 않는다",
+      "나라나 시작한 해를 못 찾은 자리는 찾은 내용을 채운 적기 창으로 넘겨 마저 적는다",
+      "새 인물·새 직책은 잇거나 적는 데 실패하면 거둔다"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/ai-person-tenures-assist.service.ts",
+      "apps/api/src/libs/ai/application/ai-person-family.service.ts",
+      "apps/mobile/src/widgets/person-detail/kin-finder.tsx",
+      "apps/mobile/src/widgets/person-detail/kin-finder.lib.ts",
+      "apps/mobile/src/widgets/person-detail/tenure-finder.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270101-001",
     "date": "2027-01-01",
     "title": "모바일 앱 — 인물의 가족과 지낸 자리를 상세에서 바로 적기",

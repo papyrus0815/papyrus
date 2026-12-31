@@ -8,12 +8,14 @@ import { nav } from '@/src/shared/lib/nav'
 import { formatPersonDisplayName } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Typography } from '@/src/shared/theme/tokens'
+import { ActionSheet } from '@/src/shared/ui/action-sheet'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { ListRow, RowGroup, RowIcon } from '@/src/shared/ui/list-row'
 import { AvatarThumb, EmptyState, LoadingState } from '@/src/shared/ui/primitives'
 import { SectionAddButton } from '@/src/shared/ui/section-add-button'
 import { endReasonLabel, joinRealmTitle, tenuresOf, tenureTitle } from './tenure.lib'
-import { TenureSheet } from './tenure-sheet'
+import { TenureFinder } from './tenure-finder'
+import { type TenureDraft, TenureSheet } from './tenure-sheet'
 
 const AFFILIATION_LABELS: Record<string, string> = {
   CITIZENSHIP: '국적·신민',
@@ -32,6 +34,9 @@ function formatSignedYear(signedYear: number): string {
 export function PersonCareerTab({ person }: { person: PersonDetail }) {
   const { colors } = useTheme()
   const [editing, setEditing] = useState<PersonTenure | 'new' | null>(null)
+  const [draft, setDraft] = useState<TenureDraft | undefined>()
+  const [addMenuOpen, setAddMenuOpen] = useState(false)
+  const [finderOpen, setFinderOpen] = useState(false)
 
   const tenures = tenuresOf(person)
   // 나라를 이끈 적이 있어야 같은 때의 통치자를 견줄 수 있다
@@ -103,7 +108,7 @@ export function PersonCareerTab({ person }: { person: PersonDetail }) {
           title="지낸 자리"
           count={officeRows.length}
           rightAction={
-            <SectionAddButton label="지낸 자리 추가" onPress={() => setEditing('new')} />
+            <SectionAddButton label="지낸 자리 추가" onPress={() => setAddMenuOpen(true)} />
           }
         >
           <RowGroup
@@ -131,7 +136,7 @@ export function PersonCareerTab({ person }: { person: PersonDetail }) {
           title="아직 적힌 자리가 없어요"
           description="왕위나 벼슬, 군대와 외교에서 맡은 자리를 적으면 앞사람과 뒷사람도 이어져요."
           actionLabel="지낸 자리 적기"
-          onAction={() => setEditing('new')}
+          onAction={() => setAddMenuOpen(true)}
         />
       )}
 
@@ -280,11 +285,44 @@ export function PersonCareerTab({ person }: { person: PersonDetail }) {
         </DetailSection>
       ) : null}
 
+      <ActionSheet
+        visible={addMenuOpen}
+        title="어떻게 적을까요?"
+        actions={[
+          {
+            key: 'ai',
+            label: 'AI로 찾기',
+            icon: 'sparkles-outline',
+            onPress: () => setFinderOpen(true),
+          },
+          {
+            key: 'write',
+            label: '직접 적기',
+            icon: 'create-outline',
+            onPress: () => setEditing('new'),
+          },
+        ]}
+        onClose={() => setAddMenuOpen(false)}
+      />
+      {finderOpen ? (
+        <TenureFinder
+          person={person}
+          onWrite={(found) => {
+            setDraft(found)
+            setEditing('new')
+          }}
+          onClose={() => setFinderOpen(false)}
+        />
+      ) : null}
       {editing ? (
         <TenureSheet
           person={person}
           saved={editing === 'new' ? null : editing}
-          onClose={() => setEditing(null)}
+          draft={editing === 'new' ? draft : undefined}
+          onClose={() => {
+            setEditing(null)
+            setDraft(undefined)
+          }}
         />
       ) : null}
     </>

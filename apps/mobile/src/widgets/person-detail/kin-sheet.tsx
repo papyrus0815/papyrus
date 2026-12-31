@@ -35,6 +35,7 @@ import {
   type SpouseRelation,
   unlinkNotice,
 } from './kin.lib'
+import { linkNewPerson } from './person-records.actions'
 
 export type KinTarget =
   | { role: KinRole; choice: KinChoice }
@@ -172,22 +173,16 @@ export function KinSheet({
         return personsApi.linkFamily(person.id, { ...linkInput(), targetId: chosen.id })
       }
       const isOldNation = Boolean(person.country?.isHistorical)
-      const created = await personsApi.create({
-        name,
-        gender: newPersonGender(),
-        countryId: isOldNation ? null : (person.country?.id ?? null),
-        historicalCountryId: isOldNation ? (person.country?.id ?? null) : null,
-      })
-      try {
-        return await personsApi.linkFamily(person.id, {
-          ...linkInput(),
-          targetId: created.id,
-        })
-      } catch (err) {
-        // 잇지 못했으면 방금 올린 이름만 덩그러니 남지 않게 거둔다
-        await personsApi.remove(created.id).catch(() => undefined)
-        throw err
-      }
+      return linkNewPerson(
+        person.id,
+        {
+          name,
+          gender: newPersonGender(),
+          countryId: isOldNation ? null : (person.country?.id ?? null),
+          historicalCountryId: isOldNation ? (person.country?.id ?? null) : null,
+        },
+        linkInput(),
+      )
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: qk.persons.all })

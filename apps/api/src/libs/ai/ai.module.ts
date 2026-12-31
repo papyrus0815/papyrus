@@ -19,6 +19,7 @@ import { AiEventWeaponsAssistService } from './application/ai-event-weapons-assi
 import { AiEventFormGroundingService } from './application/ai-event-form-grounding.service'
 import { AiParagraphReformatService } from './application/ai-paragraph-reformat.service'
 import { AiPersonFamilyService } from './application/ai-person-family.service'
+import { AiPersonTenuresAssistService } from './application/ai-person-tenures-assist.service'
 import { AiHistoricalTransitionService } from './application/ai-historical-transition.service'
 import { AiEthnicityAssistService } from './application/ai-ethnicity-assist.service'
 import { AiEventNarrativeComposeService } from './application/ai-event-narrative-compose.service'
@@ -40,6 +41,7 @@ import { AiEventWeaponsAssistController } from './presentation/ai-event-weapons-
 import { AiEventFormGroundingController } from './presentation/ai-event-form-grounding.controller'
 import { AiParagraphReformatController } from './presentation/ai-paragraph-reformat.controller'
 import { AiPersonFamilyController } from './presentation/ai-person-family.controller'
+import { AiPersonTenuresAssistController } from './presentation/ai-person-tenures-assist.controller'
 import { AiHistoricalTransitionController } from './presentation/ai-historical-transition.controller'
 import { AiEthnicityAssistController } from './presentation/ai-ethnicity-assist.controller'
 import { AiEventNarrativeComposeController } from './presentation/ai-event-narrative-compose.controller'
@@ -60,6 +62,7 @@ import { AiEventCollectionPlanController } from './presentation/ai-event-collect
     AiEventFormGroundingController,
     AiParagraphReformatController,
     AiPersonFamilyController,
+    AiPersonTenuresAssistController,
     AiHistoricalTransitionController,
     AiEthnicityAssistController,
     AiEventNarrativeComposeController,
@@ -87,6 +90,7 @@ import { AiEventCollectionPlanController } from './presentation/ai-event-collect
     AiEventFormGroundingService,
     AiParagraphReformatService,
     AiPersonFamilyService,
+    AiPersonTenuresAssistService,
     AiHistoricalTransitionService,
     AiEthnicityAssistService,
     AiEventNarrativeComposeService,
