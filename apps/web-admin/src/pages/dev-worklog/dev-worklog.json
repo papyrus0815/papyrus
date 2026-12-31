@@ -1,5 +1,66 @@
 [
   {
+    "id": "wl-20261231-022",
+    "date": "2026-12-31",
+    "title": "모바일 앱 실행 시 자동 업데이트 감지 및 네이티브 인앱 다운로드·설치(OTA APK Updater) 시스템 구축",
+    "category": "INFRA",
+    "status": "DONE",
+    "summary": "모바일 앱 진입 및 포그라운드 복귀 시 서버의 최신 APK 빌드를 자동 확인하고, 브라우저를 열지 않고 앱 내부에서 실시간 다운로드 진행률(0~100%) 표시 후 Android 시스템 패키지 설치 창을 즉시 실행하는 인앱 업데이트 파이프라인을 구축했습니다.",
+    "details": [
+      "Android 네이티브 인앱 설치 모듈(ApkUpdaterModule.kt, ApkUpdaterPackage.kt, apk_file_paths.xml, AndroidManifest.xml): 백그라운드 스트리밍 다운로드·진행률 이벤트 송출, FileProvider 기반 패키지 인스톨러 호출, REQUEST_INSTALL_PACKAGES 권한 설정 화면 연동 및 복귀 시 자동 설치 재개 구현",
+      "빌드 ID·버전 코드 자동 스탬핑 및 최신 릴리스 API(build-android.mjs, share-apk.mjs, app.controller.ts): APK 빌드마다 단조 증가 versionCode와 고유 buildId를 번들 환경변수 및 latest-release.json에 동기 기록하고, 백엔드(/mobile-release/latest, /mobile-release/download)와 배포 서버(/latest-release.json) 엔드포인트 추가",
+      "앱 진입 자동 감지기 및 설정 수동 확인(app-updater.ts, app-update-modal.tsx, _layout.tsx, profile.tsx): 앱 시작·포그라운드 전환 시 자동 비교 후 업데이트 안내 모달을 표시하고, 내 서재·설정 화면에서 현재 빌드 ID 확인 및 수동 업데이트 확인 버튼 제공"
+    ],
+    "files": [
+      "apps/mobile/android/app/src/main/java/com/papyrus/mobile/ApkUpdaterModule.kt",
+      "apps/mobile/android/app/src/main/java/com/papyrus/mobile/ApkUpdaterPackage.kt",
+      "apps/mobile/android/app/src/main/java/com/papyrus/mobile/MainApplication.kt",
+      "apps/mobile/android/app/src/main/res/xml/apk_file_paths.xml",
+      "apps/mobile/android/app/src/main/AndroidManifest.xml",
+      "apps/mobile/android/app/build.gradle",
+      "apps/mobile/scripts/build-android.mjs",
+      "apps/mobile/scripts/share-apk.mjs",
+      "apps/mobile/src/features/app-update/app-updater.ts",
+      "apps/mobile/src/widgets/app-update/app-update-modal.tsx",
+      "apps/mobile/app/_layout.tsx",
+      "apps/mobile/app/(tabs)/profile.tsx",
+      "apps/api/src/apps/api-gateway/src/app.controller.ts"
+    ],
+    "commit": null,
+    "author": "Antigravity"
+  },
+  {
+    "id": "wl-20261231-014",
+    "date": "2026-12-31",
+    "title": "Papyrus 모바일 앱 실기기 설치(APK/IPA) 및 스토어 출시 빌드·배포 파이프라인 구축",
+    "category": "INFRA",
+    "status": "DONE",
+    "summary": "Expo(React Native) 모바일 앱을 스마트폰에 직접 설치(APK/IPA)하고 Google Play·Apple App Store에 정식 출시할 수 있도록 빌드·서명·아이콘·서버 연결 진단 환경을 구성했습니다.",
+    "details": [
+      "app.config.ts·app.json·eas.json 구성: iOS Privacy Manifest(PrivacyInfo.xcprivacy)·암호화 수출 규정 면제·한국어 권한 설명 및 Android 불필요 권한(RECORD_AUDIO·SYSTEM_ALERT_WINDOW) 차단",
+      "로컬 Expo Config Plugin(with-papyrus-build.js) 추가: Android Release 평문 HTTP 통신 제어(usesCleartextTraffic) 및 프로덕션 업로드 키스토어(credentials/keystore.properties) 자동 서명 연동",
+      "스토어 규격 전용 앱 아이콘·어댑티브 아이콘·모노크롬 테마 아이콘·스플래시 생성기(generate-icons.mjs) 추가 및 기본 Expo 템플릿 아이콘 교체(iOS 1024x1024 알파 없는 24-bit RGB 준수)",
+      "실기기 단독 설치 시 API 주소 자동 프로토콜 정규화, 미적용 서버 입력값 로그인 시 자동 반영, 8초 타임아웃 및 /health 실시간 연결 확인 기능을 로그인·환경설정 화면에 추가",
+      "로컬 원클릭 APK/AAB 빌드·설치 스크립트(build-android.mjs — 로컬 APK 빌드 시 호스트 LAN IP 자동 주입), 키스토어 생성기(generate-keystore.mjs) 및 스토어 배포 가이드(DEPLOYMENT.md) 작성"
+    ],
+    "files": [
+      "apps/mobile/app.json",
+      "apps/mobile/app.config.ts",
+      "apps/mobile/eas.json",
+      "apps/mobile/plugins/with-papyrus-build.js",
+      "apps/mobile/scripts/build-android.mjs",
+      "apps/mobile/scripts/generate-keystore.mjs",
+      "apps/mobile/scripts/generate-icons.mjs",
+      "apps/mobile/src/shared/api/http.ts",
+      "apps/mobile/app/login.tsx",
+      "apps/mobile/app/(tabs)/profile.tsx",
+      "apps/mobile/DEPLOYMENT.md",
+      "package.json"
+    ],
+    "commit": null,
+    "author": "Antigravity"
+  },
+  {
     "id": "wl-20261231-021",
     "date": "2026-12-31",
     "title": "모바일 사건 AI 등록 미등록 후보(인물·국가·부대) 일괄 생성·진영 반영 및 앱 전반 기능·안정성 고도화",

@@ -2,21 +2,61 @@
   "expo": {
     "name": "Papyrus",
     "slug": "papyrus-mobile",
+    "description": "Papyrus 역사 아카이브 — 사건, 인물, 국가, 왕조 연대기 모바일 애플리케이션",
     "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "papyrus",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.papyrus.mobile"
+      "bundleIdentifier": "com.papyrus.mobile",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDisplayName": "Papyrus",
+        "NSPhotoLibraryUsageDescription": "인물 초상화 및 사건 대표 이미지를 아카이브에 업로드하기 위해 사진 보관함 접근 권한이 필요합니다.",
+        "NSCameraUsageDescription": "인물 초상화 및 역사 사료 이미지를 촬영하여 업로드하기 위해 카메라 접근 권한이 필요합니다."
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": ["CA92.1"]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": ["C617.1"]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": ["35F9.1"]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": ["E174.1"]
+          }
+        ]
+      }
     },
     "android": {
       "package": "com.papyrus.mobile",
-      "usesCleartextTraffic": true,
+      "versionCode": 20000,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "adaptiveIcon": {
-        "backgroundColor": "#171717",
+        "backgroundColor": "#0F0F14",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -36,9 +76,9 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 180,
           "resizeMode": "contain",
-          "backgroundColor": "#FFFFFF",
+          "backgroundColor": "#FAF8F5",
           "dark": {
-            "backgroundColor": "#171717"
+            "backgroundColor": "#0F0F14"
           }
         }
       ],
@@ -46,7 +86,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "인물 초상화 및 사건 대표 이미지를 업로드하기 위해 사진 보관함 접근이 필요합니다."
+          "photosPermission": "인물 초상화 및 사건 대표 이미지를 업로드하기 위해 사진 보관함 접근이 필요합니다.",
+          "cameraPermission": "인물 초상화 및 역사 사료 이미지를 촬영하기 위해 카메라 접근이 필요합니다.",
+          "microphonePermission": false
         }
       ]
     ],

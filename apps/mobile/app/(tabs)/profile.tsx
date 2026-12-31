@@ -16,6 +16,10 @@ import { Ionicons } from '@expo/vector-icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
 import { useAuthStore } from '@/src/entities/session/auth-store'
+import {
+  CURRENT_BUILD_ID,
+  useAppUpdateStore,
+} from '@/src/features/app-update/app-updater'
 import { accountApi, personsApi, qk } from '@/src/shared/api/endpoints'
 import {
   formatErrorMessage,
@@ -56,6 +60,8 @@ export default function ProfileTabScreen() {
   const signOut = useAuthStore((state) => state.signOut)
 
   const bookmarks = useBookmarkStore((state) => state.items)
+  const checkingUpdate = useAppUpdateStore((state) => state.checking)
+  const checkForUpdate = useAppUpdateStore((state) => state.checkForUpdate)
 
   // 계정 편집 상태
   const [editingProfile, setEditingProfile] = useState(false)
@@ -724,14 +730,24 @@ export default function ProfileTabScreen() {
           </View>
         </SectionCard>
 
-        {/* 앱 빌드 정보 */}
-        <SectionCard title="앱 정보">
+        {/* 앱 빌드 정보 및 인앱 업데이트 확인 */}
+        <SectionCard title="앱 정보 · 업데이트">
           <View style={styles.metaRow}>
             <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
               버전
             </Text>
             <Text style={[Typography.titleSm, { color: colors.text.primary }]}>
               v{appVersion} ({appVariant})
+            </Text>
+          </View>
+          <View style={[styles.metaRow, { marginTop: 6 }]}>
+            <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
+              빌드 ID
+            </Text>
+            <Text
+              style={[Typography.caption, { color: colors.text.secondary }]}
+            >
+              {CURRENT_BUILD_ID || '개발 모드'}
             </Text>
           </View>
           <View style={[styles.metaRow, { marginTop: 6 }]}>
@@ -744,6 +760,44 @@ export default function ProfileTabScreen() {
               {appIdentifier}
             </Text>
           </View>
+
+          {Platform.OS !== 'web' ? (
+            <Pressable
+              disabled={checkingUpdate}
+              onPress={() => {
+                haptics.light()
+                void checkForUpdate({ manual: true })
+              }}
+              style={[
+                styles.actionItem,
+                {
+                  marginTop: Space.md,
+                  backgroundColor: colors.brand.primarySoft,
+                  borderColor: colors.brand.primaryBorder,
+                },
+              ]}
+            >
+              {checkingUpdate ? (
+                <ActivityIndicator size="small" color={colors.brand.primary} />
+              ) : (
+                <>
+                  <Ionicons
+                    name="cloud-download-outline"
+                    size={18}
+                    color={colors.brand.primary}
+                  />
+                  <Text
+                    style={[
+                      Typography.titleSm,
+                      { color: colors.brand.primary },
+                    ]}
+                  >
+                    새 버전 업데이트 확인
+                  </Text>
+                </>
+              )}
+            </Pressable>
+          ) : null}
         </SectionCard>
 
         {/* 로그아웃 */}

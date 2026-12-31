@@ -9,14 +9,24 @@ dist/
 web-build/
 expo-env.d.ts
 
-# Native
+# Native & Signing secrets
 .kotlin/
+credentials/
 *.orig.*
 *.jks
+*.keystore
 *.p8
 *.p12
 *.key
 *.mobileprovision
+keystore.properties
+google-play-service-account*.json
+
+# Build outputs
+build-artifacts/
+*.apk
+*.aab
+*.ipa
 
 # Metro
 .metro-health-check*

@@ -9,6 +9,7 @@ import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
 import { useAuthStore } from '@/src/entities/session/auth-store'
 import { nav } from '@/src/shared/lib/nav'
 import { ThemeProvider, useTheme } from '@/src/shared/theme/theme-provider'
+import { AppUpdateModal } from '@/src/widgets/app-update/app-update-modal'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -22,9 +23,9 @@ const queryClient = new QueryClient({
 
 function NavigationShell() {
   const { colors, scheme } = useTheme()
-  const status = useAuthStore((s) => s.status)
-  const bootstrap = useAuthStore((s) => s.bootstrap)
-  const hydrateBookmarks = useBookmarkStore((s) => s.hydrate)
+  const status = useAuthStore((state) => state.status)
+  const bootstrap = useAuthStore((state) => state.bootstrap)
+  const hydrateBookmarks = useBookmarkStore((state) => state.hydrate)
   const segments = useSegments()
 
   useEffect(() => {
@@ -85,6 +86,7 @@ function NavigationShell() {
         <Stack.Screen name="ai-copilot" />
         <Stack.Screen name="bookmarks" />
       </Stack>
+      <AppUpdateModal ready />
     </>
   )
 }
