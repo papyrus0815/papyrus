@@ -1,14 +1,14 @@
-import React, { useRef, useState } from 'react'
-import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native'
+import React, { useEffect, useRef, useState } from 'react'
+import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
+import { haptics } from '@/src/shared/lib/haptics'
 import { Space } from '@/src/shared/theme/tokens'
+import { planSettle, shouldTurn } from './tab-pages.lib'
 
 /** 이만큼 옆으로 가야 넘기는 손짓으로 본다 — 위아래로 훑는 손짓과 헷갈리지 않게 */
 const START_DISTANCE = 18
 /** 화면 가장자리에서 시작한 손짓은 휴대폰의 뒤로 가기에 맡긴다 */
 const EDGE = 24
-const TURN_RATIO = 0.3
-const TURN_VELOCITY = 500
 
 /**
  * 탭 내용 — 옆으로 밀면 옆 탭이 손가락을 따라 들어온다.
@@ -18,12 +18,16 @@ export function TabPages<Key extends string>({
   tabKeys,
   active,
   onSelect,
+  onAim,
   hiddenAbove,
   children,
 }: {
   tabKeys: readonly Key[]
   active: Key
+  /** 옆 탭이 자리를 잡은 뒤 */
   onSelect: (key: Key) => void
+  /** 손을 놓아 넘어가기로 정해진 때 — 탭 표시는 화면보다 늦지 않게 먼저 옮긴다 */
+  onAim: (key: Key) => void
   /** 내용이 머리 위로 얼마나 올라가 있는지 — 옆 탭은 그만큼 내려서 첫 줄부터 보인다 */
   hiddenAbove: () => number
   children: (shown: Key) => React.ReactNode
@@ -37,22 +41,35 @@ export function TabPages<Key extends string>({
    */
   const [rest, setRest] = useState(0)
   const [peek, setPeek] = useState<{ key: Key; side: 1 | -1; top: number } | null>(null)
-  const settlingRef = useRef(false)
+  /** 미끄러지는 중이면 그 움직임을 곧바로 끝내는 함수 */
+  const finishRef = useRef<(() => void) | null>(null)
   const draggingRef = useRef(false)
 
+  // 연달아 밀면 다시 그려지기 전에 다음 손짓이 온다 — 손짓은 늘 이 값을 본다
+  const placeRef = useRef({ index: tabKeys.indexOf(active), rest: 0 })
   const activeIndex = tabKeys.indexOf(active)
+  useEffect(() => {
+    placeRef.current.index = activeIndex
+  }, [activeIndex])
 
-  const settle = (toValue: number, onDone: () => void) => {
-    settlingRef.current = true
+  const settle = (toValue: number, remaining: number, velocity: number, onDone: () => void) => {
+    let isDone = false
+    const finish = () => {
+      if (isDone) return
+      isDone = true
+      finishRef.current = null
+      onDone()
+    }
+    finishRef.current = () => {
+      shift.stopAnimation()
+      shift.setValue(toValue)
+      finish()
+    }
     Animated.timing(shift, {
       toValue,
-      duration: 190,
-      easing: Easing.out(Easing.cubic),
+      ...planSettle(remaining, velocity, width),
       useNativeDriver: true,
-    }).start(() => {
-      settlingRef.current = false
-      onDone()
-    })
+    }).start(finish)
   }
 
   const pan = Gesture.Pan()
@@ -61,33 +78,37 @@ export function TabPages<Key extends string>({
     .failOffsetY([-12, 12])
     .hitSlop({ left: -EDGE, right: -EDGE })
     .onStart(() => {
-      draggingRef.current = !settlingRef.current
+      // 아직 미끄러지는 중이면 기다리게 하지 않고 이어서 넘긴다
+      finishRef.current?.()
+      draggingRef.current = true
     })
     .onUpdate(({ translationX }) => {
       if (!draggingRef.current) return
+      const { index, rest: restNow } = placeRef.current
       const side = translationX < 0 ? 1 : -1
-      const key = tabKeys[activeIndex + side]
+      const key = tabKeys[index + side]
       if (key && peek?.key !== key) {
         setPeek({ key, side, top: Math.max(0, hiddenAbove()) })
       }
       // 더 넘길 탭이 없으면 조금만 끌려온다
-      shift.setValue(rest + (key ? translationX : translationX * 0.15))
+      shift.setValue(restNow + (key ? translationX : translationX * 0.15))
     })
     .onFinalize(({ translationX, velocityX }) => {
       if (!draggingRef.current) return
       draggingRef.current = false
+      const { index, rest: restNow } = placeRef.current
       const side = translationX < 0 ? 1 : -1
-      const key = tabKeys[activeIndex + side]
-      const isFarEnough =
-        Math.abs(translationX) > width * TURN_RATIO ||
-        // 되돌리며 놓은 것은 넘기지 않는다
-        (Math.abs(velocityX) > TURN_VELOCITY && velocityX * translationX > 0)
-      if (!key || !isFarEnough) {
-        settle(rest, () => setPeek(null))
+      const key = tabKeys[index + side]
+      if (!key || !shouldTurn(translationX, velocityX, width)) {
+        const pulled = key ? translationX : translationX * 0.15
+        settle(restNow, -pulled, velocityX, () => setPeek(null))
         return
       }
-      const nextRest = rest - side * width
-      settle(nextRest, () => {
+      const nextRest = restNow - side * width
+      haptics.selection()
+      onAim(key)
+      settle(nextRest, -side * width - translationX, velocityX, () => {
+        placeRef.current = { index: index + side, rest: nextRest }
         setRest(nextRest)
         setPeek(null)
         onSelect(key)

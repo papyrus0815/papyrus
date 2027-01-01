@@ -1,5 +1,27 @@
 [
   {
+    "id": "wl-20270101-011",
+    "date": "2027-01-01",
+    "title": "모바일 앱 — 탭을 옆으로 밀 때의 속도 다듬기",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "상세 화면의 탭이 늘 0.19초에 넘어가 천천히 밀다 놓으면 튀어 나가던 것을 고쳤다. 손가락 빠르기를 이어받고 남은 거리에 맞춰 0.2~0.32초에 멎는다.",
+    "details": [
+      "짧게 튕긴 손짓도 방향이 맞으면 넘기고, 되돌리며 놓으면 넘기지 않는다",
+      "미끄러지는 중에 다시 밀면 무시하지 않고 이어서 넘긴다",
+      "탭 표시와 진동은 화면이 다 넘어간 뒤가 아니라 손을 놓는 순간에 옮긴다",
+      "사건·인물·나라·가문 상세에 똑같이 적용된다"
+    ],
+    "files": [
+      "apps/mobile/src/shared/ui/tab-pages.tsx",
+      "apps/mobile/src/shared/ui/tab-pages.lib.ts",
+      "apps/mobile/src/shared/ui/detail-screen.tsx",
+      "apps/mobile/app/event/[id].tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270101-009",
     "date": "2027-01-01",
     "title": "모바일 앱 — 사건 상세에 지도",

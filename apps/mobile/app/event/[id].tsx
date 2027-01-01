@@ -114,6 +114,8 @@ export default function EventDetailScreen() {
   const [activeTab, setActiveTab] = useState<DetailTab>(
     TABS.find((item) => item === tab) ?? 'story',
   )
+  /** 밀어서 넘어가는 중인 탭 — 내용은 아직이지만 탭 표시는 먼저 옮긴다 */
+  const [aimedTab, setAimedTab] = useState<DetailTab | null>(null)
   const [childFinderOpen, setChildFinderOpen] = useState(false)
   const [actionsOpen, setActionsOpen] = useState(false)
   const [placeOpen, setPlaceOpen] = useState(false)
@@ -473,12 +475,16 @@ export default function EventDetailScreen() {
     scaleParts.length > 0 ? `하위 사건까지 합쳐 ${scaleParts.join(' · ')}` : null
 
   // 탭을 바꿔도 화면이 튀지 않도록, 탭이 위에 붙어 있을 때만 그 자리에서 새 내용을 시작한다
-  const selectTab = (nextTab: DetailTab) => {
-    haptics.selection()
+  const showTab = (nextTab: DetailTab) => {
+    setAimedTab(null)
     setActiveTab(nextTab)
     if (scrollOffsetRef.current > summaryHeightRef.current) {
       scrollRef.current?.scrollTo({ y: summaryHeightRef.current, animated: false })
     }
+  }
+  const selectTab = (nextTab: DetailTab) => {
+    haptics.selection()
+    showTab(nextTab)
   }
 
   const eventActions: ActionItem[] = [
@@ -1061,7 +1067,7 @@ export default function EventDetailScreen() {
               { key: 'outcome', label: '결과', count: outcomeTotalCount },
               { key: 'context', label: '연관', count: contextTotalCount },
             ]}
-            active={activeTab}
+            active={aimedTab ?? activeTab}
             onSelect={selectTab}
           />
         </View>
@@ -1069,7 +1075,8 @@ export default function EventDetailScreen() {
         <TabPages
           tabKeys={TABS}
           active={activeTab}
-          onSelect={selectTab}
+          onSelect={showTab}
+          onAim={setAimedTab}
           hiddenAbove={() => scrollOffsetRef.current - summaryHeightRef.current}
         >
           {(shown) => (
