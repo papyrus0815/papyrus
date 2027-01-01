@@ -1016,7 +1016,8 @@ export const aiApi = {
     httpRequest<EventFormAssistResponse>('/ai/assist/event-form', {
       method: 'POST',
       body: input,
-      timeoutMs: 60000,
+      // 최근 일은 인터넷에서 확인하고 쓰느라 더 걸린다
+      timeoutMs: 120000,
     }),
 
   assistPersonForm: (input: {

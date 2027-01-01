@@ -753,6 +753,10 @@ export interface EventFormAssistResponseDto {
   modelName: string
   fallbackNotice?: string | null
   errorDetail?: string | null
+  /** 최근 일이라 인터넷에서 확인했는지 — 오래된 사건이면 null */
+  webCheck?: 'checked' | 'notFound' | 'failed' | null
+  /** 확인할 때 본 곳 */
+  webSources?: { title: string; uri: string }[]
   diagnostics?: string[]
   latencyMs: number
 }

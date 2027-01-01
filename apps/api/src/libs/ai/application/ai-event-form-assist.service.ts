@@ -55,8 +55,21 @@ import {
   refineEventPersonRole,
 } from './event-person-matching'
 import { parseDateField } from './person-tenure-suggestions'
+import {
+  draftNeedsLookup,
+  guessRecency,
+  koreanToday,
+  lookUpRecentEvent,
+  UNCHECKED_BLOCK,
+  WEB_CHECK_NOTICE,
+  type WebCheck,
+  webBriefBlock,
+} from './recent-event-lookup'
 import { restorePseudonymsInText, wrapUntrustedDocumentBoundary } from '../domain/pii-security-guardrail'
-import { GeminiClientService } from '../infrastructure/gemini.service'
+import {
+  GeminiClientService,
+  type GeminiGroundingSource,
+} from '../infrastructure/gemini.service'
 import { QdrantVectorService, toSignedYear } from '../infrastructure/qdrant-vector.service'
 import { AiSecurityAuditService } from './ai-security-audit.service'
 import { htmlToNarrativeText, narrativeTextToHtml } from './narrative-text-html'
@@ -488,11 +501,14 @@ export class AiEventFormAssistService {
     )
 
     let modelName = 'papyrus-event-assist-fallback'
-    let fallbackNotice: string | null = null
-    let errorDetail: string | null = null
-    let rawJson: RawEventAssistJson | null = null
+    let fallbackNotice = null as string | null
+    let errorDetail = null as string | null
+    let rawJson = null as RawEventAssistJson | null
+    let webCheck = null as WebCheck | null
+    let webSources: GeminiGroundingSource[] = []
 
     if (!parsedDoc.containsSecretClause && this.geminiClient.isConfigured()) {
+      let webBrief = null as string | null
       const isBareQuery =
         parsedDoc.normalizedText.length <= 120 &&
         !parsedDoc.normalizedText.includes('\n')
@@ -500,6 +516,7 @@ export class AiEventFormAssistService {
         '당신은 역사·국제관계·법제 아카이브 플랫폼 Papyrus의 사건 등록 전문 어시스턴트입니다.',
         '사용자가 입력한 사건명, 한 줄 설명, 또는 사료/백과 원문을 분석하여 3단계(기본·참여국)와 4단계(진영·인물·조약·상위/연관 사건·위치 좌표) 전체 양식 JSON을 한국어로 정확히 작성하십시오.',
         '사용자가 사건명만 단독으로 입력한 경우에도 검증된 역사·국제관계 지식을 적극 활용하여 연월일·참여국·진영·핵심 인물·위치·설명을 풍부하게 채우십시오.',
+        `오늘은 ${koreanToday().label}(한국 시간)입니다. 당신이 배운 지식은 이보다 오래됐습니다. 오늘보다 앞선 날짜의 일은 이미 일어난 일로 쓰고, "예정"이라고 쓰지 마십시오.`,
         '필수 규칙:',
         '1. domain은 반드시 다음 9개 중 하나만 사용: POLITICS, DIPLOMACY, MILITARY, ECONOMY, SOCIETY, CULTURE, RELIGION, SCIENCE, OTHER.',
         '2. eventType은 다음 중 가장 알맞은 하나를 선택(없으면 null): WAR, BATTLE, UPRISING, ATTACK, PROTEST_VIOLENCE, POLITICAL_VIOLENCE, MOBILIZATION, MILITARY_FORMATION, TREATY, SUMMIT, WAR_DECLARATION, DECLARATION, VISIT, CRISIS, EXPANSION, STATEHOOD, TERRITORY, POWER_CHANGE, POWER_STRUGGLE, ELECTION, LAW_POLICY, INSTITUTION, INCIDENT, MOVEMENT, PARTY_RALLY, JUSTICE, ARREST_DETENTION, CRIME, COMPANY, MARKET, PRODUCT, CONSTRUCTION, DISASTER, DISCOVERY, CREATION, PRESS_PUBLICATION, CONVERSION, MIGRATION, PERSONAL. ⚠️ 주의: ATTACK은 영어 단어 뜻과 달리 "특정 인물 암살·민간인 학살"(예: 사라예보 암살, 9월 학살) 전용입니다! 군사 공습·폭격·포격·기뢰 투하·군항 기습·해전·포위전·상륙작전·교전(예: 세바스토폴 항구 기뢰 투하 및 공습, 진주만 기습, 런던 대공습)은 절대 ATTACK으로 쓰지 말고 반드시 BATTLE(전투·작전)을 선택하십시오(비군사 폭탄 테러·사보타주는 POLITICAL_VIOLENCE).',
@@ -529,7 +546,7 @@ export class AiEventFormAssistService {
         ? `연결된 정기 회의·시리즈 맥락: ${dto.seriesContext.title.trim()}${dto.seriesContext.editionLabel ? ` · ${dto.seriesContext.editionLabel}` : dto.seriesContext.edition ? ` · 제${dto.seriesContext.edition}회` : ''}`
         : ''
 
-      const userPrompt = [
+      const buildUserPrompt = () => [
         dto.currentTitle ? `현재 입력된 사건명: ${dto.currentTitle}` : '',
         dto.currentDomain ? `현재 선택된 분야 힌트: ${dto.currentDomain}` : '',
         dto.currentEventType
@@ -538,6 +555,7 @@ export class AiEventFormAssistService {
         parentCtxLine,
         participantHintLine,
         seriesCtxLine,
+        webBrief ? webBriefBlock(webBrief) : webCheck ? UNCHECKED_BLOCK : '',
         isBareQuery
           ? `분석 대상 사건 키워드(검증된 역사 지식을 적극 활용하여 양식 전체를 채우시오): ${piiSession.maskedText.slice(0, 500)}`
           : wrapUntrustedDocumentBoundary(piiSession.maskedText.slice(0, 10000)),
@@ -545,34 +563,67 @@ export class AiEventFormAssistService {
         .filter(Boolean)
         .join('\n')
 
-      try {
-        const cloudRes = await this.geminiClient.generateTextOrJson({
-          systemInstruction,
-          userPrompt,
-          responseJsonSchema: EVENT_ASSIST_JSON_SCHEMA,
-          primaryTimeoutMs: 45_000,
-          temperature: 0.1,
+      const writeDraft = async () => {
+        try {
+          const cloudRes = await this.geminiClient.generateTextOrJson({
+            systemInstruction,
+            userPrompt: buildUserPrompt(),
+            responseJsonSchema: EVENT_ASSIST_JSON_SCHEMA,
+            primaryTimeoutMs: 45_000,
+            temperature: 0.1,
+            preferredModel: dto.preferredModel,
+          })
+          const restored = restorePseudonymsInText(
+            cloudRes.text,
+            piiSession.restoreMap,
+          )
+          rawJson = tryParseJson<RawEventAssistJson>(restored)
+          modelName = cloudRes.modelName
+          fallbackNotice = cloudRes.fallbackNotice
+          if (!rawJson) {
+            errorDetail = `모델(${cloudRes.modelName}) 응답 JSON 파싱 실패 (응답 길이 ${cloudRes.text.length}자)`
+            this.logger.warn(
+              `[assistEventForm] ${errorDetail} | snippet=${cloudRes.text.slice(0, 200)}`,
+            )
+            fallbackNotice = `AI 모델(${cloudRes.modelName}) 응답이 중간에 잘리거나 형식이 어긋나 기본값만 채웠습니다. Gemini 3 Flash 모델로 다시 시도해 주세요.`
+          }
+        } catch (err) {
+          errorDetail = err instanceof Error ? err.message : String(err)
+          this.logger.error(`[assistEventForm] Gemini 호출 실패: ${errorDetail}`)
+          fallbackNotice = `AI 모델 호출 실패로 규칙 기반 폴백만 적용했습니다: ${errorDetail}`
+          rawJson = null
+        }
+      }
+
+      const checkWeb = async () => {
+        const found = await lookUpRecentEvent(this.geminiClient, {
+          query: [piiSession.maskedText.slice(0, 500), parentCtxLine, seriesCtxLine]
+            .filter(Boolean)
+            .join('\n'),
           preferredModel: dto.preferredModel,
         })
-        const restored = restorePseudonymsInText(
-          cloudRes.text,
-          piiSession.restoreMap,
-        )
-        rawJson = tryParseJson<RawEventAssistJson>(restored)
-        modelName = cloudRes.modelName
-        fallbackNotice = cloudRes.fallbackNotice
-        if (!rawJson) {
-          errorDetail = `모델(${cloudRes.modelName}) 응답 JSON 파싱 실패 (응답 길이 ${cloudRes.text.length}자)`
-          this.logger.warn(
-            `[assistEventForm] ${errorDetail} | snippet=${cloudRes.text.slice(0, 200)}`,
-          )
-          fallbackNotice = `AI 모델(${cloudRes.modelName}) 응답이 중간에 잘리거나 형식이 어긋나 기본값만 채웠습니다. Gemini 3 Flash 모델로 다시 시도해 주세요.`
+        webCheck = found.status
+        webSources = found.sources
+        webBrief = found.brief
+      }
+
+      const recency = guessRecency(parsedDoc.normalizedText)
+      if (recency === 'recent') await checkWeb()
+      await writeDraft()
+      // 연도를 적지 않은 이름은 초안의 날짜를 보고서야 최근 일인지 안다
+      if (recency === 'unknown' && isBareQuery && draftNeedsLookup(rawJson)) {
+        const firstDraft = rawJson
+        await checkWeb()
+        if (webCheck !== 'failed') {
+          await writeDraft()
+          if (!rawJson && firstDraft) {
+            rawJson = firstDraft
+            errorDetail = null
+            fallbackNotice = null
+            webCheck = 'failed'
+            webSources = []
+          }
         }
-      } catch (err) {
-        errorDetail = err instanceof Error ? err.message : String(err)
-        this.logger.error(`[assistEventForm] Gemini 호출 실패: ${errorDetail}`)
-        fallbackNotice = `AI 모델 호출 실패로 규칙 기반 폴백만 적용했습니다: ${errorDetail}`
-        rawJson = null
       }
     }
 
@@ -814,6 +865,16 @@ export class AiEventFormAssistService {
     const eventDiagnostics: string[] = [
       `처리 모델: ${modelName} (${latencyMs}ms)`,
     ]
+    if (webCheck && webCheck !== 'checked') {
+      fallbackNotice = [WEB_CHECK_NOTICE[webCheck], fallbackNotice]
+        .filter(Boolean)
+        .join(' ')
+    }
+    if (webSources.length > 0) {
+      eventDiagnostics.push(
+        `인터넷에서 확인한 곳: ${webSources.map((source) => source.title).join(', ')}`,
+      )
+    }
     if (fallbackNotice) eventDiagnostics.push(fallbackNotice)
     if (errorDetail) eventDiagnostics.push(`오류 상세: ${errorDetail}`)
     if (step4Matched.unmatchedRelatedHints.length > 0) {
@@ -897,6 +958,8 @@ export class AiEventFormAssistService {
       modelName,
       fallbackNotice,
       errorDetail,
+      webCheck,
+      webSources,
       diagnostics: eventDiagnostics,
       latencyMs,
     }

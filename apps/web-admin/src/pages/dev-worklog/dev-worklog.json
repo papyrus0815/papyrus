@@ -1,5 +1,28 @@
 [
   {
+    "id": "wl-20270101-007",
+    "date": "2027-01-01",
+    "title": "사건 등록 AI — 최근 사건은 인터넷에서 확인하고 쓰기",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "사건 등록 AI가 배운 지식만으로 답해 최근 사건을 옛일로 적던 것을 고쳤다. 최근 10년 안의 일은 먼저 검색해 사실을 모은 뒤 그것을 근거로 초안을 쓴다.",
+    "details": [
+      "입력에 최근 연도나 '최근·올해' 같은 말이 있으면 먼저 검색하고, 연도가 없으면 초안의 날짜를 보고 판단한다. 옛 사건과 붙여 넣은 긴 글은 예전처럼 바로 쓴다",
+      "오늘 날짜를 알려 이미 일어난 일을 '예정'이라고 쓰지 않게 했다",
+      "모델이 검색하지 않고 기억으로 답하면 한 번 다시 시킨다. 확인하지 못하면 모르는 칸을 비우고 화면에 알린다",
+      "응답에 webCheck·webSources 추가. 앱은 채운 결과 아래에 참고한 곳을 보이고, 웹은 기존 진단 줄과 알림으로 보인다",
+      "앱의 기다리는 시간을 60초에서 120초로 늘리고 오래 걸릴 수 있음을 알린다"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/recent-event-lookup.ts",
+      "apps/api/src/libs/ai/application/ai-event-form-assist.service.ts",
+      "apps/mobile/src/widgets/ai-assist/ai-fill-sheet.tsx",
+      "apps/mobile/app/event/form.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270101-005",
     "date": "2027-01-01",
     "title": "모바일 앱 — 나라 상세에 정치, 군사·외교, 땅·살림 / 사건 목록 정렬·필터 기억",

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { SHARED_AI_MODELS } from '@/src/shared/api/endpoints'
 import { haptics } from '@/src/shared/lib/haptics'
+import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Typography } from '@/src/shared/theme/tokens'
 import {
@@ -15,6 +16,8 @@ import { ChoiceChip, GrowingInput, SheetButton } from '@/src/shared/ui/form-fiel
 export interface AiFillResult {
   filledLabels: string[]
   foundCount: number
+  /** 최근 일을 인터넷에서 확인한 결과 */
+  webCheck?: { checked: boolean; text: string } | null
 }
 
 /** 묻고 → 채우고 → 무엇을 채웠는지 보여 주는 AI 창 */
@@ -25,6 +28,7 @@ export function AiFillSheet({
   examples,
   visible,
   loading,
+  loadingHint,
   seedText,
   overwrite,
   result,
@@ -41,6 +45,8 @@ export function AiFillSheet({
   examples: readonly string[]
   visible: boolean
   loading: boolean
+  /** 오래 걸릴 수 있을 때 기다리는 동안 보여 줄 말 */
+  loadingHint?: string
   seedText: string
   overwrite: boolean
   result: AiFillResult | null
@@ -135,6 +141,30 @@ export function AiFillSheet({
               아직 등록되지 않은 나라·인물·부대도 {result.foundCount}건 찾았어요.
             </Text>
           ) : null}
+          {result.webCheck ? (
+            <View style={styles.webCheck}>
+              <Ionicons
+                name={result.webCheck.checked ? 'globe-outline' : 'alert-circle-outline'}
+                size={18}
+                color={
+                  result.webCheck.checked ? colors.text.muted : colors.text.primary
+                }
+              />
+              <Text
+                style={[
+                  Typography.bodySm,
+                  styles.flex,
+                  {
+                    color: result.webCheck.checked
+                      ? colors.text.muted
+                      : colors.text.primary,
+                  },
+                ]}
+              >
+                {keepWords(result.webCheck.text)}
+              </Text>
+            </View>
+          ) : null}
         </>
       ) : (
         <>
@@ -149,6 +179,11 @@ export function AiFillSheet({
               style={styles.promptText}
             />
           </View>
+          {loading && loadingHint ? (
+            <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
+              {keepWords(loadingHint)}
+            </Text>
+          ) : null}
           {promptText.trim() ? null : (
             <View style={styles.chips}>
               {examples.map((example) => (
@@ -251,6 +286,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
   },
+  webCheck: { flexDirection: 'row', alignItems: 'flex-start', gap: 7 },
   promptBox: { borderRadius: Radii.md, padding: 14 },
   promptText: { fontSize: 16, lineHeight: 24 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

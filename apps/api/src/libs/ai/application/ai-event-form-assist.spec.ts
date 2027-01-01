@@ -88,6 +88,41 @@ describe('AiEventFormAssistService.assistEventForm — 날짜', () => {
     expect(call.systemInstruction).toContain('"YYYY-MM-DD"')
   })
 
+  it('최근 일은 인터넷에서 먼저 확인하고, 옛일은 바로 쓴다', async () => {
+    const { service, geminiClient } = createService({
+      ...base,
+      title: '한미 정상회담',
+      startEra: 'AD',
+      startDate: '2026-12-18',
+    })
+    const draft = await geminiClient.generateTextOrJson()
+    geminiClient.generateTextOrJson.mockClear()
+    geminiClient.generateTextOrJson
+      .mockResolvedValueOnce({
+        text: '확인: 예\n시작일: 2026-12-18',
+        groundingSources: [{ title: 'korea.kr', uri: 'https://example.com' }],
+      })
+      .mockResolvedValueOnce(draft)
+    const recent = await service.assistEventForm(
+      { promptOrText: '가장 최근의 한미 정상회담' },
+      'acc-1',
+    )
+    const calls = geminiClient.generateTextOrJson.mock.calls
+    expect(calls).toHaveLength(2)
+    expect(calls[0][0].useGoogleSearch).toBe(true)
+    expect(calls[1][0].userPrompt).toContain('시작일: 2026-12-18')
+    expect(recent.webCheck).toBe('checked')
+    expect(recent.webSources).toHaveLength(1)
+
+    geminiClient.generateTextOrJson.mockClear()
+    const old = await service.assistEventForm(
+      { promptOrText: '1882년 조미수호통상조약' },
+      'acc-1',
+    )
+    expect(geminiClient.generateTextOrJson).toHaveBeenCalledTimes(1)
+    expect(old.webCheck).toBeNull()
+  })
+
   it('연·월까지만 아는 기간 사건과 기원전 사건', async () => {
     const { service } = createService({
       ...base,

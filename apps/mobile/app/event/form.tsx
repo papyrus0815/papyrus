@@ -87,6 +87,7 @@ import {
   SIDE_SLOTS,
   type SideSlotDraft,
 } from '@/src/widgets/event-form/form-draft.types'
+import { formatSources } from '@/src/widgets/event-detail/child-suggestions.lib'
 import {
   AddMoreButton,
   AddTextRow,
@@ -959,13 +960,23 @@ export default function EventFormScreen() {
       setAiResult({
         filledLabels: [...filledLabels],
         foundCount: unmatchedTotal,
+        webCheck: res.webCheck
+          ? {
+              checked: res.webCheck === 'checked',
+              text:
+                res.webCheck === 'checked'
+                  ? formatSources(res.webSources ?? [], 0)
+                  : (res.fallbackNotice ?? ''),
+            }
+          : null,
       })
       if (step === 'domain') goToStep('basic')
       setAiSheetOpen(true)
       setDirty(true)
       haptics.success()
 
-      if (res.fallbackNotice) {
+      // 인터넷에서 확인하지 못했다는 말은 결과 창에 적혀 있다
+      if (res.fallbackNotice && (!res.webCheck || res.webCheck === 'checked')) {
         showDialog('다른 AI가 대신 썼어요', res.fallbackNotice, [], 'happy')
       }
     } catch (err) {
@@ -2582,6 +2593,7 @@ export default function EventFormScreen() {
         examples={AI_EXAMPLES}
         visible={aiSheetOpen}
         loading={aiLoading}
+        loadingHint="최근 일이면 인터넷에서 확인하느라 1분쯤 걸릴 수 있어요."
         seedText={title}
         overwrite={aiOverwrite}
         result={aiResult}
