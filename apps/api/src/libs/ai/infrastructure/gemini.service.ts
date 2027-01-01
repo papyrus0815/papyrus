@@ -266,6 +266,7 @@ interface GeminiApiResponse {
     }
     groundingMetadata?: {
       groundingChunks?: GeminiGroundingChunk[]
+      webSearchQueries?: string[]
     }
   }>
   error?: GeminiApiError
@@ -714,6 +715,8 @@ export class GeminiClientService {
     requestedModel: string
     fallbackNotice: string | null
     groundingSources: GeminiGroundingSource[]
+    /** 검색을 하고도 출처 목록을 빠뜨린 답이 있어, 검색했는지는 이것으로 본다 */
+    searchedWeb: boolean
   }> {
     const apiKey = this.resolveApiKey()
     if (!apiKey) {
@@ -1073,6 +1076,9 @@ export class GeminiClientService {
           requestedModel,
           fallbackNotice,
           groundingSources,
+          searchedWeb:
+            groundingSources.length > 0 ||
+            (firstCandidate?.groundingMetadata?.webSearchQueries?.length ?? 0) > 0,
         }
       }
 

@@ -312,7 +312,7 @@ export function ChildSuggestionsSheet({
                 아직 없는 사건을 찾고 있어요
               </Text>
               <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-                보통 10초 남짓, 길면 1분쯤 걸려요
+                {'요즘까지 이어진 일은 인터넷도 찾아보느라\n1~2분 걸릴 수 있어요'}
               </Text>
             </View>
           ) : (

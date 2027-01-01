@@ -284,6 +284,53 @@ describe('AiEventCollectionPlanService', () => {
     ).toContain('카르스 포위전')
   })
 
+  it('요즘까지 이어지는 사건은 최근 일을 인터넷에서 먼저 찾아 함께 넘긴다', async () => {
+    const { service, prisma, geminiClient } = createMocks()
+    const thisYear = new Date().getFullYear()
+    prisma.event.findFirst.mockResolvedValue({
+      id: 'ev-war',
+      title: '미국-이란 전쟁',
+      domain: 'MILITARY',
+      type: 'WAR',
+      startEra: 'AD',
+      startYear: 1979,
+      endYear: null,
+      countryRelations: [],
+      sides: [],
+      phases: [],
+      childEvents: [{ id: 'child', title: '공습', startEra: 'AD', startYear: thisYear - 2 }],
+    })
+    geminiClient.generateTextOrJson.mockImplementation(async (request) =>
+      request.responseJsonSchema
+        ? {
+            text: JSON.stringify({ phases: [], childEvents: [] }),
+            modelName: 'gemini',
+            fallbackNotice: null,
+            groundingSources: [],
+          }
+        : {
+            text: '확인: 예\n최근에 벌어진 일',
+            // 검색하고도 출처를 빠뜨린 답도 검색한 것으로 본다
+            searchedWeb: true,
+            groundingSources: request.systemInstruction.includes(`${thisYear}년 안에서`)
+              ? [{ title: 'news', uri: 'https://news.example' }]
+              : [],
+          },
+    )
+
+    const result = await service.assistEventCollectionPlan(
+      { eventId: 'ev-war', mode: 'children' },
+      'acc-1',
+    )
+    const calls = geminiClient.generateTextOrJson.mock.calls
+    // 해마다 나눠 찾고, 마지막에 정리한다
+    expect(calls.length).toBeGreaterThan(2)
+    expect(calls.at(-1)?.[0].userPrompt).toContain('최근에 벌어진 일')
+    expect(calls.at(-1)?.[0].useGoogleSearch).toBe(false)
+    expect(result.sources).toHaveLength(1)
+    expect(result.fallbackNotice).toBeNull()
+  })
+
   it('존재하지 않는 사건 ID 요청 시 NotFoundException을 던진다', async () => {
     const { service, prisma } = createMocks()
     prisma.event.findFirst.mockResolvedValue(null)

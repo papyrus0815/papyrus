@@ -1,5 +1,27 @@
 [
   {
+    "id": "wl-20270101-012",
+    "date": "2027-01-01",
+    "title": "하위 사건 찾기 AI — 요즘까지 이어진 일은 해마다 인터넷에서 찾기",
+    "category": "AI",
+    "status": "DONE",
+    "summary": "미국-이란 전쟁처럼 아직 이어지는 묶음 사건에서 최근 하위 사건이 나오지 않던 것을 고쳤다. 마지막으로 등록된 해부터 오늘까지를 해마다 나눠 검색한 뒤 그 내용으로 제안을 쓴다.",
+    "details": [
+      "오늘 날짜를 알려 주지 않아 모델이 배운 때까지의 일만 제안하던 것이 원인",
+      "국면·하위 사건에 적힌 해로 이어지는 일인지 판단한다. 끝난 옛 전쟁은 예전처럼 바로 찾는다",
+      "검색하고도 출처 목록을 빠뜨리는 답을 검색 안 한 것으로 잘못 보던 판단을 고쳤다(searchedWeb). 사건 등록 AI에도 적용된다",
+      "확인하지 못한 해는 이름을 대어 알린다. 이름이 달라도 날짜와 내용이 같으면 다시 제안하지 않게 했다"
+    ],
+    "files": [
+      "apps/api/src/libs/ai/application/recent-event-lookup.ts",
+      "apps/api/src/libs/ai/application/ai-event-collection-plan.service.ts",
+      "apps/api/src/libs/ai/infrastructure/gemini.service.ts",
+      "apps/mobile/src/widgets/event-detail/child-suggestions-sheet.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270101-011",
     "date": "2027-01-01",
     "title": "모바일 앱 — 탭을 옆으로 밀 때의 속도 다듬기",

@@ -3,6 +3,8 @@ import {
   guessRecency,
   koreanToday,
   lookUpRecentEvent,
+  recentSearchStart,
+  splitYears,
 } from './recent-event-lookup'
 
 const NOW = new Date('2027-01-01T02:00:00Z')
@@ -74,4 +76,38 @@ describe('lookUpRecentEvent', () => {
 
 it('한국 날짜로 센다', () => {
   expect(koreanToday(new Date('2026-12-31T16:00:00Z')).label).toBe('2027년 1월 1일')
+})
+
+describe('recentSearchStart', () => {
+  const start = (startYear: number | null, endYear: number | null, knownYears: number[]) =>
+    recentSearchStart({ startYear, endYear, knownYears }, NOW)
+
+  it('끝나지 않고 요즘까지 이어진 일은 마지막으로 적힌 해부터 찾는다', () => {
+    expect(start(1979, null, [1988, 2020, 2024])).toBe(2024)
+    expect(start(2026, null, [])).toBe(2026)
+  })
+
+  it('오래 기록이 끊겼어도 십 년 안쪽만 찾는다', () => {
+    expect(start(1979, null, [1988])).toBe(2017)
+  })
+
+  it('이미 끝난 옛일과 끝을 적지 않은 옛일은 찾지 않는다', () => {
+    expect(start(1950, 1953, [1953])).toBeNull()
+    expect(start(1519, null, [1521])).toBeNull()
+  })
+})
+
+describe('splitYears', () => {
+  it('가까운 해는 하나씩, 연초에는 작년과 묶고, 먼 해는 한꺼번에 묻는다', () => {
+    expect(splitYears(2024, 2027, NOW)).toEqual(['2026년과 2027년', '2025년', '2024년'])
+    expect(splitYears(2017, 2027, NOW)).toEqual([
+      '2026년과 2027년',
+      '2025년',
+      '2024년',
+      '2017년부터 2023년',
+    ])
+    expect(splitYears(2026, 2027, new Date('2027-08-01'))).toEqual(['2027년', '2026년'])
+    expect(splitYears(2027, 2027, NOW)).toEqual(['2027년'])
+    expect(splitYears(2019, 2020, NOW)).toEqual(['2020년', '2019년'])
+  })
 })

@@ -1159,7 +1159,8 @@ export const aiApi = {
       {
         method: 'POST',
         body: { ...input, mode: 'children' },
-        timeoutMs: 150000,
+        // 요즘까지 이어진 일은 해마다 인터넷에서 찾아 온 뒤에 쓴다
+        timeoutMs: 180000,
       },
     ),
 
