@@ -7,6 +7,7 @@ import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
+import { useEventListPrefs } from '@/src/entities/event/event-list-prefs-store'
 import { useRecentStore } from '@/src/entities/recent/recent-store'
 import { useAuthStore } from '@/src/entities/session/auth-store'
 import { nav } from '@/src/shared/lib/nav'
@@ -38,6 +39,7 @@ function NavigationShell() {
   const bootstrap = useAuthStore((state) => state.bootstrap)
   const hydrateBookmarks = useBookmarkStore((state) => state.hydrate)
   const hydrateRecents = useRecentStore((state) => state.hydrate)
+  const hydrateEventPrefs = useEventListPrefs((state) => state.hydrate)
   const segments = useSegments()
   const [splashing, setSplashing] = useState(true)
   const endSplash = useCallback(() => setSplashing(false), [])
@@ -46,7 +48,8 @@ function NavigationShell() {
     void bootstrap()
     void hydrateBookmarks()
     void hydrateRecents()
-  }, [bootstrap, hydrateBookmarks, hydrateRecents])
+    void hydrateEventPrefs()
+  }, [bootstrap, hydrateBookmarks, hydrateRecents, hydrateEventPrefs])
 
   useEffect(() => {
     if (status === 'booting') return

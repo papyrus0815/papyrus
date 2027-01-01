@@ -30,6 +30,7 @@ import {
   historicalCountriesApi,
   qk,
 } from '@/src/shared/api/endpoints'
+import { useEventListPrefs } from '@/src/entities/event/event-list-prefs-store'
 import { formatErrorMessage } from '@/src/shared/api/http'
 import type { EventItem } from '@/src/shared/api/types'
 import {
@@ -66,15 +67,11 @@ import {
   EVENT_DOMAINS,
   EVENT_DOMAIN_ORDER,
   EVENT_TYPE_LABELS,
-  type EventDomainKey,
   getDomainBarColor,
   Radii,
   Space,
   Typography,
 } from '@/src/shared/theme/tokens'
-
-type ViewMode = 'card' | 'timeline'
-type SortOrder = 'chrono_asc' | 'chrono_desc' | 'recent' | 'title'
 
 function eventSortTimestamp(eventItem: EventItem): number | null {
   const parsed = parseEventIsoDate(eventItem.startDate)
@@ -103,28 +100,28 @@ export default function EventsTabScreen() {
   const queryClient = useQueryClient()
   const insets = useSafeAreaInsets()
 
-  const [viewMode, setViewMode] = useState<ViewMode>('card')
-  const [sortOrder, setSortOrder] = useState<SortOrder>('chrono_desc')
+  // 보기·정렬·필터는 휴대폰에 남아 다음에 들어와도 그대로다
+  const prefsReady = useEventListPrefs((state) => state.ready)
+  const changePrefs = useEventListPrefs((state) => state.change)
+  const clearFilters = useEventListPrefs((state) => state.clearFilters)
+  const {
+    viewMode,
+    sortOrder,
+    groupByCentury,
+    domain: selectedDomain,
+    subtype: selectedSubtype,
+    century: selectedCentury,
+    polity: selectedPolity,
+    kind: kindFilter,
+    includeSubEvents,
+    onlyMissingDesc,
+    onlyMissingCountry,
+  } = useEventListPrefs((state) => state.prefs)
   const [searchText, setSearchText] = useState('')
-  const [selectedDomain, setSelectedDomain] = useState<EventDomainKey | undefined>(
-    undefined,
-  )
-  const [selectedSubtype, setSelectedSubtype] = useState<string | null>(null)
-  const [selectedCentury, setSelectedCentury] = useState<number | null>(null)
-  const [selectedPolity, setSelectedPolity] = useState<{
-    id: string
-    label: string
-    isHistorical: boolean
-  } | null>(null)
 
-  const [kindFilter, setKindFilter] = useState<'ALL' | 'SINGLE' | 'COLLECTION'>('ALL')
-  const [includeSubEvents, setIncludeSubEvents] = useState(false)
   const [centurySheetOpen, setCenturySheetOpen] = useState(false)
   const { hidden: createHidden, onScroll: handleListScroll } = useHideOnScroll()
   const listRef = useRef<SectionList<EventItem>>(null)
-  const [groupByCentury, setGroupByCentury] = useState(true)
-  const [onlyMissingDesc, setOnlyMissingDesc] = useState(false)
-  const [onlyMissingCountry, setOnlyMissingCountry] = useState(false)
 
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [filterSheetOpen, setFilterSheetOpen] = useState(false)
@@ -151,6 +148,7 @@ export default function EventsTabScreen() {
   const eventsQuery = useQuery({
     queryKey: qk.events.list(filterParams),
     queryFn: () => eventsApi.getEvery(filterParams),
+    enabled: prefsReady,
   })
 
   const countriesQuery = useQuery({
@@ -366,15 +364,7 @@ export default function EventsTabScreen() {
 
   const resetAllFilters = () => {
     haptics.selection()
-    setSelectedDomain(undefined)
-    setSelectedSubtype(null)
-    setSelectedCentury(null)
-    setSelectedPolity(null)
-    setSortOrder('chrono_desc')
-    setKindFilter('ALL')
-    setIncludeSubEvents(false)
-    setOnlyMissingDesc(false)
-    setOnlyMissingCountry(false)
+    clearFilters()
     setSearchText('')
   }
 
@@ -384,35 +374,35 @@ export default function EventsTabScreen() {
         ? {
             key: 'polity',
             label: selectedPolity.label,
-            clear: () => setSelectedPolity(null),
+            clear: () => changePrefs({ polity: null }),
           }
         : null,
       includeSubEvents
         ? {
             key: 'sub',
             label: '하위 사건 포함',
-            clear: () => setIncludeSubEvents(false),
+            clear: () => changePrefs({ includeSubEvents: false }),
           }
         : null,
       kindFilter !== 'ALL'
         ? {
             key: 'kind',
             label: kindFilter === 'COLLECTION' ? '묶음 사건' : '단일 사건',
-            clear: () => setKindFilter('ALL'),
+            clear: () => changePrefs({ kind: 'ALL' }),
           }
         : null,
       onlyMissingDesc
         ? {
             key: 'desc',
             label: '개요 없음',
-            clear: () => setOnlyMissingDesc(false),
+            clear: () => changePrefs({ onlyMissingDesc: false }),
           }
         : null,
       onlyMissingCountry
         ? {
             key: 'country',
             label: '참여국 없음',
-            clear: () => setOnlyMissingCountry(false),
+            clear: () => changePrefs({ onlyMissingCountry: false }),
           }
         : null,
     ].filter((entry) => entry !== null)
@@ -516,7 +506,7 @@ export default function EventsTabScreen() {
                   key={opt.key}
                   onPress={() => {
                     haptics.selection()
-                    setViewMode(opt.key)
+                    changePrefs({ viewMode: opt.key })
                   }}
                   hitSlop={4}
                   accessibilityRole="button"
@@ -560,8 +550,7 @@ export default function EventsTabScreen() {
           <Pressable
             onPress={() => {
               haptics.selection()
-              setSelectedDomain(undefined)
-              setSelectedSubtype(null)
+              changePrefs({ domain: null, subtype: null })
             }}
             style={[
               styles.chip,
@@ -600,8 +589,7 @@ export default function EventsTabScreen() {
                 key={domKey}
                 onPress={() => {
                   haptics.selection()
-                  setSelectedDomain(active ? undefined : domKey)
-                  setSelectedSubtype(null)
+                  changePrefs({ domain: active ? null : domKey, subtype: null })
                 }}
                 style={[
                   styles.chip,
@@ -651,7 +639,7 @@ export default function EventsTabScreen() {
                   key={subtypeKey}
                   onPress={() => {
                     haptics.selection()
-                    setSelectedSubtype(active ? null : subtypeKey)
+                    changePrefs({ subtype: active ? null : subtypeKey })
                   }}
                   style={[
                     styles.subtypeChip,
@@ -684,7 +672,7 @@ export default function EventsTabScreen() {
         ) : null}
       </View>
 
-      {eventsQuery.isLoading ? (
+      {!prefsReady || eventsQuery.isLoading ? (
         <LoadingState label="사건을 펼치고 있어요" />
       ) : eventsQuery.isError ? (
         <ErrorState
@@ -757,7 +745,7 @@ export default function EventsTabScreen() {
                     hitSlop={8}
                     onPress={() => {
                       haptics.selection()
-                      setSelectedCentury(null)
+                      changePrefs({ century: null })
                     }}
                   >
                     <Text
@@ -825,7 +813,7 @@ export default function EventsTabScreen() {
         visible={centurySheetOpen}
         buckets={centuryBuckets}
         selected={selectedCentury}
-        onSelect={setSelectedCentury}
+        onSelect={(century) => changePrefs({ century })}
         onClose={() => setCenturySheetOpen(false)}
       />
 
@@ -840,14 +828,16 @@ export default function EventsTabScreen() {
         }
         onSelect={(option) => {
           if (!option) {
-            setSelectedPolity(null)
+            changePrefs({ polity: null })
             return
           }
           const [prefix, rawId] = option.id.split(':')
-          setSelectedPolity({
-            id: rawId,
-            label: option.label,
-            isHistorical: prefix === 'hist',
+          changePrefs({
+            polity: {
+              id: rawId,
+              label: option.label,
+              isHistorical: prefix === 'hist',
+            },
           })
         }}
         onClose={() => setPolityPickerOpen(false)}
@@ -980,7 +970,7 @@ export default function EventsTabScreen() {
                     key={opt.key}
                     onPress={() => {
                       haptics.selection()
-                      setSortOrder(opt.key)
+                      changePrefs({ sortOrder: opt.key })
                     }}
                     style={[
                       styles.sheetChip,
@@ -1029,7 +1019,7 @@ export default function EventsTabScreen() {
                     key={opt.key}
                     onPress={() => {
                       haptics.selection()
-                      setKindFilter(opt.key)
+                      changePrefs({ kind: opt.key })
                     }}
                     style={[
                       styles.sheetChip,
@@ -1068,7 +1058,7 @@ export default function EventsTabScreen() {
               <Pressable
                 onPress={() => {
                   haptics.selection()
-                  setIncludeSubEvents((prev) => !prev)
+                  changePrefs({ includeSubEvents: !includeSubEvents })
                 }}
                 accessibilityState={{ selected: includeSubEvents }}
                 style={[
@@ -1100,7 +1090,7 @@ export default function EventsTabScreen() {
               <Pressable
                 onPress={() => {
                   haptics.selection()
-                  setGroupByCentury((prev) => !prev)
+                  changePrefs({ groupByCentury: !groupByCentury })
                 }}
                 style={[
                   styles.sheetChip,
@@ -1131,7 +1121,7 @@ export default function EventsTabScreen() {
               <Pressable
                 onPress={() => {
                   haptics.selection()
-                  setOnlyMissingDesc((prev) => !prev)
+                  changePrefs({ onlyMissingDesc: !onlyMissingDesc })
                 }}
                 style={[
                   styles.sheetChip,
@@ -1162,7 +1152,7 @@ export default function EventsTabScreen() {
               <Pressable
                 onPress={() => {
                   haptics.selection()
-                  setOnlyMissingCountry((prev) => !prev)
+                  changePrefs({ onlyMissingCountry: !onlyMissingCountry })
                 }}
                 style={[
                   styles.sheetChip,
