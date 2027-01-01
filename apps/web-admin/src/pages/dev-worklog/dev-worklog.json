@@ -1,5 +1,31 @@
 [
   {
+    "id": "wl-20270101-009",
+    "date": "2027-01-01",
+    "title": "모바일 앱 — 사건 상세에 지도",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "좌표가 있는 사건은 장소 아래에 작은 지도를 보이고, 여러 곳에서 벌어진 묶음 사건은 전개 탭에서 하위 사건을 차례대로 번호로 짚어 간다. 좌표가 없으면 아무것도 보이지 않는다.",
+    "details": [
+      "작은 지도는 움직이지 않아 스크롤과 탭 밀기를 방해하지 않고, 누르면 전체 화면으로 열린다",
+      "전체 화면에서 밀기·두 손가락 확대·두 번 누르기·모두 보이게·이전과 다음 사건·지도 앱에서 보기",
+      "겹친 곳은 하나로 묶고, 누르면 벌려 보인다. 같은 곳이면 누를 때마다 다음 사건으로 넘긴다",
+      "웹과 같은 국경 없는 지형 그림(Esri)을 쓴다. 오늘날 도시 이름은 끄고 켤 수 있고 1950년 뒤 사건만 처음부터 켜 둔다",
+      "새 네이티브 부품 없이 그림 조각을 직접 이어 붙였다. 좌표 없는 하위 사건 수는 지도 아래에 알린다"
+    ],
+    "files": [
+      "apps/mobile/src/shared/ui/map/map.lib.ts",
+      "apps/mobile/src/shared/ui/map/map-canvas.tsx",
+      "apps/mobile/src/shared/ui/map/map-tiles.tsx",
+      "apps/mobile/src/shared/ui/map/map-pins.tsx",
+      "apps/mobile/src/widgets/event-detail/event-map-viewer.tsx",
+      "apps/mobile/src/widgets/event-detail/event-map-preview.tsx",
+      "apps/mobile/app/event/[id].tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270101-007",
     "date": "2027-01-01",
     "title": "사건 등록 AI — 최근 사건은 인터넷에서 확인하고 쓰기",

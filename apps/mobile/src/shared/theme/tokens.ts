@@ -72,6 +72,12 @@ export const BrandMark = {
   softText: '#C9C9CE',
 } as const
 
+/** 지형 그림 위에 덮는 얇은 막 — 그림의 분홍빛을 눌러 무채색 화면과 어울리게 한다 */
+export const MapWash = {
+  light: 'rgba(226, 246, 242, 0.42)',
+  dark: 'rgba(14, 21, 22, 0.74)',
+} as const
+
 export const DarkPalette: ColorPalette = {
   scheme: 'dark',
   bg: {

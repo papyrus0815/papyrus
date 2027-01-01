@@ -23,6 +23,8 @@ import { EntityPickerModal } from '@/src/shared/ui/entity-picker-modal'
 import { SectionAddButton } from '@/src/shared/ui/section-add-button'
 import { ChapterList, ChildTimeline } from './chapter-list'
 import { EventLinkPicker } from './event-link-picker'
+import { type EventMapPlan, startsWithCityNames } from './event-map.lib'
+import { EventMapPreview } from './event-map-preview'
 import { type ParentLink, ParentLinkSheet } from './parent-link-sheet'
 import { sortPhases } from './phase.lib'
 import { PhaseSheet } from './phase-sheet'
@@ -31,6 +33,8 @@ import { PhaseSheet } from './phase-sheet'
 export function TimelineTab({
   event,
   scaleLine,
+  mapPlan,
+  onOpenMap,
   promoting,
   onPromote,
   onFindChildren,
@@ -38,6 +42,8 @@ export function TimelineTab({
 }: {
   event: EventItem
   scaleLine: string | null
+  mapPlan: EventMapPlan
+  onOpenMap: () => void
   promoting: boolean
   onPromote: () => void
   onFindChildren: () => void
@@ -141,6 +147,23 @@ export function TimelineTab({
             <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
               {scaleLine}
             </Text>
+          ) : null}
+          {mapPlan.isJourney ? (
+            <View style={styles.map}>
+              <EventMapPreview
+                plan={mapPlan}
+                height={190}
+                cityNames={startsWithCityNames(event)}
+                onOpen={onOpenMap}
+              />
+              {mapPlan.missingCount > 0 ? (
+                <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
+                  {keepWords(
+                    `좌표가 없는 ${mapPlan.missingCount}건은 지도에서 빠졌어요.`,
+                  )}
+                </Text>
+              ) : null}
+            </View>
           ) : null}
           {phases.length > 0 ? (
             <ChapterList
@@ -358,6 +381,7 @@ export function TimelineTab({
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   stack: { gap: 12 },
+  map: { gap: 8, paddingBottom: 4 },
   rowDivider: { borderTopWidth: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
 })

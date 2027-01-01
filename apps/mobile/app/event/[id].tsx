@@ -2,7 +2,6 @@ import React, { useMemo, useRef, useState } from 'react'
 import {
   Linking,
   Modal,
-  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -55,6 +54,12 @@ import {
 import { ContextTab } from '@/src/widgets/event-detail/context-tab'
 import { DoctrineFinder } from '@/src/widgets/event-detail/doctrine-finder'
 import { EventLinkPicker } from '@/src/widgets/event-detail/event-link-picker'
+import {
+  planEventMap,
+  startsWithCityNames,
+} from '@/src/widgets/event-detail/event-map.lib'
+import { EventMapPreview } from '@/src/widgets/event-detail/event-map-preview'
+import { EventMapViewer } from '@/src/widgets/event-detail/event-map-viewer'
 import { GapFiller } from '@/src/widgets/event-detail/gap-filler'
 import { NarrativeAiSheet } from '@/src/widgets/event-detail/narrative-ai-sheet'
 import { NumberFinder } from '@/src/widgets/event-detail/number-finder'
@@ -118,6 +123,7 @@ export default function EventDetailScreen() {
   const summaryHeightRef = useRef(0)
   const [previewImgIdx, setPreviewImgIdx] = useState<number | null>(null)
 
+  const [mapOpen, setMapOpen] = useState(false)
   const [aiMenuOpen, setAiMenuOpen] = useState(false)
   const [aiTool, setAiTool] = useState<AiTool | null>(null)
   const [sideAiOpen, setSideAiOpen] = useState(false)
@@ -311,22 +317,12 @@ export default function EventDetailScreen() {
 
   const openExternalMap = () => {
     if (!event) return
-    const lat = Number(event.locationLatitude)
-    const lng = Number(event.locationLongitude)
-    const hasCoords =
-      Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)
-    const label = encodeURIComponent(event.location || event.title)
-    const url = hasCoords
-      ? Platform.select({
-          ios: `http://maps.apple.com/?ll=${lat},${lng}&q=${label}`,
-          default: `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`,
-        })
-      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-          event.location || event.title,
-        )}`
-    if (url) {
-      void Linking.openURL(url)
-    }
+    // 좌표가 있으면 앱 안 지도가 열린다 — 여기는 이름밖에 모를 때
+    void Linking.openURL(
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        event.location || event.title,
+      )}`,
+    )
   }
 
   if (eventQuery.isLoading) {
@@ -442,6 +438,19 @@ export default function EventDetailScreen() {
     (Number.isFinite(Number(event.locationLatitude)) &&
       Number.isFinite(Number(event.locationLongitude)) &&
       Number(event.locationLatitude) !== 0)
+
+  // 여러 곳에서 벌어진 묶음 사건의 지도는 차례를 따라가는 전개 탭에 둔다
+  const mapPlan = planEventMap(event)
+  const hasMap = mapPlan.spots.length > 0
+  const showsPlaceMap = hasMap && !mapPlan.isJourney
+  const openPlace = () => {
+    if (!hasMap) {
+      openExternalMap()
+      return
+    }
+    haptics.selection()
+    setMapOpen(true)
+  }
 
   // 탭에 이미 적힌 수는 되풀이하지 않고, 하위 사건까지 합친 규모만 한 줄로
   const scaleParts = overviewStats && childCount > 0
@@ -973,7 +982,7 @@ export default function EventDetailScreen() {
                     <Pressable
                       accessibilityRole="button"
                       accessibilityHint={
-                        isLongPlace ? '장소 설명을 펼치거나 접습니다' : '지도 앱에서 봅니다'
+                        isLongPlace ? '장소 설명을 펼치거나 접습니다' : '지도에서 봅니다'
                       }
                       onPress={
                         isLongPlace
@@ -981,7 +990,7 @@ export default function EventDetailScreen() {
                               haptics.selection()
                               setPlaceOpen((prev) => !prev)
                             }
-                          : openExternalMap
+                          : openPlace
                       }
                       style={({ pressed }) => [
                         styles.metaLine,
@@ -1007,21 +1016,32 @@ export default function EventDetailScreen() {
                         ) : null}
                       </Text>
                     </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="지도 앱에서 보기"
-                      hitSlop={12}
-                      onPress={openExternalMap}
-                    >
-                      <Ionicons
-                        name="map-outline"
-                        size={17}
-                        color={colors.brand.primary}
-                      />
-                    </Pressable>
+                    {showsPlaceMap ? null : (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={hasMap ? '지도에서 보기' : '지도 앱에서 보기'}
+                        hitSlop={12}
+                        onPress={openPlace}
+                      >
+                        <Ionicons
+                          name="map-outline"
+                          size={17}
+                          color={colors.brand.primary}
+                        />
+                      </Pressable>
+                    )}
                   </View>
                 ) : null}
               </View>
+
+              {showsPlaceMap ? (
+                <EventMapPreview
+                  plan={mapPlan}
+                  height={124}
+                  cityNames={startsWithCityNames(event)}
+                  onOpen={() => setMapOpen(true)}
+                />
+              ) : null}
             </View>
           </View>
 
@@ -1315,6 +1335,8 @@ export default function EventDetailScreen() {
                 <TimelineTab
                   event={event}
                   scaleLine={scaleLine}
+                  mapPlan={mapPlan}
+                  onOpenMap={() => setMapOpen(true)}
                   promoting={promoteMutation.isPending}
                   onPromote={askPromote}
                   onFindChildren={() => setChildFinderOpen(true)}
@@ -1401,6 +1423,14 @@ export default function EventDetailScreen() {
           ) : null}
         </Pressable>
       </Modal>
+
+      {mapOpen && hasMap ? (
+        <EventMapViewer
+          event={event}
+          plan={mapPlan}
+          onClose={() => setMapOpen(false)}
+        />
+      ) : null}
 
       <ActionSheet
         visible={aiMenuOpen}
