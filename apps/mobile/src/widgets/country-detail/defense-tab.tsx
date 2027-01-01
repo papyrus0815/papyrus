@@ -30,6 +30,7 @@ import {
   unitStart,
 } from './nation-records'
 import { eraNation, NationSection, tenureRow } from './nation-rows'
+import { RecordEvents } from './peek-more'
 import { type Peek, RecordPeek } from './record-peek'
 import { summarizeLists, useNationList } from './use-nation-list'
 
@@ -132,6 +133,7 @@ export function DefenseTab({
       { label: '머문 곳', value: unit.garrison },
     ],
     stories: [{ title: '이야기', content: unit.description }],
+    more: (leave) => <RecordEvents path="/military-units" id={unit.id} leave={leave} />,
     links: tenures.items
       .filter((tenure) => tenure.person && tenure.militaryUnit?.id === unit.id)
       .map((tenure) => {

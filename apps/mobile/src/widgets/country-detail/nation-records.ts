@@ -1,24 +1,39 @@
 import type { Ionicons } from '@expo/vector-icons'
+import type { NationRecordPath } from '@/src/shared/api/endpoints'
 import type {
   DateParts,
   NationDepartment,
+  NationElection,
   NationLaw,
+  NationOrganization,
   NationParty,
   NationScope,
   NationTreaty,
   NationUnit,
+  PoliticalSystem,
 } from '@/src/shared/api/nation-records.types'
 import type { DateInfoPayload } from '@/src/shared/api/types'
 import {
   DEPARTMENT_KINDS,
+  ELECTION_TYPES,
+  GOVERNMENT_FORMS,
   isoParts,
+  ORGANIZATION_TYPES,
   PARTY_POSITIONS,
   toChoices,
   TREATY_TYPES,
   UNIT_TYPES,
 } from './nation.lib'
 
-export type NationRecordKind = 'law' | 'party' | 'department' | 'treaty' | 'unit'
+export type NationRecordKind =
+  | 'law'
+  | 'party'
+  | 'department'
+  | 'treaty'
+  | 'unit'
+  | 'election'
+  | 'system'
+  | 'organization'
 
 /** 서로 다른 기록을 한 창에서 적을 수 있게 맞춘 모양 */
 export interface NationRecordDraft {
@@ -41,7 +56,7 @@ export interface RecordChange {
 }
 
 interface RecordForm {
-  path: '/laws' | '/political-parties' | '/administration-departments' | '/treaties' | '/military-units'
+  path: NationRecordPath
   icon: keyof typeof Ionicons.glyphMap
   /** '법령 적기'처럼 쓰는 이름 */
   noun: string
@@ -60,6 +75,22 @@ interface RecordForm {
   storyPlaceholder: string
   toBody: (change: RecordChange) => Record<string, unknown>
 }
+
+/** 보내지 않은 때는 그대로 두고, 비운 때는 칸마다 비운다 */
+const periodBody = (side: 'start' | 'end', when?: DateInfoPayload | null) =>
+  when === undefined
+    ? {}
+    : {
+        [`${side}Era`]: when?.era ?? null,
+        [`${side}Year`]: when?.year ?? null,
+        [`${side}Month`]: when?.month ?? null,
+        [`${side}Day`]: when?.day ?? null,
+      }
+
+/** 기업은 서버가 따로 챙기는 기록이 있어 여기서 만들지 않는다 */
+const GROUP_TYPES = toChoices(ORGANIZATION_TYPES).filter(
+  (type) => type.key !== 'COMPANY' && type.key !== 'POLITICAL_PARTY',
+)
 
 export const RECORD_FORMS: Record<NationRecordKind, RecordForm> = {
   law: {
@@ -176,6 +207,74 @@ export const RECORD_FORMS: Record<NationRecordKind, RecordForm> = {
       description: story,
     }),
   },
+  election: {
+    path: '/elections',
+    icon: 'checkbox-outline',
+    noun: '선거',
+    nameLabel: '선거 이름',
+    namePlaceholder: '예: 1907년 제국의회 선거',
+    choiceLabel: '무엇을 뽑았나요',
+    choices: toChoices(ELECTION_TYPES),
+    choiceRequired: true,
+    startLabel: '투표한 날',
+    endLabel: null,
+    isoDates: true,
+    startRequired: true,
+    storyLabel: '어떤 선거였나요',
+    storyPlaceholder: '무엇을 두고 다투었고 누가 이겼는지',
+    toBody: ({ name, choice, startIso, story }) => ({
+      name,
+      electionType: choice,
+      pollDate: startIso,
+      description: story,
+    }),
+  },
+  system: {
+    path: '/political-systems',
+    icon: 'library-outline',
+    noun: '나라의 틀',
+    nameLabel: '무엇이라고 부르나요',
+    namePlaceholder: '예: 바이마르 헌법 체제',
+    choiceLabel: '어떻게 다스렸나요',
+    choices: toChoices(GOVERNMENT_FORMS),
+    choiceRequired: false,
+    startLabel: '시작',
+    endLabel: '끝',
+    isoDates: false,
+    startRequired: false,
+    storyLabel: '어떤 틀이었나요',
+    storyPlaceholder: '누가 힘을 가졌고 의회는 어땠는지',
+    toBody: ({ name, choice, start, end, story }) => ({
+      name,
+      governmentForm: choice,
+      ...periodBody('start', start),
+      ...periodBody('end', end),
+      notes: story,
+    }),
+  },
+  organization: {
+    path: '/organizations',
+    icon: 'people-circle-outline',
+    noun: '단체',
+    nameLabel: '단체 이름',
+    namePlaceholder: '예: 왕립학회',
+    choiceLabel: '갈래',
+    choices: GROUP_TYPES,
+    choiceRequired: true,
+    startLabel: '설립',
+    endLabel: '해산',
+    isoDates: true,
+    startRequired: false,
+    storyLabel: '어떤 단체인가요',
+    storyPlaceholder: '누가 모여 무엇을 했는지',
+    toBody: ({ name, choice, startIso, endIso, story }) => ({
+      name,
+      type: choice,
+      foundedDate: startIso,
+      dissolvedDate: endIso,
+      description: story,
+    }),
+  },
 }
 
 export const ownerOf = ({ id, isHistorical }: NationScope) =>
@@ -248,4 +347,43 @@ export const unitDraft = (unit: NationUnit): NationRecordDraft => ({
   start: unitStart(unit),
   end: unitEnd(unit),
   story: unit.description ?? null,
+})
+
+export const electionDraft = (election: NationElection): NationRecordDraft => ({
+  id: election.id,
+  name: election.name,
+  choice: election.electionType,
+  start: isoParts(election.pollDate),
+  end: null,
+  story: election.description ?? null,
+})
+
+export const systemStart = (system: PoliticalSystem): DateParts => ({
+  era: system.startEra ?? null,
+  year: system.startYear ?? null,
+  month: system.startMonth,
+  day: system.startDay,
+})
+export const systemEnd = (system: PoliticalSystem): DateParts => ({
+  era: system.endEra ?? null,
+  year: system.endYear ?? null,
+  month: system.endMonth,
+  day: system.endDay,
+})
+export const systemDraft = (system: PoliticalSystem): NationRecordDraft => ({
+  id: system.id,
+  name: system.name,
+  choice: system.governmentForm,
+  start: systemStart(system),
+  end: systemEnd(system),
+  story: system.notes ?? null,
+})
+
+export const organizationDraft = (organization: NationOrganization): NationRecordDraft => ({
+  id: organization.id,
+  name: organization.name,
+  choice: organization.type,
+  start: isoParts(organization.foundedDate),
+  end: isoParts(organization.dissolvedDate),
+  story: organization.description ?? null,
 })

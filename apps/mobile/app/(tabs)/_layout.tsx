@@ -75,12 +75,12 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="events"
+        name="atlas"
         options={{
-          title: '사건',
+          title: '국가',
           tabBarIcon: ({ color, focused }) => (
             <TabPillIcon
-              name={focused ? 'book' : 'book-outline'}
+              name={focused ? 'globe' : 'globe-outline'}
               color={color}
               focused={focused}
               activeBg={colors.brand.primarySoft}
@@ -103,12 +103,12 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="atlas"
+        name="events"
         options={{
-          title: '국가',
+          title: '사건',
           tabBarIcon: ({ color, focused }) => (
             <TabPillIcon
-              name={focused ? 'globe' : 'globe-outline'}
+              name={focused ? 'book' : 'book-outline'}
               color={color}
               focused={focused}
               activeBg={colors.brand.primarySoft}

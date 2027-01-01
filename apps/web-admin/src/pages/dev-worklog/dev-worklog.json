@@ -1,5 +1,34 @@
 [
   {
+    "id": "wl-20270101-016",
+    "date": "2027-01-01",
+    "title": "모바일 앱 — 국가 상세에 빠져 있던 기능 채우기, 아래 메뉴 차례 바꾸기",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "웹 국가 상세에는 있고 앱에는 없던 요약, 선거 결과, 내각 구성원, 기업 내력, 민족, 인구 피라미드를 넣고 나라 안에서 사건과 인물을 찾게 했다. 아래 메뉴는 국가·인물·사건 차례로 바꿨다.",
+    "details": [
+      "개요: 지금 이끄는 사람, 기록 수(누르면 그 탭으로), 세기별 사건 수(누르면 그 세기 사건만)",
+      "선거: 정당별 의석과 득표, 후보와 당선, 국민투표 답, 선거 연합",
+      "정당·기관·부대·기업: 나오는 사건을 모아 보여 주고, 정당은 치른 선거마다 얻은 자리도 보여 준다",
+      "내각: 이끈 사람과 각료, 함께한 정당",
+      "땅·살림: 나이별 인구와 국채 금리를 해마다 견주고, 기업과 단체를 나누고, 민족을 넣었다",
+      "사건·인물 탭: 10건이 넘으면 찾기, 시대 고르기, 태어난 차례로 늘어놓기",
+      "적기·고치기: 선거, 나라의 틀, 단체"
+    ],
+    "files": [
+      "apps/mobile/app/(tabs)/_layout.tsx",
+      "apps/mobile/app/country/[id].tsx",
+      "apps/mobile/app/historical-country/[id].tsx",
+      "apps/mobile/src/widgets/country-detail/glance-section.tsx",
+      "apps/mobile/src/widgets/country-detail/peek-more.tsx",
+      "apps/mobile/src/widgets/country-detail/population-section.tsx",
+      "apps/mobile/src/widgets/country-detail/nation-records.ts",
+      "apps/mobile/src/widgets/entity-detail/record-sections.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270101-015",
     "date": "2027-01-01",
     "title": "모바일 앱 — 사건 찾기 결과와 정렬·필터 창 다듬기",

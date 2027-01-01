@@ -21,9 +21,9 @@ import { PapyrusMark } from '@/src/shared/ui/papyrus-mark'
 
 const places = [
   { key: 'home', label: '홈', icon: 'home-outline', path: '/(tabs)' },
-  { key: 'events', label: '사건', icon: 'book-outline', path: '/(tabs)/events' },
-  { key: 'persons', label: '인물', icon: 'people-outline', path: '/(tabs)/persons' },
   { key: 'atlas', label: '국가', icon: 'globe-outline', path: '/(tabs)/atlas' },
+  { key: 'persons', label: '인물', icon: 'people-outline', path: '/(tabs)/persons' },
+  { key: 'events', label: '사건', icon: 'book-outline', path: '/(tabs)/events' },
   {
     key: 'profile',
     label: '내 서재',

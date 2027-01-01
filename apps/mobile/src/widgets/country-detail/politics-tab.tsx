@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { nationRecordsApi } from '@/src/shared/api/endpoints'
 import type {
+  NationCabinet,
   NationElection,
   NationLaw,
   NationParty,
@@ -35,13 +36,23 @@ import {
 import { NationRecordSheet } from './nation-record-sheet'
 import {
   departmentDraft,
+  electionDraft,
   lawDraft,
   type NationRecordDraft,
   type NationRecordKind,
   partyDissolved,
   partyDraft,
   partyFounded,
+  systemDraft,
+  systemEnd,
+  systemStart,
 } from './nation-records'
+import {
+  CabinetMembers,
+  ElectionResults,
+  PartyElections,
+  RecordEvents,
+} from './peek-more'
 import { eraNation, NationSection, tenureRow } from './nation-rows'
 import { TenureAdder } from './tenure-adder'
 import { type Peek, RecordPeek } from './record-peek'
@@ -51,10 +62,7 @@ const seatsText = (name?: string | null, seats?: number | null) =>
   name || seats ? [name, seats ? `${seats.toLocaleString()}석` : null].filter(Boolean).join(' ') : null
 
 const systemSpan = (system: PoliticalSystem) =>
-  spanText(
-    { era: system.startEra ?? null, year: system.startYear ?? null },
-    { era: system.endEra ?? null, year: system.endYear ?? null },
-  )
+  spanText(systemStart(system), systemEnd(system))
 
 /** 나라를 누가 어떻게 이끌었는지 — 지도자·정체·내각·정당·선거·법령·기관 */
 export function PoliticsTab({
@@ -128,6 +136,7 @@ export function PoliticsTab({
       { title: '이야기', content: system.notes },
       { title: '전쟁과 군대', content: system.warPowerNotes },
     ],
+    onEdit: edit('system', systemDraft(system)),
   })
   const partyPeek = (party: NationParty): Peek => ({
     title: party.name,
@@ -139,6 +148,12 @@ export function PoliticsTab({
       { label: '내세운 것', value: party.ideology },
     ],
     stories: [{ title: '이야기', content: party.description }],
+    more: (leave) => (
+      <>
+        <PartyElections partyId={party.id} />
+        <RecordEvents path="/political-parties" id={party.id} leave={leave} />
+      </>
+    ),
     onEdit: edit('party', partyDraft(party)),
   })
   const electionPeek = (election: NationElection): Peek => ({
@@ -157,6 +172,8 @@ export function PoliticsTab({
       },
     ],
     stories: [{ title: '이야기', content: election.description }],
+    more: () => <ElectionResults electionId={election.id} />,
+    onEdit: edit('election', electionDraft(election)),
     links: election.eventId
       ? [
           {
@@ -168,6 +185,14 @@ export function PoliticsTab({
           },
         ]
       : [],
+  })
+  const cabinetPeek = (cabinet: NationCabinet, title: string): Peek => ({
+    title,
+    facts: [{ label: '나라', value: eraNation(cabinet, isModern) }],
+    stories: [{ title: '이야기', content: cabinet.description }],
+    more: (leave) => (
+      <CabinetMembers cabinetId={cabinet.id} head={cabinet.headTenure} leave={leave} />
+    ),
   })
   const lawPeek = (law: NationLaw): Peek => ({
     title: law.name,
@@ -199,6 +224,28 @@ export function PoliticsTab({
             label: '지도자 적기',
             hint: '임금이나 대통령, 총리',
             onPress: () => setAddingLeader(true),
+          },
+        ]
+      : []),
+    ...(systems.items.length === 0 && !systems.isError
+      ? [
+          {
+            key: 'system',
+            icon: 'library-outline' as const,
+            label: '나라의 틀 적기',
+            hint: '대통령제나 입헌군주제',
+            onPress: edit('system', null),
+          },
+        ]
+      : []),
+    ...(elections.items.length === 0 && !elections.isError
+      ? [
+          {
+            key: 'election',
+            icon: 'checkbox-outline' as const,
+            label: '선거 적기',
+            hint: '언제 무엇을 뽑았는지',
+            onPress: edit('election', null),
           },
         ]
       : []),
@@ -258,9 +305,11 @@ export function PoliticsTab({
       <NationSection
         icon="library-outline"
         title="나라의 틀"
+        addLabel="나라의 틀 추가"
+        onAdd={edit('system', null)}
         rows={sortByDate(
           systems.items,
-          (system) => ({ era: system.startEra ?? null, year: system.startYear ?? null }),
+          systemStart,
           isModern,
         ).map((system) => ({
           key: system.id,
@@ -284,9 +333,10 @@ export function PoliticsTab({
         ).map((cabinet) => {
           const head = cabinet.headTenure
           const personName = head?.person ? formatPersonDisplayName(head.person) : null
+          const title = cabinet.name ?? `${personName ?? '이름 없는'} 내각`
           return {
             key: cabinet.id,
-            title: cabinet.name ?? `${personName ?? '이름 없는'} 내각`,
+            title,
             meta: joinDots(personName, head && spanText(tenureStart(head), tenureEnd(head))),
             detail: eraNation(cabinet, isModern),
             leading: (
@@ -296,7 +346,7 @@ export function PoliticsTab({
                 size={44}
               />
             ),
-            onPress: head?.person ? () => nav.toPersonDetail(head.person!.id) : undefined,
+            onPress: () => setPeek(cabinetPeek(cabinet, title)),
           }
         })}
       />
@@ -324,6 +374,8 @@ export function PoliticsTab({
       <NationSection
         icon="checkbox-outline"
         title="선거"
+        addLabel="선거 추가"
+        onAdd={edit('election', null)}
         rows={sortByDate(
           elections.items,
           (election) => isoParts(election.pollDate),
@@ -384,6 +436,13 @@ export function PoliticsTab({
                 { label: '나라', value: eraNation(department, isModern) },
               ],
               stories: [{ title: '이야기', content: department.description }],
+              more: (leave) => (
+                <RecordEvents
+                  path="/administration-departments"
+                  id={department.id}
+                  leave={leave}
+                />
+              ),
               links: tenures.items
                 .filter(
                   (tenure) =>
@@ -409,6 +468,7 @@ export function PoliticsTab({
         rows={officers.map((tenure) => tenureRow(tenure, isModern))}
       />
       <AddTiles tiles={tiles.slice(0, 3)} />
+      <AddTiles tiles={tiles.slice(3)} />
 
       {peek ? <RecordPeek peek={peek} onClose={() => setPeek(null)} /> : null}
       {editing ? (

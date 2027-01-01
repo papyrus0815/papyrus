@@ -1,0 +1,352 @@
+import React from 'react'
+import { StyleSheet, Text, View } from 'react-native'
+import { useQuery } from '@tanstack/react-query'
+import { nationRecordsApi, qk } from '@/src/shared/api/endpoints'
+import type { NationTenure } from '@/src/shared/api/nation-records.types'
+import { nav } from '@/src/shared/lib/nav'
+import { formatPersonDisplayName, keepWords } from '@/src/shared/lib/text'
+import { useTheme } from '@/src/shared/theme/theme-provider'
+import { Typography } from '@/src/shared/theme/tokens'
+import { ListRow, RowGroup, RowIcon } from '@/src/shared/ui/list-row'
+import { ErrorState, LoadingState } from '@/src/shared/ui/primitives'
+import { RichContent } from '@/src/shared/ui/rich-content'
+import { dateText, isoParts, joinDots } from './nation.lib'
+import { tenureRow } from './nation-rows'
+import { FactLines, type Leave } from './record-peek'
+
+const usePeekData = <Data,>(id: string, what: string, load: () => Promise<Data>) =>
+  useQuery({ queryKey: qk.nationRecords.of(id, what), queryFn: load })
+
+type Loaded = { isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown }
+
+/** 아직 오는 중이거나 못 받았을 때. 다 왔으면 null */
+function waitingFor(query: Loaded, label: string) {
+  if (query.isLoading) return <LoadingState label={label} />
+  return query.isError ? (
+    <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+  ) : null
+}
+
+const percentText = (value: string | number | null | undefined) =>
+  value == null ? null : `${Number(value)}%`
+
+function PartTitle({ children }: { children: string }) {
+  const { colors } = useTheme()
+  return (
+    <Text style={[Typography.titleSm, { color: colors.text.muted }]}>{children}</Text>
+  )
+}
+
+/** 이름·수·막대 한 줄 */
+function BarRow({
+  name,
+  note,
+  value,
+  ratio,
+  color,
+}: {
+  name: string
+  note?: string | null
+  value: string
+  ratio: number
+  color?: string | null
+}) {
+  const { colors } = useTheme()
+  return (
+    <View style={styles.bar}>
+      <View style={styles.barText}>
+        <Text style={[Typography.titleMd, styles.flex, { color: colors.text.primary }]}>
+          {keepWords(name)}
+          {note ? (
+            <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
+              {'  '}
+              {keepWords(note)}
+            </Text>
+          ) : null}
+        </Text>
+        <Text style={[Typography.bodyMd, styles.number, { color: colors.text.secondary }]}>
+          {value}
+        </Text>
+      </View>
+      <View style={[styles.track, { backgroundColor: colors.bg.subtle }]}>
+        <View
+          style={[
+            styles.fill,
+            {
+              width: `${Math.min(100, Math.max(0, ratio * 100))}%`,
+              backgroundColor: color ?? colors.text.muted,
+            },
+          ]}
+        />
+      </View>
+    </View>
+  )
+}
+
+/** 선거 결과 — 정당이 얻은 자리, 후보가 얻은 표, 국민투표의 답 */
+export function ElectionResults({ electionId }: { electionId: string }) {
+  const { colors } = useTheme()
+  const query = usePeekData(electionId, 'election', () =>
+    nationRecordsApi.election(electionId),
+  )
+  if (!query.data) return waitingFor(query, '개표 결과를 펼치고 있어요')
+  const { partyResults, candidacies, ballotOptions, alliances, totalSeats } = query.data
+  const allianceOf = new Map(alliances.map((alliance) => [alliance.id, alliance.name]))
+  const parties = partyResults
+    .filter((row) => row.seatsWon != null || row.voteSharePercent != null)
+    .sort(
+      (left, right) =>
+        (right.seatsWon ?? -1) - (left.seatsWon ?? -1) ||
+        Number(right.voteSharePercent ?? 0) - Number(left.voteSharePercent ?? 0),
+    )
+  // 총 의석을 모르면 나온 자리를 다 더해 견준다
+  const allSeats = totalSeats || parties.reduce((sum, row) => sum + (row.seatsWon ?? 0), 0)
+  const people = [...candidacies].sort(
+    (left, right) =>
+      Number(right.result?.voteSharePercent ?? 0) -
+      Number(left.result?.voteSharePercent ?? 0),
+  )
+  if (parties.length + people.length + ballotOptions.length === 0) {
+    return (
+      <Text style={[Typography.bodyMd, { color: colors.text.muted }]}>
+        {keepWords('아직 적힌 개표 결과가 없어요.')}
+      </Text>
+    )
+  }
+  return (
+    <>
+      {people.length > 0 ? (
+        <View style={styles.part}>
+          <PartTitle>누가 나왔나</PartTitle>
+          {people.map(({ id, person, party, result }) => (
+            <BarRow
+              key={id}
+              name={person ? formatPersonDisplayName(person) : '이름 모를 후보'}
+              note={joinDots(party?.name, result?.elected && '당선')}
+              value={percentText(result?.voteSharePercent) ?? ''}
+              ratio={Number(result?.voteSharePercent ?? 0) / 100}
+              color={result?.elected ? colors.brand.primary : null}
+            />
+          ))}
+        </View>
+      ) : null}
+      {parties.length > 0 ? (
+        <View style={styles.part}>
+          <PartTitle>정당이 얻은 자리</PartTitle>
+          {parties.map((row) => (
+            <BarRow
+              key={row.id}
+              name={row.party?.name ?? '이름 모를 정당'}
+              note={allianceOf.get(row.allianceId ?? '')}
+              value={joinDots(
+                row.seatsWon != null && `${row.seatsWon.toLocaleString()}석`,
+                percentText(row.voteSharePercent),
+              )}
+              ratio={
+                row.seatsWon != null && allSeats
+                  ? row.seatsWon / allSeats
+                  : Number(row.voteSharePercent ?? 0) / 100
+              }
+              color={row.party?.brandColor}
+            />
+          ))}
+        </View>
+      ) : null}
+      {ballotOptions.length > 0 ? (
+        <View style={styles.part}>
+          <PartTitle>무엇을 골랐나</PartTitle>
+          {ballotOptions.map(({ id, label, result }) => (
+            <BarRow
+              key={id}
+              name={label}
+              value={percentText(result?.voteSharePercent) ?? ''}
+              ratio={Number(result?.voteSharePercent ?? 0) / 100}
+            />
+          ))}
+        </View>
+      ) : null}
+      {alliances.map((alliance) =>
+        alliance.notes ? (
+          <View key={alliance.id} style={styles.part}>
+            <PartTitle>{alliance.name}</PartTitle>
+            <RichContent content={alliance.notes} maxBlocksBeforeFold={Infinity} />
+          </View>
+        ) : null,
+      )}
+    </>
+  )
+}
+
+/** 정당이 치른 선거 — 지난 선거부터 차례로 */
+export function PartyElections({ partyId }: { partyId: string }) {
+  const query = usePeekData(partyId, 'party-results', () =>
+    nationRecordsApi.partyResults(partyId),
+  )
+  if (!query.data) return waitingFor(query, '지난 선거를 찾고 있어요')
+  if (query.data.length === 0) return null
+  const rows = [...query.data].sort((left, right) =>
+    (left.election.pollDate ?? '').localeCompare(right.election.pollDate ?? ''),
+  )
+  return (
+    <View style={styles.part}>
+      <PartTitle>선거에서 얻은 자리</PartTitle>
+      {rows.map(({ id, election, seatsWon, voteSharePercent }) => (
+        <BarRow
+          key={id}
+          name={election.shortName ?? election.name}
+          value={joinDots(
+            seatsWon != null && `${seatsWon.toLocaleString()}석`,
+            percentText(voteSharePercent),
+          )}
+          ratio={
+            seatsWon != null && election.totalSeats
+              ? seatsWon / election.totalSeats
+              : Number(voteSharePercent ?? 0) / 100
+          }
+        />
+      ))}
+    </View>
+  )
+}
+
+const CABINET_PARTY_ROLES = [
+  { key: 'LEADING', label: '이끈 정당' },
+  { key: 'COALITION_PARTNER', label: '함께한 정당' },
+  { key: 'SUPPORTING_MINOR', label: '도운 정당' },
+  { key: 'OTHER', label: '그 밖의 정당' },
+]
+
+/** 내각을 이룬 정당과 각료 */
+export function CabinetMembers({
+  cabinetId,
+  head,
+  leave,
+}: {
+  cabinetId: string
+  /** 내각을 이끈 사람 — 명단 맨 앞에 선다 */
+  head: NationTenure | null
+  leave: Leave
+}) {
+  const { colors } = useTheme()
+  const query = usePeekData(cabinetId, 'cabinet', () => nationRecordsApi.cabinet(cabinetId))
+  if (!query.data) return waitingFor(query, '각료 명단을 펼치고 있어요')
+  const { politicalParties, memberTenures } = query.data
+  const people = [
+    ...(head ? [head] : []),
+    ...memberTenures.filter((tenure) => tenure.id !== head?.id),
+  ]
+  return (
+    <>
+      <FactLines
+        facts={CABINET_PARTY_ROLES.map(({ key, label }) => ({
+          label,
+          value: politicalParties
+            .filter((item) => item.role === key && item.party)
+            .map((item) => item.party!.name)
+            .join(', '),
+        }))}
+      />
+      {people.length > 0 ? (
+        <View style={styles.part}>
+          <PartTitle>{`함께 일한 사람 ${people.length}`}</PartTitle>
+          <RowGroup
+            items={people.map((tenure) => tenureRow(tenure, false))}
+            keyOf={(row) => row.key}
+            renderRow={(row) => (
+              <ListRow
+                leading={row.leading}
+                title={row.title}
+                meta={row.meta}
+                onPress={row.onPress ? leave(row.onPress) : undefined}
+              />
+            )}
+          />
+        </View>
+      ) : null}
+      {people.length <= 1 ? (
+        <Text style={[Typography.bodyMd, { color: colors.text.muted }]}>
+          {keepWords('아직 적힌 각료가 없어요.')}
+        </Text>
+      ) : null}
+    </>
+  )
+}
+
+/** 이 기록이 나오는 사건. 없으면 그리지 않는다 */
+export function RecordEvents({
+  path,
+  id,
+  leave,
+}: {
+  path: Parameters<typeof nationRecordsApi.eventsOf>[0]
+  id: string
+  leave: Leave
+}) {
+  const query = usePeekData(id, 'record-events', () => nationRecordsApi.eventsOf(path, id))
+  if (!query.data) return waitingFor(query, '어느 사건에 나오는지 찾고 있어요')
+  if (query.data.length === 0) return null
+  return (
+    <View style={styles.part}>
+      <PartTitle>{`나오는 사건 ${query.data.length}`}</PartTitle>
+      <RowGroup
+        items={query.data}
+        keyOf={(event, index) => `${event.id}-${index}`}
+        firstVisible={6}
+        renderRow={(event) => (
+          <ListRow
+            leading={<RowIcon name="book-outline" />}
+            title={event.title}
+            titleLines={2}
+            meta={dateText({ era: event.era, year: event.year })}
+            detail={event.note}
+            detailLines={2}
+            onPress={leave(() => nav.toEventDetail(event.id))}
+          />
+        )}
+      />
+    </View>
+  )
+}
+
+/** 기업의 세운 사람·본사·내력 */
+export function CompanyStory({ companyId, leave }: { companyId: string; leave: Leave }) {
+  const query = usePeekData(companyId, 'company', () => nationRecordsApi.company(companyId))
+  if (!query.data) return waitingFor(query, '회사 내력을 펼치고 있어요')
+  const { founder, headquartersCity, websiteUrl, foundingBackground, histories } = query.data
+  return (
+    <>
+      <FactLines
+        facts={[
+          { label: '세운 사람', value: founder && formatPersonDisplayName(founder) },
+          { label: '본사', value: headquartersCity?.name },
+          { label: '누리집', value: websiteUrl },
+        ]}
+      />
+      {foundingBackground ? (
+        <View style={styles.part}>
+          <PartTitle>어떻게 세워졌나</PartTitle>
+          <RichContent content={foundingBackground} maxBlocksBeforeFold={Infinity} />
+        </View>
+      ) : null}
+      {(histories ?? []).map((history) => (
+        <View key={history.id} style={styles.part}>
+          <PartTitle>
+            {joinDots(dateText(isoParts(history.occurredAt)), history.title)}
+          </PartTitle>
+          {history.content ? <RichContent content={history.content} /> : null}
+        </View>
+      ))}
+      <RecordEvents path="/companies" id={companyId} leave={leave} />
+    </>
+  )
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  part: { gap: 10 },
+  bar: { gap: 6 },
+  barText: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+  number: { fontVariant: ['tabular-nums'] },
+  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3 },
+})

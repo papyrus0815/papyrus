@@ -49,7 +49,15 @@ export interface NationTenure extends PersonTenure {
 export interface NationCabinet extends NationRefs {
   id: string
   name: string | null
+  description?: string | null
   headTenure: NationTenure | null
+}
+
+/** 내각 하나를 이룬 사람들과 함께한 정당 */
+export interface CabinetOverview {
+  description: string | null
+  politicalParties: { id: string; role: string; notes: string | null; party: NamedRef | null }[]
+  memberTenures: NationTenure[]
 }
 
 export interface PoliticalSystem extends NationRefs, StartEnd {
@@ -100,6 +108,75 @@ export interface NationElection extends NationRefs {
   totalSeats?: number | null
   description?: string | null
   eventId?: string | null
+}
+
+interface VoteCount {
+  voteSharePercent: string | number | null
+  seatsWon: number | null
+}
+
+export interface ElectionDetail {
+  totalSeats: number | null
+  partyResults: (VoteCount & {
+    id: string
+    allianceId: string | null
+    party: (NamedRef & { brandColor: string | null }) | null
+  })[]
+  candidacies: {
+    id: string
+    person: NationTenure['person']
+    party: NamedRef | null
+    result: (VoteCount & { elected: boolean | null }) | null
+  }[]
+  ballotOptions: {
+    id: string
+    label: string
+    result: { voteSharePercent: string | number | null } | null
+  }[]
+  alliances: { id: string; name: string; notes: string | null }[]
+}
+
+export interface PartyElectionResult extends VoteCount {
+  id: string
+  election: NamedRef & {
+    shortName: string | null
+    pollDate: string | null
+    totalSeats: number | null
+  }
+}
+
+/** 정당·기관·부대·기업이 나오는 사건 */
+export interface RecordEvent {
+  id: string
+  title: string
+  note: string | null
+  year: number | null
+  era: EraKey | null
+}
+
+export interface NationCompany extends NationRefs {
+  id: string
+  organizationId: string
+  founder: NationTenure['person']
+  headquartersCity: NamedRef | null
+  websiteUrl: string | null
+  foundingBackground?: string | null
+  histories?: {
+    id: string
+    title: string
+    occurredAt: string | null
+    content: string | null
+  }[]
+}
+
+export interface NationEthnicity {
+  id: string
+  name: string
+  nameLocal: string | null
+  description: string | null
+  languageFamily: string | null
+  legacyNote: string | null
+  parent: NamedRef | null
 }
 
 export interface NationLaw extends NationRefs {
@@ -287,6 +364,8 @@ export interface DemographicRow {
   urbanizationRate?: number | null
   populationAge0To14?: number | null
   populationAge65Plus?: number | null
+  /** maleAge0To9처럼 남녀와 열 살 단위로 나눈 사람 수 */
+  [band: `${'male' | 'female'}Age${string}`]: string | null | undefined
 }
 
 /** 이 나라에서 본 땅의 오감 — gained 받음, lost 내줌 */

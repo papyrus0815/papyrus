@@ -31,6 +31,7 @@ import {
   ScreenHeader,
 } from '@/src/shared/ui/primitives'
 import { DefenseTab } from '@/src/widgets/country-detail/defense-tab'
+import { GlanceSection } from '@/src/widgets/country-detail/glance-section'
 import { LivingTab } from '@/src/widgets/country-detail/living-tab'
 import { countText } from '@/src/widgets/country-detail/nation.lib'
 import { CountryBasicsSheet } from '@/src/widgets/country-detail/nation-basics-sheet'
@@ -85,6 +86,7 @@ export default function CountryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { colors } = useTheme()
   const [activeTab, setActiveTab] = useState<CountryTab>('overview')
+  const [century, setCentury] = useState<number | null>(null)
   const [editing, setEditing] = useState(false)
   const queryClient = useQueryClient()
   const scope = useMemo(() => ({ id, isHistorical: false }), [id])
@@ -299,6 +301,15 @@ export default function CountryDetailScreen() {
           <>
             {shown === 'overview' ? (
               <>
+                <GlanceSection
+                  scope={scope}
+                  events={eventsQuery.data ?? []}
+                  onOpenTab={setActiveTab}
+                  onOpenCentury={(picked) => {
+                    setCentury(picked)
+                    setActiveTab('events')
+                  }}
+                />
                 <StatehoodSection
                   founded={statehoodQuery.data?.founded ?? []}
                   dissolved={statehoodQuery.data?.dissolved ?? []}
@@ -362,6 +373,8 @@ export default function CountryDetailScreen() {
             {shown === 'events' ? (
               <RelatedEventsSection
                 query={eventsQuery}
+                century={century}
+                onPickCentury={setCentury}
                 onAdd={() => nav.toEventCreate(country.id)}
               />
             ) : null}

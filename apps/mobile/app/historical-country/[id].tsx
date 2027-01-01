@@ -31,6 +31,7 @@ import {
 import { WritingPad } from '@/src/shared/ui/writing-pad'
 import { DefenseTab } from '@/src/widgets/country-detail/defense-tab'
 import { LineageSections } from '@/src/widgets/country-detail/lineage-sections'
+import { GlanceSection } from '@/src/widgets/country-detail/glance-section'
 import { LivingTab } from '@/src/widgets/country-detail/living-tab'
 import { STATE_TYPES } from '@/src/widgets/country-detail/nation.lib'
 import { OldCountryBasicsSheet } from '@/src/widgets/country-detail/nation-basics-sheet'
@@ -93,6 +94,7 @@ export default function HistoricalCountryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { colors } = useTheme()
   const [activeTab, setActiveTab] = useState<HistCountryTab>('overview')
+  const [century, setCentury] = useState<number | null>(null)
   const [editing, setEditing] = useState(false)
   const [storyMenuOpen, setStoryMenuOpen] = useState(false)
   const [writing, setWriting] = useState<Story | null>(null)
@@ -315,6 +317,15 @@ export default function HistoricalCountryDetailScreen() {
                     onAction={() => setStoryMenuOpen(true)}
                   />
                 )}
+                <GlanceSection
+                  scope={scope}
+                  events={eventsQuery.data ?? []}
+                  onOpenTab={setActiveTab}
+                  onOpenCentury={(picked) => {
+                    setCentury(picked)
+                    setActiveTab('events')
+                  }}
+                />
                 <StatehoodSection
                   founded={statehoodQuery.data?.founded ?? []}
                   dissolved={statehoodQuery.data?.dissolved ?? []}
@@ -338,7 +349,13 @@ export default function HistoricalCountryDetailScreen() {
             ) : null}
             {shown === 'defense' ? <DefenseTab scope={scope} nationName={hc.name} /> : null}
             {shown === 'living' ? <LivingTab scope={scope} nationName={hc.name} /> : null}
-            {shown === 'events' ? <RelatedEventsSection query={eventsQuery} /> : null}
+            {shown === 'events' ? (
+              <RelatedEventsSection
+                query={eventsQuery}
+                century={century}
+                onPickCentury={setCentury}
+              />
+            ) : null}
             {shown === 'persons' ? (
               <RelatedPersonsSection query={personsQuery} />
             ) : null}

@@ -5,13 +5,17 @@ import type {
 } from './person-assist.types'
 import type {
   BondYield,
+  CabinetOverview,
   DemographicRow,
+  ElectionDetail,
   GroundItem,
   NationCabinet,
   NationCity,
+  NationCompany,
   NationDepartment,
   NationDivision,
   NationElection,
+  NationEthnicity,
   NationLaw,
   NationMembership,
   NationOrganization,
@@ -22,7 +26,9 @@ import type {
   NationTransition,
   NationTreaty,
   NationUnit,
+  PartyElectionResult,
   PoliticalSystem,
+  RecordEvent,
   RegionHolding,
   TerritoryChange,
   TradeRecord,
@@ -768,8 +774,84 @@ const scopeQuery = ({ id, isHistorical }: NationScope) =>
 const scopePath = ({ id, isHistorical }: NationScope) =>
   `/${isHistorical ? 'historical-countries' : 'countries'}/${encodeURIComponent(id)}`
 
+export type NationRecordPath =
+  | '/laws'
+  | '/political-parties'
+  | '/administration-departments'
+  | '/treaties'
+  | '/military-units'
+  | '/elections'
+  | '/political-systems'
+  | '/organizations'
+
+/** 고칠 때 PATCH가 아니라 PUT을 받는 곳. 여기도 보낸 칸만 바뀐다 */
+const PUT_PATHS: ReadonlySet<NationRecordPath> = new Set([
+  '/treaties',
+  '/political-systems',
+  '/organizations',
+])
+
+/** 사건을 품은 기록마다 모양이 달라 하나로 맞춘다 */
+interface RawRecordEvent {
+  eventId?: string
+  title?: string
+  role?: string | null
+  roleDescription?: string | null
+  startYear?: number | null
+  startEra?: 'BC' | 'AD' | null
+  event?: {
+    id: string
+    title: string
+    startYear?: number | null
+    startEra?: 'BC' | 'AD' | null
+  } | null
+}
+
 /** 나라 하나에 딸린 기록들 */
 export const nationRecordsApi = {
+  election: (id: string) =>
+    httpRequest<ElectionDetail>(`/elections/${encodeURIComponent(id)}`),
+  partyResults: (id: string) =>
+    httpRequest<PartyElectionResult[]>(
+      `/political-parties/${encodeURIComponent(id)}/election-results`,
+    ),
+  cabinet: (id: string) =>
+    httpRequest<CabinetOverview>(
+      `/government-positions/cabinets/${encodeURIComponent(id)}/overview`,
+    ),
+  companies: () => httpRequest<NationCompany[]>('/companies'),
+  company: (id: string) =>
+    httpRequest<NationCompany>(`/companies/${encodeURIComponent(id)}`),
+  ethnicities: (scope: NationScope) =>
+    httpRequest<NationEthnicity[]>('/ethnicities', { query: scopeQuery(scope) }),
+  /** 그 기록이 나오는 사건들 */
+  eventsOf: async (
+    path:
+      | '/political-parties'
+      | '/administration-departments'
+      | '/military-units'
+      | '/companies',
+    id: string,
+  ): Promise<RecordEvent[]> => {
+    const rows = await httpRequest<RawRecordEvent[]>(
+      `${path}/${encodeURIComponent(id)}/events`,
+    )
+    return rows.flatMap((row) => {
+      const eventId = row.event?.id ?? row.eventId
+      const title = row.event?.title ?? row.title
+      return eventId && title
+        ? [
+            {
+              id: eventId,
+              title,
+              note: row.roleDescription ?? null,
+              year: row.event?.startYear ?? row.startYear ?? null,
+              era: row.event?.startEra ?? row.startEra ?? null,
+            },
+          ]
+        : []
+    })
+  },
   tenures: (scope: NationScope) =>
     httpRequest<NationTenure[]>(`/government-positions${scopePath(scope)}/tenures`),
   cabinets: (scope: NationScope) =>
@@ -835,12 +917,12 @@ export const nationRecordsApi = {
     ),
   /** id가 없으면 새로 올리고, 있으면 보낸 칸만 고친다 */
   write: (
-    path: '/laws' | '/political-parties' | '/administration-departments' | '/treaties' | '/military-units',
+    path: NationRecordPath,
     id: string | null,
     body: Record<string, unknown>,
   ) =>
     httpRequest<{ id: string }>(id ? `${path}/${encodeURIComponent(id)}` : path, {
-      method: !id ? 'POST' : path === '/treaties' ? 'PUT' : 'PATCH',
+      method: !id ? 'POST' : PUT_PATHS.has(path) ? 'PUT' : 'PATCH',
       body,
     }),
   remove: (path: string, id: string) =>

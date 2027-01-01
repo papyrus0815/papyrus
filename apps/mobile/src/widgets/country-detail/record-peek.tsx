@@ -26,8 +26,12 @@ export interface Peek {
     meta: string
     onPress?: () => void
   }[]
+  /** 펼친 뒤에 받아 오는 내용. leave로 감싼 일은 창이 닫힌 다음에 한다 */
+  more?: (leave: Leave) => React.ReactNode
   onEdit?: () => void
 }
+
+export type Leave = (next: () => void) => () => void
 
 /** 창이 완전히 닫힌 뒤에 다음으로 간다 (iOS는 창 두 개를 동시에 띄우지 못함) */
 const AFTER_CLOSE_MS = 320
@@ -35,6 +39,7 @@ const AFTER_CLOSE_MS = 320
 /** 이름표와 값이 나란한 줄들 */
 export function FactLines({ facts }: { facts: readonly Fact[] }) {
   const { colors } = useTheme()
+  if (!facts.some((fact) => fact.value)) return null
   return (
     <View style={styles.facts}>
       {facts.map((fact) =>
@@ -58,7 +63,7 @@ export function FactLines({ facts }: { facts: readonly Fact[] }) {
 /** 나라에 딸린 기록 하나를 펼쳐 읽는 아래 창 */
 export function RecordPeek({ peek, onClose }: { peek: Peek; onClose: () => void }) {
   const { colors } = useTheme()
-  const leave = (next: () => void) => () => {
+  const leave: Leave = (next) => () => {
     onClose()
     setTimeout(next, AFTER_CLOSE_MS)
   }
@@ -85,6 +90,7 @@ export function RecordPeek({ peek, onClose }: { peek: Peek; onClose: () => void 
           </View>
         ) : null,
       )}
+      {peek.more?.(leave)}
       {links.length > 0 ? (
         <RowGroup
           items={links}

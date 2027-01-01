@@ -1,5 +1,4 @@
 import React, { useState } from 'react'
-import { Text } from 'react-native'
 import { nationRecordsApi } from '@/src/shared/api/endpoints'
 import type {
   GroundItem,
@@ -9,42 +8,33 @@ import type {
   TradeItem,
 } from '@/src/shared/api/nation-records.types'
 import { nav } from '@/src/shared/lib/nav'
-import { keepWords } from '@/src/shared/lib/text'
-import { useTheme } from '@/src/shared/theme/theme-provider'
-import { Typography } from '@/src/shared/theme/tokens'
-import { DetailSection } from '@/src/shared/ui/detail-section'
+import { AddTiles } from '@/src/shared/ui/add-tiles'
 import { EmptyState, ErrorState, LoadingState } from '@/src/shared/ui/primitives'
 import { getTerritoryMethodLabel } from '@/src/widgets/event-detail/outcome.lib'
 import {
-  byMaturity,
   countText,
   dateText,
   GROUND_TYPES,
   HOLDING_KINDS,
   isoParts,
   joinDots,
-  maturityLabel,
   moneyText,
   ORGANIZATION_TYPES,
   sortByDate,
   spanText,
 } from './nation.lib'
 import { eraNation, NationSection } from './nation-rows'
-import { FactLines, type Peek, RecordPeek } from './record-peek'
+import { NationRecordSheet } from './nation-record-sheet'
+import { type NationRecordDraft, organizationDraft } from './nation-records'
+import { CompanyStory } from './peek-more'
+import { BondSection, PopulationSection } from './population-section'
+import { type Peek, RecordPeek } from './record-peek'
 import { summarizeLists, useNationList } from './use-nation-list'
 
 const signedParts = (year: number | null) =>
   year === null
     ? null
     : { era: year < 0 ? ('BC' as const) : ('AD' as const), year: Math.abs(year) }
-
-const latest = <Item extends { year: number }>(items: readonly Item[]) =>
-  items.reduce<Item | null>(
-    (best, item) => (!best || item.year > best.year ? item : best),
-    null,
-  )
-
-const percent = (value?: number | null) => (value == null ? null : `${value}%`)
 
 const groundMeta = (item: GroundItem) =>
   joinDots(
@@ -94,8 +84,8 @@ function groupHoldings(holdings: readonly RegionHolding[]) {
 
 /** 땅과 살림살이 — 다스린 땅·지형·시설과 인구·교역·기업 */
 export function LivingTab({ scope, nationName }: { scope: NationScope; nationName: string }) {
-  const { colors } = useTheme()
   const [peek, setPeek] = useState<Peek | null>(null)
+  const [editing, setEditing] = useState<{ saved: NationRecordDraft | null } | null>(null)
   const isModern = !scope.isHistorical
 
   const changes = useNationList(scope.id, 'territory', () =>
@@ -148,7 +138,15 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
     () => nationRecordsApi.demographics(scope.id),
     isModern,
   )
+  const ethnicities = useNationList(scope.id, 'ethnicities', () =>
+    nationRecordsApi.ethnicities(scope),
+  )
+  // 기업의 자세한 내용은 단체 기록과 따로 담겨 있다
+  const companies = useNationList('every-nation', 'companies', () =>
+    nationRecordsApi.companies(),
+  )
   const lists = [
+    ethnicities,
     changes,
     organizations,
     trades,
@@ -160,22 +158,18 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
     bonds,
     demographics,
   ]
-  const state = summarizeLists(lists)
+  const state = summarizeLists([...lists, companies])
   if (state.isLoading) return <LoadingState label="지도와 장부를 펼치고 있어요" />
 
-  const people = latest(demographics.items.filter((row) => row.population))
-  const firstPeople = demographics.items
-    .filter((row) => row.population)
-    .reduce<(typeof demographics.items)[number] | null>(
-      (best, row) => (!best || row.year < best.year ? row : best),
-      null,
-    )
-  const bondYear = latest(bonds.items)?.year
-  const bondRows = bonds.items
-    .filter((bond) => bond.year === bondYear && bond.yieldRate !== null)
-    .sort(byMaturity)
   const isBlank = !state.isError && lists.every((list) => list.items.length === 0)
 
+  const edit = (saved: NationRecordDraft | null) => () => setEditing({ saved })
+  const companyMore = (organizationId: string): Peek['more'] => {
+    const company = companies.items.find((item) => item.organizationId === organizationId)
+    return company
+      ? (leave) => <CompanyStory companyId={company.id} leave={leave} />
+      : undefined
+  }
   const organizationPeek = (organization: NationOrganization): Peek => ({
     title: organization.name,
     facts: [
@@ -191,7 +185,31 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
       { label: '나라', value: eraNation(organization, isModern) },
     ],
     stories: [{ title: '이야기', content: organization.description }],
+    ...(organization.type === 'COMPANY'
+      ? { more: companyMore(organization.id) }
+      : { onEdit: edit(organizationDraft(organization)) }),
   })
+  const sortedOrganizations = sortByDate(
+    organizations.items,
+    (organization) => isoParts(organization.foundedDate),
+    isModern,
+  )
+  const organizationRow = (organization: NationOrganization) => ({
+    key: organization.id,
+    title: organization.name,
+    meta: joinDots(
+      organization.type === 'COMPANY' ? null : ORGANIZATION_TYPES[organization.type],
+      spanText(isoParts(organization.foundedDate), isoParts(organization.dissolvedDate)),
+    ),
+    detail: joinDots(organization.localName, eraNation(organization, isModern)),
+    onPress: () => setPeek(organizationPeek(organization)),
+  })
+  const companyRows = sortedOrganizations
+    .filter((organization) => organization.type === 'COMPANY')
+    .map(organizationRow)
+  const groupRows = sortedOrganizations
+    .filter((organization) => organization.type !== 'COMPANY')
+    .map(organizationRow)
 
   return (
     <>
@@ -203,33 +221,7 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
         />
       ) : null}
 
-      {people ? (
-        <DetailSection icon="people-outline" title="인구">
-          <FactLines
-            facts={[
-              { label: `${people.year}년`, value: `${countText(Number(people.population))}명` },
-              {
-                label: firstPeople ? `${firstPeople.year}년` : '',
-                value:
-                  firstPeople && firstPeople.year !== people.year
-                    ? `${countText(Number(firstPeople.population))}명`
-                    : null,
-              },
-              {
-                label: '기대수명',
-                value: people.lifeExpectancy ? `${people.lifeExpectancy}세` : null,
-              },
-              {
-                label: '출산율',
-                value: people.fertilityRate ? `한 사람이 ${people.fertilityRate}명` : null,
-              },
-              { label: '도시에 삶', value: percent(people.urbanizationRate) },
-              { label: '14세까지', value: percent(people.populationAge0To14) },
-              { label: '65세부터', value: percent(people.populationAge65Plus) },
-            ]}
-          />
-        </DetailSection>
-      ) : null}
+      <PopulationSection rows={demographics.items} />
 
       <NationSection
         icon="map-outline"
@@ -366,43 +358,64 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
             }),
         }))}
       />
-      {bondRows.length > 0 ? (
-        <DetailSection icon="trending-up-outline" title={`국채 금리 ${bondYear}년`}>
-          <FactLines
-            facts={bondRows.map((bond) => ({
-              label: maturityLabel(bond.maturity),
-              value: `${bond.yieldRate}%`,
-            }))}
-          />
-          {bondRows[0].source ? (
-            <Text style={[Typography.caption, { color: colors.text.muted }]}>
-              {keepWords(bondRows[0].source)}
-            </Text>
-          ) : null}
-        </DetailSection>
-      ) : null}
+      <BondSection bonds={bonds.items} />
       <NationSection
         icon="briefcase-outline"
-        title="기업과 단체"
-        rows={sortByDate(
-          organizations.items,
-          (organization) => isoParts(organization.foundedDate),
-          isModern,
-        ).map((organization) => ({
-          key: organization.id,
-          title: organization.name,
-          meta: joinDots(
-            ORGANIZATION_TYPES[organization.type],
-            spanText(
-              isoParts(organization.foundedDate),
-              isoParts(organization.dissolvedDate),
-            ),
-          ),
-          detail: joinDots(organization.localName, eraNation(organization, isModern)),
-          onPress: () => setPeek(organizationPeek(organization)),
+        title="기업"
+        rows={companyRows}
+      />
+      <NationSection
+        icon="people-circle-outline"
+        title="단체"
+        addLabel="단체 추가"
+        onAdd={edit(null)}
+        rows={groupRows}
+      />
+      <NationSection
+        icon="person-outline"
+        title="민족"
+        rows={ethnicities.items.map((ethnicity) => ({
+          key: ethnicity.id,
+          title: ethnicity.name,
+          meta: joinDots(ethnicity.nameLocal, ethnicity.parent?.name),
+          detail: ethnicity.languageFamily,
+          onPress: () =>
+            setPeek({
+              title: ethnicity.name,
+              facts: [
+                { label: '원어 이름', value: ethnicity.nameLocal },
+                { label: '갈라져 나온', value: ethnicity.parent?.name },
+                { label: '말', value: ethnicity.languageFamily },
+              ],
+              stories: [
+                { title: '이야기', content: ethnicity.description },
+                { title: '그 뒤', content: ethnicity.legacyNote },
+              ],
+            }),
         }))}
       />
+      {groupRows.length === 0 && !organizations.isError ? (
+        <AddTiles
+          tiles={[
+            {
+              key: 'organization',
+              icon: 'people-circle-outline',
+              label: '단체 적기',
+              hint: '학교나 종교단체, 노동조합',
+              onPress: edit(null),
+            },
+          ]}
+        />
+      ) : null}
       {peek ? <RecordPeek peek={peek} onClose={() => setPeek(null)} /> : null}
+      {editing ? (
+        <NationRecordSheet
+          scope={scope}
+          kind="organization"
+          saved={editing.saved}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
     </>
   )
 }
