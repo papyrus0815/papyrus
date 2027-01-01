@@ -4,6 +4,32 @@ import type {
   PersonTenuresAssistResponse,
 } from './person-assist.types'
 import type {
+  BondYield,
+  DemographicRow,
+  GroundItem,
+  NationCabinet,
+  NationCity,
+  NationDepartment,
+  NationDivision,
+  NationElection,
+  NationLaw,
+  NationMembership,
+  NationOrganization,
+  NationOrganizationMembership,
+  NationParty,
+  NationScope,
+  NationTenure,
+  NationTransition,
+  NationTreaty,
+  NationUnit,
+  PoliticalSystem,
+  RegionHolding,
+  TerritoryChange,
+  TradeRecord,
+  UpdateCountryPayload,
+  UpdateHistoricalCountryPayload,
+} from './nation-records.types'
+import type {
   OrganizationItem,
   PersonAward,
   PersonAwardInput,
@@ -167,6 +193,12 @@ export const qk = {
     list: () => ['dynasties', 'list'] as const,
     detail: (id: string) => ['dynasties', 'detail', id] as const,
   },
+  /** 나라에 딸린 기록 — 무엇을 적든 all 하나로 새로 고친다 */
+  nationRecords: {
+    all: ['nation-records'] as const,
+    of: (nationId: string, what: string) => ['nation-records', nationId, what] as const,
+  },
+  lawTypes: ['law-types'] as const,
   search: (queryText: string) => ['entity-link-search', queryText] as const,
 }
 
@@ -700,6 +732,12 @@ export const countriesApi = {
   getAll: () => httpRequest<Country[]>('/countries'),
   getById: (id: string) =>
     httpRequest<Country>(`/countries/${encodeURIComponent(id)}`),
+  /** 보낸 칸만 바뀐다 */
+  update: (id: string, dto: UpdateCountryPayload) =>
+    httpRequest<Country>(`/countries/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: dto,
+    }),
 }
 
 export const historicalCountriesApi = {
@@ -716,6 +754,97 @@ export const historicalCountriesApi = {
       method: 'POST',
       body: dto,
     }),
+  /** 보낸 칸만 바뀐다 */
+  update: (id: string, dto: UpdateHistoricalCountryPayload) =>
+    httpRequest<HistoricalCountry>(`/historical-countries/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: dto,
+    }),
+}
+
+const scopeQuery = ({ id, isHistorical }: NationScope) =>
+  isHistorical ? { historicalCountryId: id } : { countryId: id }
+
+const scopePath = ({ id, isHistorical }: NationScope) =>
+  `/${isHistorical ? 'historical-countries' : 'countries'}/${encodeURIComponent(id)}`
+
+/** 나라 하나에 딸린 기록들 */
+export const nationRecordsApi = {
+  tenures: (scope: NationScope) =>
+    httpRequest<NationTenure[]>(`/government-positions${scopePath(scope)}/tenures`),
+  cabinets: (scope: NationScope) =>
+    httpRequest<NationCabinet[]>('/government-positions/cabinets', {
+      query: scopeQuery(scope),
+    }),
+  politicalSystems: (scope: NationScope) =>
+    httpRequest<PoliticalSystem[]>('/political-systems', { query: scopeQuery(scope) }),
+  parties: (scope: NationScope) =>
+    httpRequest<NationParty[]>('/political-parties', { query: scopeQuery(scope) }),
+  elections: (scope: NationScope) =>
+    httpRequest<NationElection[]>('/elections', { query: scopeQuery(scope) }),
+  laws: (scope: NationScope) =>
+    httpRequest<NationLaw[]>('/laws', { query: scopeQuery(scope) }),
+  lawTypes: () => httpRequest<{ id: string; name: string }[]>('/law-types'),
+  departments: (scope: NationScope) =>
+    httpRequest<NationDepartment[]>('/administration-departments', {
+      query: { ...scopeQuery(scope), take: 500 },
+    }),
+  treaties: async (scope: NationScope) =>
+    (
+      await httpRequest<{ items: NationTreaty[] }>('/treaties', {
+        query: scopeQuery(scope),
+      })
+    ).items,
+  units: (scope: NationScope) =>
+    httpRequest<NationUnit[]>('/military-units', { query: scopeQuery(scope) }),
+  organizations: (scope: NationScope) =>
+    httpRequest<NationOrganization[]>('/organizations', { query: scopeQuery(scope) }),
+  memberships: (scope: NationScope) =>
+    httpRequest<NationOrganizationMembership[]>('/organizations/country-memberships', {
+      query: scopeQuery(scope),
+    }),
+  territoryChanges: (scope: NationScope) =>
+    httpRequest<TerritoryChange[]>(`${scopePath(scope)}/territory-changes`),
+  transitions: (historicalCountryId: string) =>
+    httpRequest<NationTransition[]>(
+      `/historical-countries/${encodeURIComponent(historicalCountryId)}/transitions`,
+    ),
+  members: (historicalCountryId: string) =>
+    httpRequest<NationMembership[]>(
+      `/historical-countries/${encodeURIComponent(historicalCountryId)}/memberships`,
+    ),
+  holdings: (historicalCountryId: string) =>
+    httpRequest<RegionHolding[]>('/region-holdings', { query: { historicalCountryId } }),
+  trades: (scope: NationScope) =>
+    httpRequest<TradeRecord[]>('/trade/records', { query: scopeQuery(scope) }),
+  divisions: (countryId: string) =>
+    httpRequest<NationDivision[]>('/cities/administrative-divisions', {
+      query: { countryId },
+    }),
+  cities: (countryId: string) =>
+    httpRequest<NationCity[]>('/cities', { query: { countryId } }),
+  nature: (countryId: string) =>
+    httpRequest<GroundItem[]>('/natural-features', { query: { countryId } }),
+  facilities: (countryId: string) =>
+    httpRequest<GroundItem[]>('/infrastructures', { query: { countryId } }),
+  bonds: (countryId: string) =>
+    httpRequest<BondYield[]>(`/countries/${encodeURIComponent(countryId)}/bond-yields`),
+  demographics: (countryId: string) =>
+    httpRequest<DemographicRow[]>(
+      `/countries/${encodeURIComponent(countryId)}/demographic-indicators`,
+    ),
+  /** id가 없으면 새로 올리고, 있으면 보낸 칸만 고친다 */
+  write: (
+    path: '/laws' | '/political-parties' | '/administration-departments' | '/treaties' | '/military-units',
+    id: string | null,
+    body: Record<string, unknown>,
+  ) =>
+    httpRequest<{ id: string }>(id ? `${path}/${encodeURIComponent(id)}` : path, {
+      method: !id ? 'POST' : path === '/treaties' ? 'PUT' : 'PATCH',
+      body,
+    }),
+  remove: (path: string, id: string) =>
+    httpRequest<void>(`${path}/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 }
 
 export const weaponsApi = {

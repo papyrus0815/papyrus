@@ -11,7 +11,7 @@ import { BottomSheet } from '@/src/shared/ui/bottom-sheet'
 import { showDialog } from '@/src/shared/ui/dialog'
 import { SheetButton } from '@/src/shared/ui/form-fields'
 
-/** 인물에게 딸린 기록 하나를 적거나 고치거나 지우는 아래 창의 틀 */
+/** 인물이나 나라에 딸린 기록 하나를 적거나 고치거나 지우는 아래 창의 틀 */
 export function RecordSheet({
   title,
   savedName,
@@ -30,16 +30,20 @@ export function RecordSheet({
   /** 잘못 적은 것이 있으면 그 까닭 */
   problem: string | null
   onSave: () => Promise<unknown>
-  onRemove: () => Promise<unknown>
+  /** 없으면 지우는 단추를 두지 않는다 */
+  onRemove?: () => Promise<unknown>
   onClose: () => void
   children: React.ReactNode
 }) {
   const { colors } = useTheme()
   const queryClient = useQueryClient()
   const mutation = useMutation({
-    mutationFn: (removing: boolean) => (removing ? onRemove() : onSave()),
+    mutationFn: (removing: boolean) => (removing && onRemove ? onRemove() : onSave()),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: qk.persons.all })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: qk.persons.all }),
+        queryClient.invalidateQueries({ queryKey: qk.nationRecords.all }),
+      ])
       haptics.success()
       onClose()
     },
@@ -63,7 +67,7 @@ export function RecordSheet({
             </Text>
           ) : null}
           <View style={styles.buttons}>
-            {savedName ? (
+            {savedName && onRemove ? (
               <View style={styles.flex}>
                 <SheetButton
                   label="지우기"

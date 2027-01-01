@@ -1,0 +1,317 @@
+import type { TerritoryTransfer } from './event-extras.types'
+import type { PersonTenure } from './types'
+
+type EraKey = 'BC' | 'AD'
+
+/** 기록을 모아 볼 나라 — 오늘날 나라로 물으면 이어진 옛 나라의 것까지 서버가 합쳐 준다 */
+export interface NationScope {
+  id: string
+  isHistorical: boolean
+}
+
+interface NamedRef {
+  id: string
+  name: string
+}
+
+interface NationRefs {
+  country?: NamedRef | null
+  historicalCountry?: NamedRef | null
+}
+
+interface StartEnd {
+  startEra?: EraKey | null
+  startYear?: number | null
+  startMonth?: number | null
+  startDay?: number | null
+  endEra?: EraKey | null
+  endYear?: number | null
+  endMonth?: number | null
+  endDay?: number | null
+}
+
+export interface NationTenure extends PersonTenure {
+  positionType: string
+  party?: NamedRef | null
+  militaryUnit?: NamedRef | null
+  administrationDepartment?: NamedRef | null
+  rankTitle?: string | null
+  person: {
+    id: string
+    name: string
+    surname: string | null
+    middleName: string | null
+    nameDisplayOrder: string | null
+    profileImageUrl: string | null
+  } | null
+}
+
+export interface NationCabinet extends NationRefs {
+  id: string
+  name: string | null
+  headTenure: NationTenure | null
+}
+
+export interface PoliticalSystem extends NationRefs, StartEnd {
+  id: string
+  name: string
+  isCurrent: boolean
+  governmentForm: string | null
+  legislatureType: string | null
+  lowerHouseName?: string | null
+  lowerHouseSeats?: number | null
+  upperHouseName?: string | null
+  upperHouseSeats?: number | null
+  stateStructure?: string | null
+  partySystem?: string | null
+  warPowerAuthority?: string | null
+  warPowerNotes?: string | null
+  notes?: string | null
+  headOfStatePosition?: { title: string } | null
+  headOfGovernmentPosition?: { title: string } | null
+}
+
+export interface NationParty extends NationRefs {
+  id: string
+  name: string
+  shortName?: string | null
+  localName?: string | null
+  ideology?: string | null
+  position?: string | null
+  brandColor?: string | null
+  logoUrl?: string | null
+  description?: string | null
+  foundedEra?: EraKey | null
+  foundedYear?: number | null
+  foundedMonth?: number | null
+  foundedDay?: number | null
+  dissolvedEra?: EraKey | null
+  dissolvedYear?: number | null
+  dissolvedMonth?: number | null
+  dissolvedDay?: number | null
+}
+
+export interface NationElection extends NationRefs {
+  id: string
+  name: string
+  electionType: string
+  pollDate: string | null
+  voterTurnoutPercent?: string | number | null
+  totalSeats?: number | null
+  description?: string | null
+  eventId?: string | null
+}
+
+export interface NationLaw extends NationRefs {
+  id: string
+  name: string
+  summary?: string | null
+  note?: string | null
+  articleNumber?: number | null
+  startDate: string | null
+  endDate: string | null
+  lawType?: NamedRef | null
+}
+
+export interface DateParts {
+  era: EraKey | null
+  year: number | null
+  month?: number | null
+  day?: number | null
+}
+
+export interface NationDepartment extends NationRefs {
+  id: string
+  name: string
+  nameLocal?: string | null
+  kind: string
+  category?: NamedRef | null
+  description?: string | null
+  established?: DateParts | null
+  abolished?: DateParts | null
+}
+
+export interface NationTreaty {
+  id: string
+  name: string
+  alias?: string | null
+  type: string
+  signDate: string | null
+  effectiveDate?: string | null
+  expiryDate?: string | null
+  violationDate?: string | null
+  violationReason?: string | null
+  location?: string | null
+  summary?: string | null
+  background?: string | null
+  aftermath?: string | null
+  signatories?: ({ id: string } & NationRefs)[]
+  eventLinks?: { id: string; event: { id: string; title: string } | null }[]
+}
+
+export interface NationUnit extends NationRefs {
+  id: string
+  name: string
+  nameLocal?: string | null
+  unitType?: string | null
+  garrison?: string | null
+  description?: string | null
+  establishedEra?: EraKey | null
+  establishedYear?: number | null
+  establishedMonth?: number | null
+  establishedDay?: number | null
+  disbandedEra?: EraKey | null
+  disbandedYear?: number | null
+  disbandedMonth?: number | null
+  disbandedDay?: number | null
+  tenures?: Pick<NationTenure, 'id' | 'title' | 'person' | 'startYear' | 'endYear'>[]
+}
+
+export interface NationOrganization extends NationRefs {
+  id: string
+  name: string
+  localName?: string | null
+  type: string
+  description?: string | null
+  foundedDate?: string | null
+  dissolvedDate?: string | null
+}
+
+export interface NationOrganizationMembership extends StartEnd {
+  id: string
+  role: string
+  organization: { id: string; name: string; type: string } | null
+}
+
+export interface NationTransition {
+  id: string
+  predecessorId: string
+  successorId: string
+  predecessorName: string | null
+  successorName: string | null
+  eventType: string
+}
+
+export interface NationMembership {
+  id: string
+  historicalCountryId: string
+  memberCountryId: string
+  parentName: string | null
+  memberName: string | null
+  role: string
+  start?: DateParts | null
+  end?: DateParts | null
+  membershipStartDate?: string | null
+  membershipEndDate?: string | null
+}
+
+export interface RegionHolding {
+  id: string
+  placeId: string
+  placeName: string
+  kind: string
+  /** 기원전은 음수 */
+  startYear: number | null
+  endYear: number | null
+  eventId?: string | null
+  note?: string | null
+}
+
+export interface GroundItem {
+  id: string
+  type: string
+  name: string
+  localName?: string | null
+  region?: string | null
+  heightM?: number | null
+  lengthKm?: number | null
+  areaSqKm?: number | null
+  capacity?: string | null
+  openedYear?: number | null
+}
+
+export interface NationCity {
+  id: string
+  name: string
+  population?: number | string | null
+}
+
+export interface NationDivision {
+  id: string
+  name: string
+  localName?: string | null
+  children?: NationDivision[]
+}
+
+export interface TradeItem {
+  id: string
+  direction: 'EXPORT' | 'IMPORT'
+  name: string | null
+  partnerName?: string | null
+  sharePct?: number | null
+  rankInDirection?: number | null
+  notes?: string | null
+}
+
+export interface TradeRecord {
+  id: string
+  era: EraKey
+  year: number
+  signedYear: number
+  exportValue?: number | null
+  importValue?: number | null
+  exportValueNormalized?: number | null
+  importValueNormalized?: number | null
+  currencyCode?: string | null
+  sourceName?: string | null
+  note?: string | null
+  items?: TradeItem[]
+}
+
+export interface BondYield {
+  id: string
+  year: number
+  maturity: string
+  yieldRate: number | null
+  source?: string | null
+}
+
+export interface DemographicRow {
+  id: string
+  year: number
+  population?: string | null
+  birthRate?: number | null
+  fertilityRate?: number | null
+  medianAge?: number | null
+  lifeExpectancy?: number | null
+  urbanizationRate?: number | null
+  populationAge0To14?: number | null
+  populationAge65Plus?: number | null
+}
+
+/** 이 나라에서 본 땅의 오감 — gained 받음, lost 내줌 */
+export type TerritoryChange = TerritoryTransfer & {
+  direction: 'gained' | 'lost'
+  event: { id: string; title: string; startEra: EraKey | null; startYear: number | null }
+}
+
+/** null이면 비운다. 보내지 않은 칸은 그대로 둔다 */
+export interface UpdateCountryPayload {
+  name?: string
+  fullName?: string
+  localName?: string
+  capital?: string
+  population?: string
+  areaSqKm?: number
+}
+
+export interface UpdateHistoricalCountryPayload extends StartEnd {
+  name?: string
+  enName?: string | null
+  nameOrigin?: string | null
+  description?: string | null
+  history?: string | null
+  foundingNote?: string | null
+  dissolutionNote?: string | null
+  stateType?: string
+}

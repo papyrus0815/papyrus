@@ -1,5 +1,33 @@
 [
   {
+    "id": "wl-20270101-005",
+    "date": "2027-01-01",
+    "title": "모바일 앱 — 나라 상세에 정치, 군사·외교, 땅·살림 / 사건 목록 정렬·필터 기억",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "오늘날 나라와 옛 나라 상세에 탭 세 개를 더해 웹에만 있던 기록을 보고 적는다. 사건 목록은 마지막에 고른 정렬·필터로 다시 열린다.",
+    "details": [
+      "정치: 이끈 사람·정체·내각·정당·선거·법령·기관·그 밖의 관직",
+      "군사·외교: 조약·국제기구·외교관·부대·지휘관",
+      "땅·살림: 인구·다스린 땅·오간 땅·지방·도시·자연·시설·교역·국채 금리·기업과 단체",
+      "지도자·정당·법령·기관·조약·부대를 나라에서 바로 적고, 정당부터 부대까지는 고치고 지운다. 손대지 않은 칸은 보내지 않는다",
+      "기본 정보(이름·수도·인구·면적, 옛 나라는 이어진 때와 갈래) 고치기와 옛 나라의 글 네 가지 쓰기",
+      "옛 나라 개요에 앞뒤로 이어진 나라와 위아래로 속한 나라. 다른 탭에 있는 사건·인물은 이어진 기록에서 뺐다",
+      "사건 목록의 보기 방식·정렬·필터를 기기에 저장한다. 검색어는 저장하지 않는다",
+      "탭이 다섯 개를 넘으면 가로로 훑고 고른 탭이 보이게 따라간다"
+    ],
+    "files": [
+      "apps/mobile/src/widgets/country-detail/politics-tab.tsx",
+      "apps/mobile/src/widgets/country-detail/defense-tab.tsx",
+      "apps/mobile/src/widgets/country-detail/living-tab.tsx",
+      "apps/mobile/src/widgets/country-detail/nation-record-sheet.tsx",
+      "apps/mobile/src/widgets/country-detail/nation-basics-sheet.tsx",
+      "apps/mobile/src/entities/event/event-list-prefs-store.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270101-004",
     "date": "2027-01-01",
     "title": "모바일 앱 — 상세 화면의 탭을 옆으로 밀어 넘기기",

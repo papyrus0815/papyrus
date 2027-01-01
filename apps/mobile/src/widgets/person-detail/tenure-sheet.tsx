@@ -70,7 +70,11 @@ export interface TenureDraft {
   notes: string | null
 }
 
-function nationOf(person: PersonDetail, saved: PersonTenure | null): PickedNation | null {
+/** 자리를 적는 데 꼭 필요한 만큼의 인물 */
+export type TenureOwner = Pick<PersonDetail, 'id'> &
+  Partial<Pick<PersonDetail, 'country' | 'birthEra' | 'birthYear'>>
+
+function nationOf(person: TenureOwner, saved: PersonTenure | null): PickedNation | null {
   const old = saved?.historicalCountry
   if (old) return { id: old.id, isHistorical: true, name: old.name ?? '옛 나라' }
   if (saved?.country)
@@ -94,17 +98,20 @@ export function TenureSheet({
   person,
   saved,
   draft,
+  homeNation,
   onClose,
 }: {
-  person: PersonDetail
+  person: TenureOwner
   saved: PersonTenure | null
   /** 새로 적을 때 미리 채워 둘 것 */
   draft?: TenureDraft
+  /** 나라 화면에서 열었으면 그 나라 */
+  homeNation?: PickedNation
   onClose: () => void
 }) {
   const { colors } = useTheme()
   const queryClient = useQueryClient()
-  const [firstNation] = useState(() => nationOf(person, saved))
+  const [firstNation] = useState(() => homeNation ?? nationOf(person, saved))
   const [nation, setNation] = useState(draft ? draft.nation : firstNation)
   const [position, setPosition] = useState<PickedPosition | null>(
     saved
@@ -235,6 +242,7 @@ export function TenureSheet({
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: qk.persons.all }),
+        queryClient.invalidateQueries({ queryKey: qk.nationRecords.all }),
         queryClient.invalidateQueries({ queryKey: qk.positions(nation?.id ?? '') }),
       ])
       haptics.success()
