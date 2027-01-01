@@ -16,40 +16,25 @@ import type { EventItem, SuggestedChildEvent } from '@/src/shared/api/types'
 import { haptics } from '@/src/shared/lib/haptics'
 import { keepWords } from '@/src/shared/lib/text'
 import { DialogHost, showDialog } from '@/src/shared/ui/dialog'
+import { PapyrusMark } from '@/src/shared/ui/papyrus-mark'
 import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
 import { useTheme } from '@/src/shared/theme/theme-provider'
-import {
-  Radii,
-  Space,
-  Typography,
-  getEventTypeLabel,
-} from '@/src/shared/theme/tokens'
+import { BrandMark, Radii, Space, Typography } from '@/src/shared/theme/tokens'
 import { getPreferredAiModel } from '@/src/widgets/ai-assist/ai-form-assist'
-import { GrowingInput, SheetButton } from '@/src/shared/ui/form-fields'
+import { SheetButton } from '@/src/shared/ui/form-fields'
+import { ChildSuggestionRow, type SuggestionRow } from './child-suggestion-row'
 import {
   compareSuggestedStart,
   createSuggestedChild,
+  endsBeforeStart,
+  findTwin,
   formatSources,
-  formatSuggestedOutcome,
   formatSuggestedPeriod,
+  formatYearSpan,
   inheritCountries,
+  simplifyNotice,
 } from './child-suggestions.lib'
-
-/** 이보다 긴 개요는 앞부분만 보이고 펼쳐 읽는다 (휴대폰 세 줄 남짓) */
-const LONG_SUMMARY_CHARS = 90
-
-interface SuggestionRow {
-  key: string
-  candidate: SuggestedChildEvent
-  picked: boolean
-  /** 웹 자료를 참고해 쓴 것인가 */
-  isGrounded: boolean
-  /** 개요를 펼쳐 읽는 중 */
-  opened: boolean
-  /** 이름과 개요를 고치는 중 */
-  editing: boolean
-  error: string | null
-}
+import { FindingView } from './finding-view'
 
 /** 묶음 사건에서 빠진 하위 사건을 AI로 찾아 골라 등록하는 창 */
 export function ChildSuggestionsSheet({
@@ -64,8 +49,8 @@ export function ChildSuggestionsSheet({
   /** 한 건이라도 등록되면 부른다 — 목록을 다시 읽게 */
   onRegistered: () => Promise<void>
 }) {
-  const { colors } = useTheme()
-  const [rows, setRows] = useState<SuggestionRow[]>([])
+  const { colors, scheme } = useTheme()
+  const [rows, setRows] = useState<(SuggestionRow & { batch: number })[]>([])
   const [loading, setLoading] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
   const [sources, setSources] = useState<{ title: string; uri: string }[]>([])
@@ -78,6 +63,10 @@ export function ChildSuggestionsSheet({
   // 창을 닫았다 다시 열면 앞서 떠난 요청의 답은 버린다
   const requestRef = useRef(0)
   const eventId = event.id
+  const childrenRef = useRef(event.childEvents ?? [])
+  useEffect(() => {
+    childrenRef.current = event.childEvents ?? []
+  }, [event.childEvents])
 
   /** shownTitles가 있으면 이미 나온 것은 그대로 두고 새 사건만 뒤에 붙인다 */
   const load = useCallback(
@@ -101,21 +90,26 @@ export function ChildSuggestionsSheet({
           ...(isMore ? { excludeTitles: shownTitles } : {}),
         })
         if (requestRef.current !== requestId) return
-        const found = response.suggestedChildEvents.map((candidate, index) => ({
-          key: `${requestId}-${index}`,
-          candidate,
-          picked: true,
-          isGrounded: (response.sources ?? []).length > 0,
-          opened: false,
-          editing: false,
-          error: null,
-        }))
+        const found = response.suggestedChildEvents.map((candidate, index) => {
+          const twin = findTwin(candidate, childrenRef.current)
+          return {
+            key: `${requestId}-${index}`,
+            batch: requestId,
+            candidate,
+            picked: !twin,
+            twinTitle: twin?.title ?? null,
+            isGrounded: (response.sources ?? []).length > 0,
+            opened: false,
+            editing: false,
+            error: null,
+          }
+        })
         setRows((previous) => (isMore ? [...previous, ...found] : found))
         setSources((previous) => [...previous, ...(response.sources ?? [])])
         setNotice(
           found.length === 0
             ? response.errorDetail || '더 찾은 하위 사건이 없어요.'
-            : response.fallbackNotice,
+            : simplifyNotice(response.fallbackNotice),
         )
       } catch (err) {
         if (requestRef.current === requestId) setNotice(formatErrorMessage(err))
@@ -145,11 +139,19 @@ export function ChildSuggestionsSheet({
     (left, right) => left.order - right.order,
   )
   const busy = progress !== null
-  const hasBlankTitle = pickedRows.some((row) => !row.candidate.title.trim())
-  const allPicked = rows.length > 0 && pickedRows.length === rows.length
+  // 이름이나 날짜가 덜 적힌 것이 섞여 있으면 등록하지 않는다
+  const hasUnfinished = pickedRows.some(
+    ({ candidate }) =>
+      !candidate.title.trim() ||
+      candidate.startYear === null ||
+      endsBeforeStart(candidate),
+  )
+  // 이미 담긴 것과 겹치는 것은 '모두'에 넣지 않는다
+  const allPicked =
+    pickedRows.length > 0 && rows.every((row) => row.picked || row.twinTitle)
 
   const askRegister = () => {
-    if (busy || loadingMore || pickedRows.length === 0 || hasBlankTitle) return
+    if (busy || loadingMore || pickedRows.length === 0 || hasUnfinished) return
     showDialog(
       `하위 사건 ${pickedRows.length}건을 등록할까요?`,
       pickedRows.map((row) => row.candidate.title.trim()).join('\n'),
@@ -222,12 +224,22 @@ export function ChildSuggestionsSheet({
     if (!busy) onClose()
   }
 
-  const noticeText = (
-    <Text
-      style={[Typography.bodyMd, styles.notice, { color: colors.text.secondary }]}
-    >
-      {notice ? keepWords(notice) : null}
-    </Text>
+  // 더 찾은 것을 앞의 것 사이에 섞으면 보던 줄이 밀리므로, 찾은 차례대로 묶는다
+  const batches = [...new Set(rows.map((row) => row.batch))].map((batch) =>
+    rows.filter((row) => row.batch === batch),
+  )
+
+  const noticeBox = (
+    <View style={[styles.notice, { backgroundColor: colors.bg.subtle }]}>
+      <Ionicons
+        name="information-circle-outline"
+        size={18}
+        color={colors.text.secondary}
+      />
+      <Text style={[Typography.bodySm, styles.flex, { color: colors.text.secondary }]}>
+        {notice ? keepWords(notice) : null}
+      </Text>
+    </View>
   )
 
   return (
@@ -269,11 +281,14 @@ export function ChildSuggestionsSheet({
           {registered ? (
             <>
               <ScrollView contentContainerStyle={styles.done}>
-                <View
-                  style={[styles.bigMark, { backgroundColor: colors.brand.primarySoft }]}
-                >
-                  <Ionicons name="checkmark" size={32} color={colors.brand.primary} />
-                </View>
+                <PapyrusMark
+                  size={120}
+                  line={
+                    scheme === 'dark'
+                      ? undefined
+                      : { ink: colors.text.primary, cheek: BrandMark.cheek }
+                  }
+                />
                 <Text style={[Typography.titleLg, { color: colors.text.primary }]}>
                   하위 사건 {registered.length}건을 등록했어요
                 </Text>
@@ -304,27 +319,21 @@ export function ChildSuggestionsSheet({
               </View>
             </>
           ) : loading ? (
-            <View style={styles.center}>
-              <View style={[styles.bigMark, { backgroundColor: colors.brand.primarySoft }]}>
-                <ActivityIndicator color={colors.brand.primary} />
-              </View>
-              <Text style={[Typography.titleLg, { color: colors.text.primary }]}>
-                아직 없는 사건을 찾고 있어요
-              </Text>
-              <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
-                {'요즘까지 이어진 일은 인터넷도 찾아보느라\n1~2분 걸릴 수 있어요'}
-              </Text>
-            </View>
+            <FindingView existingCount={event.childEvents?.length ?? 0} />
           ) : (
             <ScrollView
               contentContainerStyle={styles.list}
               keyboardShouldPersistTaps="handled"
             >
-              {notice && rows.length === 0 ? noticeText : null}
+              {notice && rows.length === 0 ? noticeBox : null}
               {rows.length > 0 ? (
                 <View style={styles.listHead}>
-                  <Text style={[Typography.titleSm, { color: colors.text.muted }]}>
-                    {rows.length}건 찾음
+                  <Text style={[Typography.titleMd, { color: colors.text.primary }]}>
+                    {rows.length}건
+                    <Text style={[Typography.bodyMd, { color: colors.text.muted }]}>
+                      {'  '}
+                      {formatYearSpan(rows.map((row) => row.candidate))}
+                    </Text>
                   </Text>
                   <Pressable
                     accessibilityRole="button"
@@ -333,7 +342,10 @@ export function ChildSuggestionsSheet({
                     onPress={() => {
                       haptics.selection()
                       setRows((previous) =>
-                        previous.map((row) => ({ ...row, picked: !allPicked })),
+                        previous.map((row) => ({
+                          ...row,
+                          picked: !allPicked && (row.picked || !row.twinTitle),
+                        })),
                       )
                     }}
                   >
@@ -343,135 +355,45 @@ export function ChildSuggestionsSheet({
                   </Pressable>
                 </View>
               ) : null}
-              {rows.map((row) => {
-                const { candidate } = row
-                const phaseIndex = phases.findIndex(
-                  (phase) => phase.id === candidate.matchedPhaseId,
-                )
-                const meta = [
-                  formatSuggestedPeriod(candidate),
-                  getEventTypeLabel(candidate.eventType),
-                  phaseIndex >= 0 ? phases[phaseIndex].title : null,
-                  candidate.location,
-                  formatSuggestedOutcome(candidate),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')
-                const isLong = (candidate.summary?.length ?? 0) > LONG_SUMMARY_CHARS
-                return (
-                  <View
-                    key={row.key}
-                    style={[
-                      styles.card,
-                      {
-                        backgroundColor: colors.bg.elevated,
-                        borderColor: row.picked
-                          ? colors.brand.primary
-                          : colors.border.default,
-                      },
-                    ]}
-                  >
-                    <Pressable
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: row.picked }}
-                      accessibilityLabel={candidate.title}
-                      disabled={busy}
-                      onPress={() => {
-                        haptics.selection()
-                        patchRow(row.key, { picked: !row.picked })
-                      }}
-                      style={styles.cardMain}
+              {rows.length > 0 && notice ? noticeBox : null}
+              {batches.map((batch, batchIndex) => (
+                <View key={batch[0].batch}>
+                  {batchIndex > 0 ? (
+                    <Text
+                      style={[
+                        Typography.titleSm,
+                        styles.batchTitle,
+                        { color: colors.text.muted },
+                      ]}
                     >
-                      <View style={styles.flex}>
-                        <Text style={[Typography.caption, { color: colors.text.muted }]}>
-                          {keepWords(meta)}
-                        </Text>
-                        {row.editing ? null : (
-                          <Text
-                            style={[styles.cardTitle, { color: colors.text.primary }]}
-                          >
-                            {keepWords(candidate.title)}
-                          </Text>
-                        )}
-                        {candidate.summary && !row.editing ? (
-                          <Text
-                            numberOfLines={isLong && !row.opened ? 3 : undefined}
-                            style={[
-                              Typography.bodyMd,
-                              styles.summary,
-                              { color: colors.text.secondary },
-                            ]}
-                          >
-                            {keepWords(candidate.summary)}
-                          </Text>
-                        ) : null}
-                        {row.error ? (
-                          <Text style={[Typography.titleSm, { color: colors.text.danger }]}>
-                            {row.error}
-                          </Text>
-                        ) : null}
-                      </View>
-                      <Ionicons
-                        name={row.picked ? 'checkmark-circle' : 'ellipse-outline'}
-                        size={24}
-                        color={row.picked ? colors.brand.primary : colors.border.strong}
-                      />
-                    </Pressable>
-                    {row.editing ? (
-                      <View style={styles.edit}>
-                        <GrowingInput
-                          accessibilityLabel="사건 이름"
-                          placeholder="사건 이름"
-                          value={candidate.title}
-                          editable={!busy}
-                          minHeight={24}
-                          onChangeText={(title) =>
-                            patchRow(row.key, {
-                              candidate: { ...candidate, title },
-                              error: null,
-                              // 등록하지 못한 것은 이름을 고치면 다시 고른다
-                              picked: row.error ? true : row.picked,
-                            })
-                          }
-                          style={[
-                            styles.editTitle,
-                            { borderBottomColor: colors.border.default },
-                          ]}
-                        />
-                        <GrowingInput
-                          accessibilityLabel="개요"
-                          placeholder="무슨 일이 있었나요"
-                          value={candidate.summary ?? ''}
-                          editable={!busy}
-                          minHeight={66}
-                          onChangeText={(summary) =>
-                            patchRow(row.key, { candidate: { ...candidate, summary } })
-                          }
-                        />
-                      </View>
-                    ) : null}
-                    <View style={styles.cardTools}>
-                      {isLong && !row.editing ? (
-                        <CardTool
-                          label={row.opened ? '접기' : '더 읽기'}
-                          accessibilityLabel={`${candidate.title} 개요 ${row.opened ? '접기' : '더 읽기'}`}
-                          disabled={busy}
-                          onPress={() => patchRow(row.key, { opened: !row.opened })}
-                        />
-                      ) : null}
-                      <CardTool
-                        label={row.editing ? '다 고쳤어요' : '고쳐 쓰기'}
-                        accessibilityLabel={`${candidate.title} ${row.editing ? '다 고쳤어요' : '고쳐 쓰기'}`}
-                        disabled={busy || (row.editing && !candidate.title.trim())}
-                        onPress={() =>
-                          patchRow(row.key, { editing: !row.editing, opened: true })
+                      더 찾은 {batch.length}건
+                    </Text>
+                  ) : null}
+                  {batch.map((row, rowIndex) => {
+                    const above = batch[rowIndex - 1]?.candidate
+                    return (
+                      <ChildSuggestionRow
+                        key={row.key}
+                        row={row}
+                        parentDomain={event.domain}
+                        phaseTitle={
+                          phases.find((phase) => phase.id === row.candidate.matchedPhaseId)
+                            ?.title ?? null
                         }
+                        showYear={
+                          !above ||
+                          above.startYear !== row.candidate.startYear ||
+                          above.startEra !== row.candidate.startEra
+                        }
+                        isFirst={rowIndex === 0}
+                        isLast={rowIndex === batch.length - 1}
+                        disabled={busy}
+                        onPatch={(patch) => patchRow(row.key, patch)}
                       />
-                    </View>
-                  </View>
-                )
-              })}
-              {rows.length > 0 && notice ? noticeText : null}
+                    )
+                  })}
+                </View>
+              ))}
               <Pressable
                 accessibilityRole="button"
                 disabled={busy || loadingMore}
@@ -534,10 +456,12 @@ export function ChildSuggestionsSheet({
                 label={
                   progress
                     ? `${progress.done}/${progress.total} 등록하는 중`
-                    : `${pickedRows.length}건 등록`
+                    : pickedRows.length > 0
+                      ? `${pickedRows.length}건 등록`
+                      : '등록할 사건을 골라 주세요'
                 }
                 loading={busy}
-                disabled={pickedRows.length === 0 || loadingMore || hasBlankTitle}
+                disabled={pickedRows.length === 0 || loadingMore || hasUnfinished}
                 onPress={askRegister}
               />
             </View>
@@ -545,38 +469,6 @@ export function ChildSuggestionsSheet({
         </KeyboardRoom>
       </SafeAreaView>
     </Modal>
-  )
-}
-
-/** 카드 아래의 글자 단추 */
-function CardTool({
-  label,
-  accessibilityLabel,
-  disabled,
-  onPress,
-}: {
-  label: string
-  accessibilityLabel: string
-  disabled: boolean
-  onPress: () => void
-}) {
-  const { colors } = useTheme()
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      disabled={disabled}
-      hitSlop={{ top: 8, bottom: 12, left: 8, right: 8 }}
-      onPress={() => {
-        haptics.selection()
-        onPress()
-      }}
-      style={{ opacity: disabled ? 0.45 : 1 }}
-    >
-      <Text style={[Typography.titleSm, { color: colors.text.secondary }]}>
-        {label}
-      </Text>
-    </Pressable>
   )
 }
 
@@ -590,37 +482,24 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 12,
   },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 },
-  bigMark: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
+  list: { paddingHorizontal: Space.lg, paddingBottom: 20, gap: 8 },
+  notice: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    borderRadius: Radii.sm,
   },
-  list: { paddingHorizontal: Space.lg, paddingBottom: 20, gap: 10 },
-  notice: { paddingVertical: 8 },
-  listHead: { flexDirection: 'row', justifyContent: 'space-between' },
-  card: {
-    gap: 6,
-    padding: 14,
-    borderRadius: Radii.lg,
-    borderWidth: 1.5,
-  },
-  cardMain: { flexDirection: 'row', gap: 12 },
-  cardTools: { flexDirection: 'row', gap: 18 },
-  edit: { gap: 10, paddingVertical: 4 },
-  editTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    borderBottomWidth: 1,
+  batchTitle: { paddingTop: 14, paddingBottom: 2 },
+  listHead: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    paddingTop: 4,
   },
   done: { alignItems: 'center', gap: 6, padding: Space.lg, paddingTop: 40 },
   doneList: { alignSelf: 'stretch', marginTop: 18 },
   doneRow: { gap: 2, paddingVertical: 12 },
-  cardTitle: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
-  summary: { marginVertical: 3 },
   again: {
     flexDirection: 'row',
     alignItems: 'center',

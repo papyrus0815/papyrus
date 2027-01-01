@@ -1,5 +1,28 @@
 [
   {
+    "id": "wl-20270101-013",
+    "date": "2027-01-01",
+    "title": "모바일 앱 — 빠진 하위 사건 찾기를 연표처럼",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "찾은 사건을 상자 대신 전개 탭과 같은 연표 줄로 보여 준다. 이미 담긴 사건과 같은 날이면 알리고 골라 두지 않는다.",
+    "details": [
+      "줄을 누르면 개요를 펼쳐 읽고, 오른쪽 동그라미로 고른다",
+      "이름·개요만 고치던 것을 날짜까지 고칠 수 있게 했다. 끝난 때가 시작한 때보다 앞서면 등록을 막는다",
+      "기다리는 화면에 두루마리와 지난 시간을 넣고, 걸린 시간에 따라 안내를 바꾼다",
+      "안내 문구에 줄바꿈 기호가 글자로 나오던 것을 고쳤다",
+      "모델 이름이 적힌 긴 안내를 쉬운 말로 줄였다"
+    ],
+    "files": [
+      "apps/mobile/src/widgets/event-detail/child-suggestions-sheet.tsx",
+      "apps/mobile/src/widgets/event-detail/child-suggestion-row.tsx",
+      "apps/mobile/src/widgets/event-detail/finding-view.tsx",
+      "apps/mobile/src/widgets/event-detail/child-suggestions.lib.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270101-012",
     "date": "2027-01-01",
     "title": "하위 사건 찾기 AI — 요즘까지 이어진 일은 해마다 인터넷에서 찾기",

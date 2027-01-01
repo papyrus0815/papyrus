@@ -8,6 +8,7 @@ import type {
 import {
   buildEventIsoString,
   formatEventPeriodShort,
+  parseEventIsoDate,
 } from '@/src/shared/lib/date'
 import {
   EVENT_TYPE_LABELS,
@@ -64,6 +65,68 @@ export function compareSuggestedStart(
     return (candidate.startEra === 'BC' ? -year : year) * 10000 + monthDay
   }
   return keyOf(left) - keyOf(right)
+}
+
+/** 끝난 때가 시작한 때보다 앞선가 — 모르는 달과 날은 따지지 않는다 */
+export function endsBeforeStart(candidate: SuggestedChildEvent): boolean {
+  if (candidate.startYear === null || candidate.endYear === null) return false
+  const signed = (era: SuggestedChildEvent['startEra'], year: number) =>
+    era === 'BC' ? -year : year
+  const pairs = [
+    [signed(candidate.startEra, candidate.startYear), signed(candidate.endEra, candidate.endYear)],
+    [candidate.startMonth, candidate.endMonth],
+    [candidate.startDay, candidate.endDay],
+  ]
+  for (const [start, end] of pairs) {
+    if (start === null || end === null || start === end) {
+      if (start !== end) return false
+      continue
+    }
+    return end < start
+  }
+  return false
+}
+
+/** 같은 날로 이미 담긴 하위 사건 — 이름만 다른 같은 일일 수 있다 */
+export function findTwin(
+  candidate: SuggestedChildEvent,
+  children: readonly EventItem[],
+): EventItem | null {
+  if (!candidate.startYear || !candidate.startMonth || !candidate.startDay) return null
+  return (
+    children.find((child) => {
+      if (child.startDatePrecision && child.startDatePrecision !== 'day') return false
+      const start = parseEventIsoDate(child.startDate)
+      return (
+        start?.era === candidate.startEra &&
+        start.year === candidate.startYear &&
+        start.month === candidate.startMonth &&
+        start.day === candidate.startDay
+      )
+    }) ?? null
+  )
+}
+
+/** 찾은 것이 걸친 해 — '2024–2026년' */
+export function formatYearSpan(candidates: readonly SuggestedChildEvent[]): string | null {
+  const years = candidates.flatMap(({ startEra, startYear }) =>
+    startYear === null ? [] : [startEra === 'BC' ? -startYear : startYear],
+  )
+  if (years.length === 0) return null
+  const label = (year: number) => (year < 0 ? `기원전 ${-year}` : String(year))
+  const first = Math.min(...years)
+  const last = Math.max(...years)
+  return first === last ? `${label(first)}년` : `${label(first)}–${label(last)}년`
+}
+
+/** 모델 이름이 적힌 긴 안내는 쉬운 말로 줄인다 */
+export function simplifyNotice(notice: string | null): string | null {
+  return (
+    notice?.replace(
+      /선택한 \S+ 모델.*$/s,
+      '평소 쓰던 AI가 느려서 다른 AI가 대신 찾았어요.',
+    ) ?? null
+  )
 }
 
 /** 누가 이겼나 — 진영 이름 뒤의 괄호(나라 목록)는 길어서 뺀다 */
