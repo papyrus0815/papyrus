@@ -783,12 +783,14 @@ export type NationRecordPath =
   | '/elections'
   | '/political-systems'
   | '/organizations'
+  | '/companies'
 
 /** 고칠 때 PATCH가 아니라 PUT을 받는 곳. 여기도 보낸 칸만 바뀐다 */
 const PUT_PATHS: ReadonlySet<NationRecordPath> = new Set([
   '/treaties',
   '/political-systems',
   '/organizations',
+  '/companies',
 ])
 
 /** 사건을 품은 기록마다 모양이 달라 하나로 맞춘다 */
@@ -925,6 +927,78 @@ export const nationRecordsApi = {
       method: !id ? 'POST' : PUT_PATHS.has(path) ? 'PUT' : 'PATCH',
       body,
     }),
+  /** 한 해의 수치 — 같은 해(와 만기)가 있으면 보낸 칸만 고친다 */
+  writeFigure: (
+    countryId: string,
+    what: 'demographic-indicators' | 'bond-yields',
+    body: Record<string, unknown>,
+  ) =>
+    httpRequest<unknown>(`/countries/${encodeURIComponent(countryId)}/${what}`, {
+      method: 'POST',
+      body,
+    }),
+  removeFigure: (
+    countryId: string,
+    what: 'demographic-indicators' | 'bond-yields',
+    key: string,
+  ) =>
+    httpRequest<void>(`/countries/${encodeURIComponent(countryId)}/${what}/${key}`, {
+      method: 'DELETE',
+    }),
+  /** 서버가 보내지 않은 칸을 비우므로 적혀 있던 것을 함께 보낸다. 물건 목록은 보내지 않아야 그대로 남는다 */
+  writeTrade: (
+    scope: NationScope,
+    saved: TradeRecord | null,
+    change: Pick<
+      TradeRecord,
+      'year' | 'exportValue' | 'importValue' | 'currencyCode' | 'valueScale' | 'sourceName'
+    >,
+  ) =>
+    httpRequest<TradeRecord>('/trade/records', {
+      method: 'POST',
+      body: {
+        ...scopeQuery(scope),
+        era: saved?.era ?? 'AD',
+        periodEndYear: saved?.periodEndYear,
+        aggregation: saved?.aggregation,
+        priceNote: saved?.priceNote,
+        priceBasis: saved?.priceBasis,
+        sourceUrl: saved?.sourceUrl,
+        isEstimate: saved?.isEstimate,
+        confidence: saved?.confidence,
+        note: saved?.note,
+        ...change,
+      },
+    }),
+  writePartyResult: (
+    electionId: string,
+    partyId: string,
+    body: { seatsWon?: number | null; voteSharePercent?: string | null },
+  ) =>
+    httpRequest<unknown>(
+      `/elections/${encodeURIComponent(electionId)}/party-results/${encodeURIComponent(partyId)}`,
+      { method: 'PUT', body },
+    ),
+  removePartyResult: (electionId: string, partyId: string) =>
+    httpRequest<void>(
+      `/elections/${encodeURIComponent(electionId)}/party-results/${encodeURIComponent(partyId)}`,
+      { method: 'DELETE' },
+    ),
+  /** 내각이 이어진 동안 자리에 있었지만 아직 명단에 없는 사람 */
+  suggestedMembers: (cabinetId: string) =>
+    httpRequest<NationTenure[]>(
+      `/government-positions/cabinets/${encodeURIComponent(cabinetId)}/suggested-members`,
+    ),
+  addCabinetMember: (cabinetId: string, tenureId: string) =>
+    httpRequest<unknown>(
+      `/government-positions/cabinets/${encodeURIComponent(cabinetId)}/members`,
+      { method: 'POST', body: { tenureId } },
+    ),
+  removeCabinetMember: (cabinetId: string, tenureId: string) =>
+    httpRequest<void>(
+      `/government-positions/cabinets/${encodeURIComponent(cabinetId)}/members/${encodeURIComponent(tenureId)}`,
+      { method: 'DELETE' },
+    ),
   remove: (path: string, id: string) =>
     httpRequest<void>(`${path}/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 }

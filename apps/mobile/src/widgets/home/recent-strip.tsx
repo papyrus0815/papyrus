@@ -3,21 +3,29 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useRecentStore } from '@/src/entities/recent/recent-store'
 import { RecordThumb } from '@/src/entities/recent/record-thumb'
 import { haptics } from '@/src/shared/lib/haptics'
-import { nav } from '@/src/shared/lib/nav'
+import { nav, type RecordKind } from '@/src/shared/lib/nav'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
 const SHOWN = 8
 
 /** 보다가 만 기록으로 바로 돌아가는 줄 */
-export function RecentStrip() {
+export function RecentStrip({
+  title = '방금 본 기록',
+  kinds,
+}: {
+  title?: string
+  /** 이 종류만. 없으면 모두 */
+  kinds?: readonly RecordKind[]
+}) {
   const { colors } = useTheme()
-  const items = useRecentStore((state) => state.items)
+  const visited = useRecentStore((state) => state.items)
+  const items = kinds ? visited.filter((item) => kinds.includes(item.kind)) : visited
   if (items.length === 0) return null
   return (
     <View style={styles.stack}>
       <Text style={[Typography.titleLg, styles.title, { color: colors.text.primary }]}>
-        방금 본 기록
+        {title}
       </Text>
       <ScrollView
         horizontal

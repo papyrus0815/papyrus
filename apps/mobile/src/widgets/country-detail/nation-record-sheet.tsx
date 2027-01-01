@@ -18,7 +18,7 @@ import {
   toDateField,
 } from '@/src/shared/lib/date-field'
 import { preserveRichHtmlIfUnchanged, stripHtmlToPlain } from '@/src/shared/lib/text'
-import { DateLine } from '@/src/shared/ui/date-line'
+import { DateLine, type HistoricalDateFieldValue } from '@/src/shared/ui/date-line'
 import { ChoiceChip, DashedSlot, LineField } from '@/src/shared/ui/form-fields'
 import { PickRow } from '@/src/shared/ui/pick-row'
 import { SheetGroup } from '@/src/shared/ui/sheet-group'
@@ -37,6 +37,11 @@ const FIRST_CHOICES = 11
 
 const uidOf = (nation: PickedNation) =>
   `${nation.isHistorical ? 'hc' : 'c'}-${nation.id}`
+
+const isoTexts = (field: HistoricalDateFieldValue, side: 'start' | 'end') => {
+  const { iso, known } = isoPayload(field)
+  return { [`${side}Iso`]: iso, [`${side}Known`]: iso?.slice(0, known) ?? null }
+}
 
 /** 나라의 법령·정당·기관·조약·부대를 적거나 고치는 아래 창 */
 export function NationRecordSheet({
@@ -122,9 +127,9 @@ export function NationRecordSheet({
         // 손대지 않은 칸은 보내지 않아 적힌 그대로 둔다
         ...(saved && choice === saved.choice ? {} : { choice }),
         ...(startChanged
-          ? { start: datePayload(start), startIso: isoPayload(start).iso }
+          ? { start: datePayload(start), ...isoTexts(start, 'start') }
           : {}),
-        ...(endChanged ? { end: datePayload(end), endIso: isoPayload(end).iso } : {}),
+        ...(endChanged ? { end: datePayload(end), ...isoTexts(end, 'end') } : {}),
         ...(story.trim() === firstStory
           ? {}
           : { story: preserveRichHtmlIfUnchanged(saved?.story, story) }),

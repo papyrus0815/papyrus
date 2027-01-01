@@ -1,5 +1,5 @@
 import React from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
 import { nationRecordsApi, qk } from '@/src/shared/api/endpoints'
 import type { NationTenure } from '@/src/shared/api/nation-records.types'
@@ -7,11 +7,13 @@ import { nav } from '@/src/shared/lib/nav'
 import { formatPersonDisplayName, keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Typography } from '@/src/shared/theme/tokens'
+import { DashedSlot, TextAddButton } from '@/src/shared/ui/form-fields'
 import { ListRow, RowGroup, RowIcon } from '@/src/shared/ui/list-row'
 import { ErrorState, LoadingState } from '@/src/shared/ui/primitives'
 import { RichContent } from '@/src/shared/ui/rich-content'
 import { dateText, isoParts, joinDots } from './nation.lib'
 import { tenureRow } from './nation-rows'
+import type { PartyResult } from './party-result-sheet'
 import { FactLines, type Leave } from './record-peek'
 
 const usePeekData = <Data,>(id: string, what: string, load: () => Promise<Data>) =>
@@ -44,16 +46,25 @@ function BarRow({
   value,
   ratio,
   color,
+  onPress,
 }: {
   name: string
   note?: string | null
   value: string
   ratio: number
   color?: string | null
+  /** 누르면 고친다 */
+  onPress?: () => void
 }) {
   const { colors } = useTheme()
   return (
-    <View style={styles.bar}>
+    <Pressable
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityHint={onPress ? '결과 고치기' : undefined}
+      onPress={onPress}
+      style={({ pressed }) => [styles.bar, { opacity: pressed ? 0.6 : 1 }]}
+    >
       <View style={styles.barText}>
         <Text style={[Typography.titleMd, styles.flex, { color: colors.text.primary }]}>
           {keepWords(name)}
@@ -79,12 +90,19 @@ function BarRow({
           ]}
         />
       </View>
-    </View>
+    </Pressable>
   )
 }
 
 /** 선거 결과 — 정당이 얻은 자리, 후보가 얻은 표, 국민투표의 답 */
-export function ElectionResults({ electionId }: { electionId: string }) {
+export function ElectionResults({
+  electionId,
+  onWrite,
+}: {
+  electionId: string
+  /** 정당 결과를 새로 적거나(null) 고친다. 이미 적힌 정당도 함께 알린다 */
+  onWrite: (row: PartyResult | null, takenIds: ReadonlySet<string>) => void
+}) {
   const { colors } = useTheme()
   const query = usePeekData(electionId, 'election', () =>
     nationRecordsApi.election(electionId),
@@ -106,11 +124,16 @@ export function ElectionResults({ electionId }: { electionId: string }) {
       Number(right.result?.voteSharePercent ?? 0) -
       Number(left.result?.voteSharePercent ?? 0),
   )
+  const takenIds = new Set(partyResults.flatMap((row) => row.party?.id ?? []))
+  const add = () => onWrite(null, takenIds)
   if (parties.length + people.length + ballotOptions.length === 0) {
     return (
-      <Text style={[Typography.bodyMd, { color: colors.text.muted }]}>
-        {keepWords('아직 적힌 개표 결과가 없어요.')}
-      </Text>
+      <DashedSlot
+        icon="bar-chart-outline"
+        label="정당 결과 적기"
+        hint="어느 정당이 몇 자리를 얻었는지"
+        onPress={add}
+      />
     )
   }
   return (
@@ -148,8 +171,10 @@ export function ElectionResults({ electionId }: { electionId: string }) {
                   : Number(row.voteSharePercent ?? 0) / 100
               }
               color={row.party?.brandColor}
+              onPress={row.party ? () => onWrite(row, takenIds) : undefined}
             />
           ))}
+          <TextAddButton label="정당 결과 더 적기" onPress={add} />
         </View>
       ) : null}
       {ballotOptions.length > 0 ? (
@@ -221,13 +246,15 @@ export function CabinetMembers({
   cabinetId,
   head,
   leave,
+  onPick,
 }: {
   cabinetId: string
   /** 내각을 이끈 사람 — 명단 맨 앞에 선다 */
   head: NationTenure | null
   leave: Leave
+  /** 함께 일한 사람을 고르러 간다 */
+  onPick: () => void
 }) {
-  const { colors } = useTheme()
   const query = usePeekData(cabinetId, 'cabinet', () => nationRecordsApi.cabinet(cabinetId))
   if (!query.data) return waitingFor(query, '각료 명단을 펼치고 있어요')
   const { politicalParties, memberTenures } = query.data
@@ -264,10 +291,15 @@ export function CabinetMembers({
         </View>
       ) : null}
       {people.length <= 1 ? (
-        <Text style={[Typography.bodyMd, { color: colors.text.muted }]}>
-          {keepWords('아직 적힌 각료가 없어요.')}
-        </Text>
-      ) : null}
+        <DashedSlot
+          icon="people-outline"
+          label="각료 고르기"
+          hint="그때 자리에 있던 사람 가운데 골라요"
+          onPress={onPick}
+        />
+      ) : (
+        <TextAddButton label="각료 더하거나 빼기" onPress={onPick} />
+      )}
     </>
   )
 }

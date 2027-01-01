@@ -34,6 +34,7 @@ export type NationRecordKind =
   | 'election'
   | 'system'
   | 'organization'
+  | 'company'
 
 /** 서로 다른 기록을 한 창에서 적을 수 있게 맞춘 모양 */
 export interface NationRecordDraft {
@@ -50,8 +51,11 @@ export interface RecordChange {
   choice?: string | null
   start?: DateInfoPayload | null
   startIso?: string | null
+  /** 아는 데까지만 적은 때 — '1983'이나 '1983-02' */
+  startKnown?: string | null
   end?: DateInfoPayload | null
   endIso?: string | null
+  endKnown?: string | null
   story?: string | null
 }
 
@@ -87,7 +91,7 @@ const periodBody = (side: 'start' | 'end', when?: DateInfoPayload | null) =>
         [`${side}Day`]: when?.day ?? null,
       }
 
-/** 기업은 서버가 따로 챙기는 기록이 있어 여기서 만들지 않는다 */
+/** 기업은 서버가 따로 챙기는 기록이 있어 '기업'으로 적는다 */
 const GROUP_TYPES = toChoices(ORGANIZATION_TYPES).filter(
   (type) => type.key !== 'COMPANY' && type.key !== 'POLITICAL_PARTY',
 )
@@ -272,6 +276,28 @@ export const RECORD_FORMS: Record<NationRecordKind, RecordForm> = {
       type: choice,
       foundedDate: startIso,
       dissolvedDate: endIso,
+      description: story,
+    }),
+  },
+  company: {
+    path: '/companies',
+    icon: 'briefcase-outline',
+    noun: '기업',
+    nameLabel: '기업 이름',
+    namePlaceholder: '예: 동인도 회사',
+    choiceLabel: '',
+    choices: [],
+    choiceRequired: false,
+    startLabel: '설립',
+    endLabel: '문 닫음',
+    isoDates: true,
+    startRequired: false,
+    storyLabel: '무엇을 하는 곳인가요',
+    storyPlaceholder: '무엇을 만들거나 팔았는지',
+    toBody: ({ name, startKnown, endKnown, story }) => ({
+      name,
+      foundedAt: startKnown,
+      dissolvedAt: endKnown,
       description: story,
     }),
   },

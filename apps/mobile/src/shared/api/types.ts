@@ -1221,7 +1221,9 @@ export interface HistoricalCountry {
   endMonth: number | null
   endDay: number | null
   stateType: string
-  entityKind: 'STATE' | 'REGIME' | 'PERIOD' | null
+  entityKind: 'STATE' | 'REGIME' | 'PERIOD' | 'PEOPLE' | null
+  latitude?: number | null
+  longitude?: number | null
   parentModernCountryIds?: string[]
 }
 

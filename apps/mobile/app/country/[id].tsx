@@ -11,8 +11,6 @@ import {
   personsApi,
   qk,
 } from '@/src/shared/api/endpoints'
-import type { Country } from '@/src/shared/api/types'
-import { formatEraSpan } from '@/src/shared/lib/date'
 import { nav } from '@/src/shared/lib/nav'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import {
@@ -21,11 +19,8 @@ import {
   DetailMetaStack,
   DetailScreen,
 } from '@/src/shared/ui/detail-screen'
-import { DetailSection } from '@/src/shared/ui/detail-section'
-import { ListRow, RowGroup } from '@/src/shared/ui/list-row'
 import {
   AvatarThumb,
-  EmptyState,
   ErrorState,
   LoadingState,
   ScreenHeader,
@@ -35,6 +30,7 @@ import { GlanceSection } from '@/src/widgets/country-detail/glance-section'
 import { LivingTab } from '@/src/widgets/country-detail/living-tab'
 import { countText } from '@/src/widgets/country-detail/nation.lib'
 import { CountryBasicsSheet } from '@/src/widgets/country-detail/nation-basics-sheet'
+import { PastNations } from '@/src/widgets/country-detail/past-nations'
 import { PoliticsTab } from '@/src/widgets/country-detail/politics-tab'
 import {
   RelatedEventsSection,
@@ -44,16 +40,6 @@ import {
 import { EntityConnectionsCard } from '@/src/widgets/entity-graph/entity-connections-card'
 
 type CountryTab = 'overview' | 'politics' | 'events' | 'persons' | 'defense' | 'living'
-type LinkedCountry = NonNullable<Country['historicalCountries']>[number]
-
-/** 웹 나라 상세와 같은 세 갈래(직계 전신·역사 유산·구성 정치체)를 쉬운 말로 */
-const LINK_GROUPS = [
-  { kind: 'PREDECESSOR', title: '바로 앞 나라', icon: 'git-commit-outline' },
-  { kind: 'HERITAGE', title: '지나온 나라', icon: 'hourglass-outline' },
-  { kind: 'CONSTITUENT', title: '이 땅에 있던 나라', icon: 'grid-outline' },
-] as const
-
-const LINKED_FIRST_VISIBLE = 12
 
 /** 국적·자리·기구로 이어진 것은 다른 탭에 모두 있다 */
 const SHOWN_IN_TABS: ReadonlySet<string> = new Set([
@@ -62,25 +48,6 @@ const SHOWN_IN_TABS: ReadonlySet<string> = new Set([
   'person.reign',
   'organization.countryMembership',
 ])
-
-function groupLinkedCountries(linked: LinkedCountry[]) {
-  const known = LINK_GROUPS.map((group) => ({
-    ...group,
-    items: linked.filter((item) => item.linkKind === group.kind),
-  })).filter((group) => group.items.length > 0)
-  const groupedCount = known.reduce((total, group) => total + group.items.length, 0)
-  if (groupedCount === linked.length && known.length > 0) return known
-  return linked.length > 0
-    ? [
-        {
-          kind: 'ALL',
-          title: '옛 나라',
-          icon: 'hourglass-outline' as const,
-          items: linked,
-        },
-      ]
-    : []
-}
 
 export default function CountryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -173,7 +140,6 @@ export default function CountryDetailScreen() {
 
   const country = countryQuery.data
   const nameWithFlag = `${country.flagEmoji ? `${country.flagEmoji} ` : ''}${country.name}`
-  const linkedGroups = groupLinkedCountries(country.historicalCountries ?? [])
 
   return (
     <>
@@ -279,7 +245,7 @@ export default function CountryDetailScreen() {
           </>
         }
         tabs={[
-          { key: 'overview', label: '개요' },
+          { key: 'overview', label: '대시보드' },
           { key: 'politics', label: '정치' },
           { key: 'events', label: '사건', count: eventsQuery.data?.length },
           { key: 'persons', label: '인물', count: personsQuery.data?.length },
@@ -304,6 +270,7 @@ export default function CountryDetailScreen() {
                 <GlanceSection
                   scope={scope}
                   events={eventsQuery.data ?? []}
+                  personCount={personsQuery.data?.length ?? 0}
                   onOpenTab={setActiveTab}
                   onOpenCentury={(picked) => {
                     setCentury(picked)
@@ -314,40 +281,7 @@ export default function CountryDetailScreen() {
                   founded={statehoodQuery.data?.founded ?? []}
                   dissolved={statehoodQuery.data?.dissolved ?? []}
                 />
-                {linkedGroups.map((group) => (
-                  <DetailSection
-                    key={group.kind}
-                    icon={group.icon}
-                    title={group.title}
-                    count={group.items.length}
-                  >
-                    <RowGroup
-                      items={group.items}
-                      keyOf={(item) => item.id}
-                      firstVisible={LINKED_FIRST_VISIBLE}
-                      renderRow={(item) => (
-                        <ListRow
-                          leading={
-                            <AvatarThumb
-                              uri={item.thumbnailUrl}
-                              name={item.name}
-                              size={44}
-                              rounded={false}
-                            />
-                          }
-                          title={item.name}
-                          meta={formatEraSpan(item) ?? '존속 연대 미상'}
-                          onPress={() => nav.toHistoricalCountryDetail(item.id)}
-                        />
-                      )}
-                    />
-                  </DetailSection>
-                ))}
-                {linkedGroups.length === 0 ? (
-                  <EmptyState
-                    title="아직 이어진 옛 나라가 없어요"
-                  />
-                ) : null}
+                <PastNations linked={country.historicalCountries ?? []} />
                 <EntityConnectionsCard
                   kind="country"
                   entityId={country.id}

@@ -33,6 +33,7 @@ import {
   tenureStart,
   WAR_POWERS,
 } from './nation.lib'
+import { CabinetMemberPicker } from './cabinet-member-picker'
 import { NationRecordSheet } from './nation-record-sheet'
 import {
   departmentDraft,
@@ -54,6 +55,7 @@ import {
   RecordEvents,
 } from './peek-more'
 import { eraNation, NationSection, tenureRow } from './nation-rows'
+import { type PartyResult, PartyResultSheet } from './party-result-sheet'
 import { TenureAdder } from './tenure-adder'
 import { type Peek, RecordPeek } from './record-peek'
 import { summarizeLists, useNationList } from './use-nation-list'
@@ -82,6 +84,12 @@ export function PoliticsTab({
     saved: NationRecordDraft | null
   } | null>(null)
   const [addingLeader, setAddingLeader] = useState(false)
+  const [staffing, setStaffing] = useState<NationCabinet | null>(null)
+  const [result, setResult] = useState<{
+    election: NationElection
+    saved: PartyResult | null
+    takenIds: ReadonlySet<string>
+  } | null>(null)
 
   const tenures = useNationList(scope.id, 'tenures', () => nationRecordsApi.tenures(scope))
   const systems = useNationList(scope.id, 'systems', () =>
@@ -172,7 +180,14 @@ export function PoliticsTab({
       },
     ],
     stories: [{ title: '이야기', content: election.description }],
-    more: () => <ElectionResults electionId={election.id} />,
+    more: (leave) => (
+      <ElectionResults
+        electionId={election.id}
+        onWrite={(saved, takenIds) =>
+          leave(() => setResult({ election, saved, takenIds }))()
+        }
+      />
+    ),
     onEdit: edit('election', electionDraft(election)),
     links: election.eventId
       ? [
@@ -191,7 +206,12 @@ export function PoliticsTab({
     facts: [{ label: '나라', value: eraNation(cabinet, isModern) }],
     stories: [{ title: '이야기', content: cabinet.description }],
     more: (leave) => (
-      <CabinetMembers cabinetId={cabinet.id} head={cabinet.headTenure} leave={leave} />
+      <CabinetMembers
+        cabinetId={cabinet.id}
+        head={cabinet.headTenure}
+        leave={leave}
+        onPick={leave(() => setStaffing(cabinet))}
+      />
     ),
   })
   const lawPeek = (law: NationLaw): Peek => ({
@@ -465,6 +485,8 @@ export function PoliticsTab({
       <NationSection
         icon="briefcase-outline"
         title="나랏일을 맡은 사람"
+        addLabel="맡은 사람 추가"
+        onAdd={() => setAddingLeader(true)}
         rows={officers.map((tenure) => tenureRow(tenure, isModern))}
       />
       <AddTiles tiles={tiles.slice(0, 3)} />
@@ -473,6 +495,16 @@ export function PoliticsTab({
       {peek ? <RecordPeek peek={peek} onClose={() => setPeek(null)} /> : null}
       {editing ? (
         <NationRecordSheet scope={scope} {...editing} onClose={() => setEditing(null)} />
+      ) : null}
+      {staffing ? (
+        <CabinetMemberPicker cabinet={staffing} onClose={() => setStaffing(null)} />
+      ) : null}
+      {result ? (
+        <PartyResultSheet
+          {...result}
+          parties={parties.items}
+          onClose={() => setResult(null)}
+        />
       ) : null}
       {addingLeader ? (
         <TenureAdder

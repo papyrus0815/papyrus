@@ -286,7 +286,7 @@ export default function HistoricalCountryDetailScreen() {
           </>
         }
         tabs={[
-          { key: 'overview', label: '개요' },
+          { key: 'overview', label: '대시보드' },
           { key: 'politics', label: '정치' },
           { key: 'events', label: '사건', count: eventsQuery.data?.length },
           { key: 'persons', label: '인물', count: personsQuery.data?.length },
@@ -308,6 +308,16 @@ export default function HistoricalCountryDetailScreen() {
           <>
             {shown === 'overview' ? (
               <>
+                <GlanceSection
+                  scope={scope}
+                  events={eventsQuery.data ?? []}
+                  personCount={personsQuery.data?.length ?? 0}
+                  onOpenTab={setActiveTab}
+                  onOpenCentury={(picked) => {
+                    setCentury(picked)
+                    setActiveTab('events')
+                  }}
+                />
                 {storyParts.length > 0 ? (
                   <StorySheet parts={storyParts} />
                 ) : (
@@ -317,15 +327,6 @@ export default function HistoricalCountryDetailScreen() {
                     onAction={() => setStoryMenuOpen(true)}
                   />
                 )}
-                <GlanceSection
-                  scope={scope}
-                  events={eventsQuery.data ?? []}
-                  onOpenTab={setActiveTab}
-                  onOpenCentury={(picked) => {
-                    setCentury(picked)
-                    setActiveTab('events')
-                  }}
-                />
                 <StatehoodSection
                   founded={statehoodQuery.data?.founded ?? []}
                   dissolved={statehoodQuery.data?.dissolved ?? []}

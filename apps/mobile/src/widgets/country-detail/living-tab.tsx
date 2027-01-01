@@ -1,16 +1,20 @@
 import React, { useState } from 'react'
 import { nationRecordsApi } from '@/src/shared/api/endpoints'
 import type {
+  BondYield,
+  DemographicRow,
   GroundItem,
   NationOrganization,
   NationScope,
   RegionHolding,
   TradeItem,
+  TradeRecord,
 } from '@/src/shared/api/nation-records.types'
 import { nav } from '@/src/shared/lib/nav'
-import { AddTiles } from '@/src/shared/ui/add-tiles'
+import { type AddTile, AddTiles } from '@/src/shared/ui/add-tiles'
 import { EmptyState, ErrorState, LoadingState } from '@/src/shared/ui/primitives'
 import { getTerritoryMethodLabel } from '@/src/widgets/event-detail/outcome.lib'
+import { BondSheet, PopulationSheet, TradeSheet } from './figure-sheets'
 import {
   countText,
   dateText,
@@ -85,7 +89,16 @@ function groupHoldings(holdings: readonly RegionHolding[]) {
 /** 땅과 살림살이 — 다스린 땅·지형·시설과 인구·교역·기업 */
 export function LivingTab({ scope, nationName }: { scope: NationScope; nationName: string }) {
   const [peek, setPeek] = useState<Peek | null>(null)
-  const [editing, setEditing] = useState<{ saved: NationRecordDraft | null } | null>(null)
+  const [editing, setEditing] = useState<{
+    kind: 'organization' | 'company'
+    saved: NationRecordDraft | null
+  } | null>(null)
+  const [figure, setFigure] = useState<
+    | { what: 'people'; saved: DemographicRow | null }
+    | { what: 'bond'; saved: BondYield | null }
+    | { what: 'trade'; saved: TradeRecord | null }
+    | null
+  >(null)
   const isModern = !scope.isHistorical
 
   const changes = useNationList(scope.id, 'territory', () =>
@@ -163,11 +176,21 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
 
   const isBlank = !state.isError && lists.every((list) => list.items.length === 0)
 
-  const edit = (saved: NationRecordDraft | null) => () => setEditing({ saved })
+  const edit =
+    (kind: 'organization' | 'company', saved: NationRecordDraft | null) => () =>
+      setEditing({ kind, saved })
+  const closeFigure = () => setFigure(null)
   const companyMore = (organizationId: string): Peek['more'] => {
     const company = companies.items.find((item) => item.organizationId === organizationId)
     return company
       ? (leave) => <CompanyStory companyId={company.id} leave={leave} />
+      : undefined
+  }
+  // 기업은 단체 번호가 아니라 기업 번호로 고친다
+  const companyEdit = (organization: NationOrganization) => {
+    const company = companies.items.find((item) => item.organizationId === organization.id)
+    return company
+      ? edit('company', { ...organizationDraft(organization), id: company.id })
       : undefined
   }
   const organizationPeek = (organization: NationOrganization): Peek => ({
@@ -186,8 +209,8 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
     ],
     stories: [{ title: '이야기', content: organization.description }],
     ...(organization.type === 'COMPANY'
-      ? { more: companyMore(organization.id) }
-      : { onEdit: edit(organizationDraft(organization)) }),
+      ? { more: companyMore(organization.id), onEdit: companyEdit(organization) }
+      : { onEdit: edit('organization', organizationDraft(organization)) }),
   })
   const sortedOrganizations = sortByDate(
     organizations.items,
@@ -210,6 +233,49 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
   const groupRows = sortedOrganizations
     .filter((organization) => organization.type !== 'COMPANY')
     .map(organizationRow)
+  const missing: (AddTile & { shown: boolean })[] = [
+    {
+      key: 'people',
+      shown: isModern && !demographics.isError && !demographics.items.some((row) => row.population),
+      icon: 'people-outline',
+      label: '인구 적기',
+      hint: '어느 해에 몇 명이 살았는지',
+      onPress: () => setFigure({ what: 'people', saved: null }),
+    },
+    {
+      key: 'trade',
+      shown: !trades.isError && trades.items.length === 0,
+      icon: 'cube-outline',
+      label: '교역 적기',
+      hint: '얼마를 팔고 샀는지',
+      onPress: () => setFigure({ what: 'trade', saved: null }),
+    },
+    {
+      key: 'company',
+      shown: !organizations.isError && companyRows.length === 0,
+      icon: 'briefcase-outline',
+      label: '기업 적기',
+      hint: '무엇을 만들거나 판 곳인지',
+      onPress: edit('company', null),
+    },
+    {
+      key: 'organization',
+      shown: !organizations.isError && groupRows.length === 0,
+      icon: 'people-circle-outline',
+      label: '단체 적기',
+      hint: '학교나 종교단체, 노동조합',
+      onPress: edit('organization', null),
+    },
+    {
+      key: 'bond',
+      shown: isModern && !bonds.isError && bonds.items.length === 0,
+      icon: 'trending-up-outline',
+      label: '금리 적기',
+      hint: '나라가 돈을 빌릴 때의 이자',
+      onPress: () => setFigure({ what: 'bond', saved: null }),
+    },
+  ]
+  const tiles = missing.filter((tile) => tile.shown)
 
   return (
     <>
@@ -221,7 +287,10 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
         />
       ) : null}
 
-      <PopulationSection rows={demographics.items} />
+      <PopulationSection
+        rows={demographics.items}
+        onWrite={(saved) => setFigure({ what: 'people', saved })}
+      />
 
       <NationSection
         icon="map-outline"
@@ -317,6 +386,8 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
       <NationSection
         icon="cube-outline"
         title="사고판 것"
+        addLabel="교역 추가"
+        onAdd={() => setFigure({ what: 'trade', saved: null })}
         rows={sortByDate(
           trades.items,
           (trade) => ({ era: trade.era, year: trade.year }),
@@ -355,20 +426,26 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
                 { label: '출처', value: trade.sourceName },
               ],
               stories: [{ title: '덧붙임', content: trade.note }],
+              onEdit: () => setFigure({ what: 'trade', saved: trade }),
             }),
         }))}
       />
-      <BondSection bonds={bonds.items} />
+      <BondSection
+        bonds={bonds.items}
+        onWrite={(saved) => setFigure({ what: 'bond', saved })}
+      />
       <NationSection
         icon="briefcase-outline"
         title="기업"
+        addLabel="기업 추가"
+        onAdd={edit('company', null)}
         rows={companyRows}
       />
       <NationSection
         icon="people-circle-outline"
         title="단체"
         addLabel="단체 추가"
-        onAdd={edit(null)}
+        onAdd={edit('organization', null)}
         rows={groupRows}
       />
       <NationSection
@@ -394,26 +471,38 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
             }),
         }))}
       />
-      {groupRows.length === 0 && !organizations.isError ? (
-        <AddTiles
-          tiles={[
-            {
-              key: 'organization',
-              icon: 'people-circle-outline',
-              label: '단체 적기',
-              hint: '학교나 종교단체, 노동조합',
-              onPress: edit(null),
-            },
-          ]}
-        />
-      ) : null}
+      <AddTiles tiles={tiles.slice(0, 3)} />
+      <AddTiles tiles={tiles.slice(3)} />
       {peek ? <RecordPeek peek={peek} onClose={() => setPeek(null)} /> : null}
       {editing ? (
         <NationRecordSheet
           scope={scope}
-          kind="organization"
-          saved={editing.saved}
+          {...editing}
           onClose={() => setEditing(null)}
+        />
+      ) : null}
+      {figure?.what === 'people' ? (
+        <PopulationSheet
+          countryId={scope.id}
+          rows={demographics.items}
+          saved={figure.saved}
+          onClose={closeFigure}
+        />
+      ) : null}
+      {figure?.what === 'bond' ? (
+        <BondSheet
+          countryId={scope.id}
+          rows={bonds.items}
+          saved={figure.saved}
+          onClose={closeFigure}
+        />
+      ) : null}
+      {figure?.what === 'trade' ? (
+        <TradeSheet
+          scope={scope}
+          rows={trades.items}
+          saved={figure.saved}
+          onClose={closeFigure}
         />
       ) : null}
     </>

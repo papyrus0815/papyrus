@@ -197,7 +197,7 @@ export const GROUND_TYPES: Labels = {
   airport: '공항',
   port: '항구',
 }
-const MATURITY_ORDER = ['M3', 'M6', 'Y1', 'Y2', 'Y3', 'Y5', 'Y7', 'Y10', 'Y20', 'Y30']
+export const MATURITY_ORDER = ['M3', 'M6', 'Y1', 'Y2', 'Y3', 'Y5', 'Y7', 'Y10', 'Y20', 'Y30']
 
 export const maturityLabel = (maturity: string) =>
   `${maturity.slice(1)}${maturity.startsWith('M') ? '개월' : '년'} 만기`
@@ -301,11 +301,14 @@ export function moneyText(value: number, currency?: string | null): string {
   return currency ? `${text} ${CURRENCIES[currency] ?? currency}` : text
 }
 
-const CURRENCIES: Labels = {
+export const CURRENCIES: Labels = {
   USD: '달러',
   KRW: '원',
   JPY: '엔',
   GBP: '파운드',
   EUR: '유로',
   CNY: '위안',
+  RUB: '루블',
+  DEM: '마르크',
+  FRF: '프랑',
 }

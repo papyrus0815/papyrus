@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { BondYield, DemographicRow } from '@/src/shared/api/nation-records.types'
 import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Typography } from '@/src/shared/theme/tokens'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { ChoiceChip } from '@/src/shared/ui/form-fields'
+import { SectionAddButton } from '@/src/shared/ui/section-add-button'
 import { byMaturity, countText, maturityLabel } from './nation.lib'
 import { FactLines } from './record-peek'
 
@@ -55,10 +56,31 @@ function YearChips({
   )
 }
 
+function EditLink({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      hitSlop={8}
+      onPress={onPress}
+      style={({ pressed }) => [styles.edit, { opacity: pressed ? 0.5 : 1 }]}
+    >
+      <Text style={[Typography.titleSm, { color: colors.text.secondary }]}>{label}</Text>
+    </Pressable>
+  )
+}
+
 const percent = (value?: number | null) => (value == null ? null : `${value}%`)
 
 /** 인구 — 해를 고르면 사람 수와 나이별 모양이 바뀐다 */
-export function PopulationSection({ rows }: { rows: readonly DemographicRow[] }) {
+export function PopulationSection({
+  rows,
+  onWrite,
+}: {
+  rows: readonly DemographicRow[]
+  /** 새 해를 적거나(null) 보고 있는 해를 고친다 */
+  onWrite: (saved: DemographicRow | null) => void
+}) {
   const { colors } = useTheme()
   const known = rows
     .filter((row) => row.population)
@@ -80,7 +102,11 @@ export function PopulationSection({ rows }: { rows: readonly DemographicRow[] })
   const width = (count: number) => `${most ? (count / most) * 100 : 0}%` as const
 
   return (
-    <DetailSection icon="people-outline" title="인구">
+    <DetailSection
+      icon="people-outline"
+      title="인구"
+      rightAction={<SectionAddButton label="다른 해 인구 추가" onPress={() => onWrite(null)} />}
+    >
       <YearChips
         years={spreadYears(known.map((row) => row.year))}
         selected={shown.year}
@@ -149,12 +175,19 @@ export function PopulationSection({ rows }: { rows: readonly DemographicRow[] })
           })}
         </View>
       ) : null}
+      <EditLink label={`${shown.year}년 고치기`} onPress={() => onWrite(shown)} />
     </DetailSection>
   )
 }
 
 /** 국채 금리 — 해를 고르면 만기별로 견준다 */
-export function BondSection({ bonds }: { bonds: readonly BondYield[] }) {
+export function BondSection({
+  bonds,
+  onWrite,
+}: {
+  bonds: readonly BondYield[]
+  onWrite: (saved: BondYield | null) => void
+}) {
   const { colors } = useTheme()
   const [picked, setPicked] = useState<number | null>(null)
   const known = bonds.filter((bond) => bond.yieldRate !== null)
@@ -164,11 +197,21 @@ export function BondSection({ bonds }: { bonds: readonly BondYield[] }) {
   const shown = known.filter((bond) => bond.year === year).sort(byMaturity)
   const most = Math.max(0.01, ...known.map((bond) => bond.yieldRate!))
   return (
-    <DetailSection icon="trending-up-outline" title="국채 금리">
+    <DetailSection
+      icon="trending-up-outline"
+      title="국채 금리"
+      rightAction={<SectionAddButton label="금리 추가" onPress={() => onWrite(null)} />}
+    >
       <YearChips years={spreadYears(years)} selected={year} onSelect={setPicked} />
       <View style={styles.bonds}>
         {shown.map((bond) => (
-          <View key={bond.id} style={styles.bond}>
+          <Pressable
+            key={bond.id}
+            accessibilityRole="button"
+            accessibilityLabel={`${maturityLabel(bond.maturity)} ${bond.yieldRate}% 고치기`}
+            onPress={() => onWrite(bond)}
+            style={({ pressed }) => [styles.bond, { opacity: pressed ? 0.5 : 1 }]}
+          >
             <Text style={[Typography.bodyMd, styles.bondName, { color: colors.text.muted }]}>
               {maturityLabel(bond.maturity)}
             </Text>
@@ -186,7 +229,7 @@ export function BondSection({ bonds }: { bonds: readonly BondYield[] }) {
             <Text style={[Typography.bodyMd, styles.rate, { color: colors.text.primary }]}>
               {bond.yieldRate}%
             </Text>
-          </View>
+          </Pressable>
         ))}
       </View>
       {shown[0]?.source ? (
@@ -207,8 +250,9 @@ const styles = StyleSheet.create({
   maleHalf: { alignItems: 'flex-end' },
   bandName: { width: 56, textAlign: 'center' },
   bandBar: { height: 12, borderRadius: 3 },
-  bonds: { gap: 9 },
-  bond: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  edit: { alignSelf: 'flex-end' },
+  bonds: { gap: 1 },
+  bond: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 32 },
   bondName: { width: 76, fontVariant: ['tabular-nums'] },
   bondBar: { height: 8, borderRadius: 4 },
   rate: { width: 52, textAlign: 'right', fontVariant: ['tabular-nums'] },

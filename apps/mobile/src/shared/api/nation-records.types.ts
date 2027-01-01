@@ -340,7 +340,15 @@ export interface TradeRecord {
   exportValueNormalized?: number | null
   importValueNormalized?: number | null
   currencyCode?: string | null
+  valueScale?: string | null
+  periodEndYear?: number | null
+  aggregation?: string | null
+  priceNote?: string | null
+  priceBasis?: string | null
   sourceName?: string | null
+  sourceUrl?: string | null
+  isEstimate?: boolean | null
+  confidence?: string | null
   note?: string | null
   items?: TradeItem[]
 }
