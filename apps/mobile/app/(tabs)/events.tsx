@@ -10,10 +10,7 @@ import {
   Text,
   View,
 } from 'react-native'
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -24,6 +21,8 @@ import {
   EventListRow,
   EventRowDivider,
 } from '@/src/entities/event/event-list-row'
+import { type EventMatch, matchEvent } from '@/src/entities/event/event-search.lib'
+import { EventFilterSheet } from '@/src/widgets/event-list/event-filter-sheet'
 import {
   countriesApi,
   eventsApi,
@@ -98,7 +97,6 @@ function getSignedCentury(eventItem: EventItem): number | null {
 export default function EventsTabScreen() {
   const { colors, scheme } = useTheme()
   const queryClient = useQueryClient()
-  const insets = useSafeAreaInsets()
 
   // 보기·정렬·필터는 휴대폰에 남아 다음에 들어와도 그대로다
   const prefsReady = useEventListPrefs((state) => state.ready)
@@ -228,75 +226,48 @@ export default function EventsTabScreen() {
     return [...modernOpts, ...histOpts]
   }, [countriesQuery.data, histCountriesQuery.data])
 
-  const domainCounts = useMemo(() => {
+  /** 찾는 중이면 사건마다 찾는 말이 어디에 나오는지 */
+  const matches = useMemo(() => {
+    const query = searchText.trim()
+    if (!query) return null
+    const found = new Map<string, EventMatch>()
+    for (const item of listedEvents) {
+      const match = matchEvent(item, query)
+      if (match) found.set(item.id, match)
+    }
+    return found
+  }, [listedEvents, searchText])
+
+  // 분야와 세기의 건수는 저마다 자기 조건만 빼고 센다 — 눌렀을 때 나올 수와 같게
+  const { domainCounts, centuryBuckets, filteredAndSortedList } = useMemo(() => {
     const counts: Record<string, number> = {}
+    const centuries = new Map<number, number>()
+    const shown: EventItem[] = []
     for (const item of listedEvents) {
-      counts[item.domain] = (counts[item.domain] ?? 0) + 1
-    }
-    return counts
-  }, [listedEvents])
-
-  const centuryBuckets = useMemo(() => {
-    const bucketMap = new Map<number, number>()
-    for (const item of listedEvents) {
-      if (selectedDomain && item.domain !== selectedDomain) continue
-      if (selectedSubtype && item.type !== selectedSubtype) continue
+      if (matches && !matches.has(item.id)) continue
       if (kindFilter !== 'ALL' && item.kind !== kindFilter) continue
-      const century = getSignedCentury(item)
-      if (century != null) {
-        bucketMap.set(century, (bucketMap.get(century) ?? 0) + 1)
-      }
-    }
-    return Array.from(bucketMap.entries())
-      .sort((left, right) =>
-        sortOrder === 'chrono_asc' ? left[0] - right[0] : right[0] - left[0],
-      )
-      .map(([century, count]) => ({ century, count }))
-  }, [listedEvents, selectedDomain, selectedSubtype, kindFilter, sortOrder])
-
-  const filteredAndSortedList = useMemo(() => {
-    const raw = listedEvents
-    const trimmedQ = searchText.trim().toLowerCase()
-
-    const filtered = raw.filter((item) => {
-      if (selectedDomain && item.domain !== selectedDomain) return false
-      if (selectedSubtype && item.type !== selectedSubtype) return false
-      if (kindFilter !== 'ALL' && item.kind !== kindFilter) return false
-      if (selectedCentury != null && getSignedCentury(item) !== selectedCentury) {
-        return false
-      }
-      if (onlyMissingDesc && stripHtmlToPlain(item.description).trim().length > 0) {
-        return false
-      }
+      if (onlyMissingDesc && stripHtmlToPlain(item.description).trim()) continue
       if (
         onlyMissingCountry &&
         ((item.relatedCountries?.length ?? 0) > 0 ||
           (item.relatedHistoricalCountries?.length ?? 0) > 0)
       ) {
-        return false
+        continue
       }
-
-      if (!trimmedQ) return true
-      const inTitle = item.title.toLowerCase().includes(trimmedQ)
-      const inSub = item.subtitle?.toLowerCase().includes(trimmedQ)
-      const inOrig = item.originalTitle?.toLowerCase().includes(trimmedQ)
-      const inLoc = item.location?.toLowerCase().includes(trimmedQ)
-      const inDesc = stripHtmlToPlain(item.description)
-        .toLowerCase()
-        .includes(trimmedQ)
-      const inKeywords = item.keywords?.some((kw) =>
-        kw.toLowerCase().includes(trimmedQ),
-      )
-      const inSeries = item.seriesTitle?.toLowerCase().includes(trimmedQ)
-      return Boolean(
-        inTitle || inSub || inOrig || inLoc || inDesc || inKeywords || inSeries,
-      )
-    })
-
-    return [...filtered].sort((left, right) => {
-      if (sortOrder === 'title') {
-        return left.title.localeCompare(right.title, 'ko')
+      const century = getSignedCentury(item)
+      const inCentury = selectedCentury == null || century === selectedCentury
+      const inDomain =
+        (!selectedDomain || item.domain === selectedDomain) &&
+        (!selectedSubtype || item.type === selectedSubtype)
+      if (inCentury) counts[item.domain] = (counts[item.domain] ?? 0) + 1
+      if (inDomain && century != null) {
+        centuries.set(century, (centuries.get(century) ?? 0) + 1)
       }
+      if (inCentury && inDomain) shown.push(item)
+    }
+
+    shown.sort((left, right) => {
+      if (sortOrder === 'title') return left.title.localeCompare(right.title, 'ko')
       if (sortOrder === 'recent') {
         return (right.createdAt ?? '').localeCompare(left.createdAt ?? '')
       }
@@ -307,19 +278,47 @@ export default function EventsTabScreen() {
       if (tsRight == null) return -1
       return sortOrder === 'chrono_asc' ? tsLeft - tsRight : tsRight - tsLeft
     })
+    return {
+      domainCounts: counts,
+      centuryBuckets: [...centuries.entries()]
+        .sort((left, right) =>
+          sortOrder === 'chrono_asc' ? left[0] - right[0] : right[0] - left[0],
+        )
+        .map(([century, count]) => ({ century, count })),
+      filteredAndSortedList: shown,
+    }
   }, [
     listedEvents,
-    selectedDomain,
-    selectedSubtype,
+    matches,
     kindFilter,
-    selectedCentury,
     onlyMissingDesc,
     onlyMissingCountry,
-    searchText,
+    selectedCentury,
+    selectedDomain,
+    selectedSubtype,
     sortOrder,
   ])
 
   const sections = useMemo(() => {
+    if (matches) {
+      // 본문에 한 번 나온 것이 이름에 든 것보다 앞서지 않게 나눈다
+      const named = filteredAndSortedList.filter(
+        (item) => matches.get(item.id)?.where === 'name',
+      )
+      const exact = named.filter((item) => matches.get(item.id)?.isExact)
+      return [
+        {
+          title: '이름에서 찾음',
+          data: [...exact, ...named.filter((item) => !matches.get(item.id)?.isExact)],
+        },
+        {
+          title: '내용에서 찾음',
+          data: filteredAndSortedList.filter(
+            (item) => matches.get(item.id)?.where === 'content',
+          ),
+        },
+      ].filter((section) => section.data.length > 0)
+    }
     if (selectedCentury != null) {
       return [
         { title: formatCenturyLabel(selectedCentury), data: filteredAndSortedList },
@@ -342,7 +341,7 @@ export default function EventsTabScreen() {
       title,
       data,
     }))
-  }, [groupByCentury, selectedCentury, filteredAndSortedList])
+  }, [groupByCentury, selectedCentury, filteredAndSortedList, matches])
 
   const recommendedSubtypes = useMemo(() => {
     if (!selectedDomain) return []
@@ -357,12 +356,12 @@ export default function EventsTabScreen() {
     (onlyMissingCountry ? 1 : 0) +
     (sortOrder !== 'chrono_desc' ? 1 : 0)
 
-  const hasAnyFilter =
+  const hasSavedFilter =
     Boolean(selectedDomain) ||
     Boolean(selectedSubtype) ||
     selectedCentury != null ||
-    extraFilterCount > 0 ||
-    searchText.trim().length > 0
+    extraFilterCount > 0
+  const hasAnyFilter = hasSavedFilter || isSearching
 
   // 조건을 바꾸면 새 목록을 맨 위에서부터 보여 준다 (숨었던 + 단추도 함께 돌아온다)
   useEffect(() => {
@@ -406,21 +405,21 @@ export default function EventsTabScreen() {
       kindFilter !== 'ALL'
         ? {
             key: 'kind',
-            label: kindFilter === 'COLLECTION' ? '묶음 사건' : '단일 사건',
+            label: kindFilter === 'COLLECTION' ? '묶음 사건' : '한 사건',
             clear: () => changePrefs({ kind: 'ALL' }),
           }
         : null,
       onlyMissingDesc
         ? {
             key: 'desc',
-            label: '개요 없음',
+            label: '개요가 빈 사건',
             clear: () => changePrefs({ onlyMissingDesc: false }),
           }
         : null,
       onlyMissingCountry
         ? {
             key: 'country',
-            label: '참여국 없음',
+            label: '나라가 빈 사건',
             clear: () => changePrefs({ onlyMissingCountry: false }),
           }
         : null,
@@ -729,8 +728,9 @@ export default function EventsTabScreen() {
                 ]}
               >
                 <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${section.title} ${section.data.length}건, 다른 시대 고르기`}
+                  accessibilityRole={isSearching ? 'header' : 'button'}
+                  accessibilityLabel={`${section.title} ${section.data.length}건${isSearching ? '' : ', 다른 시대 고르기'}`}
+                  disabled={isSearching}
                   hitSlop={8}
                   onPress={() => {
                     haptics.selection()
@@ -752,13 +752,15 @@ export default function EventsTabScreen() {
                   <Text style={[Typography.caption, { color: colors.text.muted }]}>
                     {section.data.length}건
                   </Text>
-                  <Ionicons
-                    name="chevron-down"
-                    size={14}
-                    color={colors.text.muted}
-                  />
+                  {isSearching ? null : (
+                    <Ionicons
+                      name="chevron-down"
+                      size={14}
+                      color={colors.text.muted}
+                    />
+                  )}
                 </Pressable>
-                {selectedCentury != null ? (
+                {selectedCentury != null && !isSearching ? (
                   <Pressable
                     accessibilityRole="button"
                     hitSlop={8}
@@ -787,11 +789,22 @@ export default function EventsTabScreen() {
               description={
                 isSearching && searchPoolQuery.isLoading
                   ? '잠시만 기다려 주세요.'
-                  : '필터 조건을 바꾸거나 새로운 사건을 기록해 보세요.'
+                  : hasSavedFilter
+                    ? '걸어 둔 조건을 풀면 나올지도 몰라요.'
+                    : isSearching
+                      ? `‘${searchText.trim()}’, 직접 적어 볼까요?`
+                      : '첫 사건을 적어 보세요.'
               }
-              actionLabel={hasAnyFilter ? '필터 초기화' : '새 사건 등록'}
+              actionLabel={hasSavedFilter ? '조건 풀기' : '새 사건 적기'}
               onAction={
-                hasAnyFilter ? resetAllFilters : () => nav.toEventCreate()
+                hasSavedFilter
+                  ? () => {
+                      haptics.selection()
+                      clearFilters()
+                    }
+                  : isSearching
+                    ? () => nav.toEventCreateNamed(searchText.trim())
+                    : () => nav.toEventCreate()
               }
             />
           }
@@ -811,7 +824,17 @@ export default function EventsTabScreen() {
                 />
               </View>
             ) : (
-              <EventListRow event={item} />
+              <EventListRow
+                event={item}
+                found={
+                  matches
+                    ? {
+                        query: searchText.trim(),
+                        snippet: matches.get(item.id)?.snippet ?? null,
+                      }
+                    : undefined
+                }
+              />
             )
           }
         />
@@ -871,378 +894,18 @@ export default function EventsTabScreen() {
         placeholder="국가명 또는 역사국가명 검색"
       />
 
-      {/* 정렬 · 형태 · 기록 점검 바텀 시트 */}
-      <Modal
+      <EventFilterSheet
         visible={filterSheetOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setFilterSheetOpen(false)}
-      >
-        <Pressable
-          style={[styles.sheetOverlay, { backgroundColor: colors.bg.overlay }]}
-          onPress={() => setFilterSheetOpen(false)}
-        >
-          <Pressable
-            onPress={(evt) => evt.stopPropagation()}
-            style={[
-              styles.sheetBox,
-              {
-                paddingBottom: Math.max(insets.bottom, 12) + 10,
-                backgroundColor: colors.bg.elevated,
-                borderColor: colors.border.default,
-              },
-            ]}
-          >
-            <View style={styles.sheetHeader}>
-              <Text
-                style={[
-                  Typography.titleLg,
-                  { color: colors.text.primary, fontWeight: '800' },
-                ]}
-              >
-                정렬 및 필터
-              </Text>
-              <Pressable onPress={resetAllFilters}>
-                <Text style={[Typography.caption, { color: colors.brand.primary }]}>
-                  초기화
-                </Text>
-              </Pressable>
-            </View>
-
-            <Pressable
-              onPress={() => openAfterSheet(() => setPolityPickerOpen(true))}
-              accessibilityRole="button"
-              style={[styles.sheetRow, { backgroundColor: colors.bg.subtle }]}
-            >
-              <Ionicons
-                name="flag-outline"
-                size={17}
-                color={
-                  selectedPolity ? colors.brand.primary : colors.text.secondary
-                }
-              />
-              <Text
-                numberOfLines={1}
-                style={[
-                  Typography.titleMd,
-                  styles.flex,
-                  {
-                    color: selectedPolity
-                      ? colors.brand.primary
-                      : colors.text.primary,
-                  },
-                ]}
-              >
-                {selectedPolity ? selectedPolity.label : '나라로 골라 보기'}
-              </Text>
-              <Ionicons
-                name="chevron-forward"
-                size={16}
-                color={colors.text.muted}
-              />
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => openAfterSheet(() => setCenturySheetOpen(true))}
-              style={[styles.sheetRow, { backgroundColor: colors.bg.subtle }]}
-            >
-              <Ionicons
-                name="hourglass-outline"
-                size={17}
-                color={
-                  selectedCentury != null
-                    ? colors.brand.primary
-                    : colors.text.secondary
-                }
-              />
-              <Text
-                style={[
-                  Typography.titleMd,
-                  styles.flex,
-                  {
-                    color:
-                      selectedCentury != null
-                        ? colors.brand.primary
-                        : colors.text.primary,
-                  },
-                ]}
-              >
-                {selectedCentury != null
-                  ? formatCenturyLabel(selectedCentury)
-                  : '시대로 골라 보기'}
-              </Text>
-              <Ionicons
-                name="chevron-forward"
-                size={16}
-                color={colors.text.muted}
-              />
-            </Pressable>
-
-            <Text style={[Typography.titleSm, { color: colors.text.secondary }]}>
-              정렬 순서
-            </Text>
-            <View style={styles.optionWrap}>
-              {(
-                [
-                  { key: 'chrono_desc', label: '연대 최신순' },
-                  { key: 'chrono_asc', label: '연대 오래된순' },
-                  { key: 'recent', label: '최근 등록순' },
-                  { key: 'title', label: '제목 가나다순' },
-                ] as const
-              ).map((opt) => {
-                const active = sortOrder === opt.key
-                return (
-                  <Pressable
-                    key={opt.key}
-                    onPress={() => {
-                      haptics.selection()
-                      changePrefs({ sortOrder: opt.key })
-                    }}
-                    style={[
-                      styles.sheetChip,
-                      {
-                        backgroundColor: active
-                          ? colors.brand.primarySoft
-                          : colors.bg.subtle,
-                        borderColor: active
-                          ? colors.brand.primary
-                          : 'transparent',
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        Typography.caption,
-                        {
-                          color: active
-                            ? colors.brand.primary
-                            : colors.text.secondary,
-                          fontWeight: active ? '700' : '500',
-                        },
-                      ]}
-                    >
-                      {opt.label}
-                    </Text>
-                  </Pressable>
-                )
-              })}
-            </View>
-
-            <Text style={[Typography.titleSm, { color: colors.text.secondary }]}>
-              사건 구조
-            </Text>
-            <View style={styles.optionWrap}>
-              {(
-                [
-                  { key: 'ALL', label: '전체' },
-                  { key: 'SINGLE', label: '단일 사건만' },
-                  { key: 'COLLECTION', label: '묶음 사건만' },
-                ] as const
-              ).map((opt) => {
-                const active = kindFilter === opt.key
-                return (
-                  <Pressable
-                    key={opt.key}
-                    onPress={() => {
-                      haptics.selection()
-                      changePrefs({ kind: opt.key })
-                    }}
-                    style={[
-                      styles.sheetChip,
-                      {
-                        backgroundColor: active
-                          ? colors.brand.primarySoft
-                          : colors.bg.subtle,
-                        borderColor: active
-                          ? colors.brand.primary
-                          : 'transparent',
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        Typography.caption,
-                        {
-                          color: active
-                            ? colors.brand.primary
-                            : colors.text.secondary,
-                          fontWeight: active ? '700' : '500',
-                        },
-                      ]}
-                    >
-                      {opt.label}
-                    </Text>
-                  </Pressable>
-                )
-              })}
-            </View>
-
-            <Text style={[Typography.titleSm, { color: colors.text.secondary }]}>
-              표시 및 기록 점검
-            </Text>
-            <View style={styles.optionWrap}>
-              <Pressable
-                onPress={() => {
-                  haptics.selection()
-                  changePrefs({ includeSubEvents: !includeSubEvents })
-                }}
-                accessibilityState={{ selected: includeSubEvents }}
-                style={[
-                  styles.sheetChip,
-                  {
-                    backgroundColor: includeSubEvents
-                      ? colors.brand.primarySoft
-                      : colors.bg.subtle,
-                    borderColor: includeSubEvents
-                      ? colors.brand.primary
-                      : 'transparent',
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    Typography.caption,
-                    {
-                      color: includeSubEvents
-                        ? colors.brand.primary
-                        : colors.text.secondary,
-                      fontWeight: includeSubEvents ? '700' : '500',
-                    },
-                  ]}
-                >
-                  하위 사건까지 보기
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  haptics.selection()
-                  changePrefs({ groupByCentury: !groupByCentury })
-                }}
-                style={[
-                  styles.sheetChip,
-                  {
-                    backgroundColor: groupByCentury
-                      ? colors.brand.primarySoft
-                      : colors.bg.subtle,
-                    borderColor: groupByCentury
-                      ? colors.brand.primary
-                      : 'transparent',
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    Typography.caption,
-                    {
-                      color: groupByCentury
-                        ? colors.brand.primary
-                        : colors.text.secondary,
-                    },
-                  ]}
-                >
-                  세기별 그룹 표시
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={() => {
-                  haptics.selection()
-                  changePrefs({ onlyMissingDesc: !onlyMissingDesc })
-                }}
-                style={[
-                  styles.sheetChip,
-                  {
-                    backgroundColor: onlyMissingDesc
-                      ? colors.brand.goldSoft
-                      : colors.bg.subtle,
-                    borderColor: onlyMissingDesc
-                      ? colors.brand.gold
-                      : 'transparent',
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    Typography.caption,
-                    {
-                      color: onlyMissingDesc
-                        ? colors.brand.gold
-                        : colors.text.secondary,
-                    },
-                  ]}
-                >
-                  개요 미작성만
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={() => {
-                  haptics.selection()
-                  changePrefs({ onlyMissingCountry: !onlyMissingCountry })
-                }}
-                style={[
-                  styles.sheetChip,
-                  {
-                    backgroundColor: onlyMissingCountry
-                      ? colors.brand.goldSoft
-                      : colors.bg.subtle,
-                    borderColor: onlyMissingCountry
-                      ? colors.brand.gold
-                      : 'transparent',
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    Typography.caption,
-                    {
-                      color: onlyMissingCountry
-                        ? colors.brand.gold
-                        : colors.text.secondary,
-                    },
-                  ]}
-                >
-                  참여국 미연결만
-                </Text>
-              </Pressable>
-            </View>
-
-            <Pressable
-              onPress={() => openAfterSheet(() => setTrashModalOpen(true))}
-              accessibilityRole="button"
-              hitSlop={6}
-              style={styles.trashLink}
-            >
-              <Ionicons
-                name="trash-outline"
-                size={15}
-                color={colors.text.muted}
-              />
-              <Text style={[Typography.titleSm, { color: colors.text.muted }]}>
-                휴지통 열기
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => setFilterSheetOpen(false)}
-              style={[
-                styles.sheetApplyBtn,
-                { backgroundColor: colors.brand.primary },
-              ]}
-            >
-              <Text
-                style={[
-                  Typography.titleSm,
-                  { color: colors.brand.onPrimary, fontWeight: '700' },
-                ]}
-              >
-                {filteredAndSortedList.length.toLocaleString()}건 보기
-              </Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
+        resultCount={filteredAndSortedList.length}
+        centuryLabel={
+          selectedCentury != null ? formatCenturyLabel(selectedCentury) : null
+        }
+        onPickPolity={() => openAfterSheet(() => setPolityPickerOpen(true))}
+        onPickCentury={() => openAfterSheet(() => setCenturySheetOpen(true))}
+        onOpenTrash={() => openAfterSheet(() => setTrashModalOpen(true))}
+        onReset={hasAnyFilter ? resetAllFilters : null}
+        onClose={() => setFilterSheetOpen(false)}
+      />
 
       {/* 휴지통 모달 */}
       <Modal
@@ -1478,56 +1141,6 @@ const styles = StyleSheet.create({
   timelineRow: {
     paddingRight: Space.lg,
     paddingLeft: Space.sm,
-  },
-  sheetRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    height: 48,
-    paddingHorizontal: 14,
-    borderRadius: Radii.md,
-  },
-  trashLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 6,
-    paddingVertical: 4,
-  },
-  sheetOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  sheetBox: {
-    borderTopLeftRadius: Radii.xl,
-    borderTopRightRadius: Radii.xl,
-    borderWidth: 1,
-    padding: 22,
-    gap: 13,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 2,
-  },
-  optionWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 7,
-  },
-  sheetChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: Radii.pill,
-    borderWidth: 1,
-  },
-  sheetApplyBtn: {
-    marginTop: 6,
-    height: 46,
-    borderRadius: Radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   trashHeader: {
     flexDirection: 'row',

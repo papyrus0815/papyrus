@@ -56,6 +56,7 @@ import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { useBackPress } from '@/src/shared/lib/use-back-press'
 import {
+  keepWords,
   formatPersonDisplayName,
   preserveRichHtmlIfUnchanged,
   stripHtmlToPlain,
@@ -2679,7 +2680,7 @@ export default function EventFormScreen() {
       <AiFillSheet
         question="무슨 사건인가요?"
         promptLabel="AI에게 물을 사건"
-        placeholder="사건 이름만 적거나, 읽던 글을 그대로 붙여 넣으세요"
+        placeholder={keepWords('사건 이름만 적거나, 읽던 글을 그대로 붙여 넣으세요')}
         examples={AI_EXAMPLES}
         visible={aiSheetOpen}
         loading={aiLoading}

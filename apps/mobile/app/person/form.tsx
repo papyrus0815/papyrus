@@ -17,7 +17,7 @@ import { formatErrorMessage } from '@/src/shared/api/http'
 import { formatEraSpan, toSignedYear } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
-import { formatPersonDisplayName } from '@/src/shared/lib/text'
+import { keepWords, formatPersonDisplayName } from '@/src/shared/lib/text'
 import { useBackPress } from '@/src/shared/lib/use-back-press'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Space, Typography } from '@/src/shared/theme/tokens'
@@ -606,7 +606,7 @@ export default function PersonFormScreen() {
       <AiFillSheet
         question="누구인가요?"
         promptLabel="AI에게 물을 인물"
-        placeholder="이름만 적거나, 읽던 글을 그대로 붙여 넣으세요"
+        placeholder={keepWords('이름만 적거나, 읽던 글을 그대로 붙여 넣으세요')}
         examples={AI_EXAMPLES}
         visible={aiSheetOpen}
         loading={aiLoading}

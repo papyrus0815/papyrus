@@ -1,5 +1,30 @@
 [
   {
+    "id": "wl-20270101-015",
+    "date": "2027-01-01",
+    "title": "모바일 앱 — 사건 찾기 결과와 정렬·필터 창 다듬기",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "찾는 말이 이름에 든 사건을 먼저, 본문에서 찾은 사건은 그 대목과 함께 보여 준다. 정렬·필터 창은 폭이 같은 칸과 줄로 다시 짰다.",
+    "details": [
+      "찾기 결과를 '이름에서 찾음'과 '내용에서 찾음'으로 나누고 찾은 말을 표시한다",
+      "띄어쓰기와 '제1차'의 '제'를 따지지 않고 찾는다",
+      "분야와 세기의 건수가 찾는 말과 걸어 둔 조건을 따르게 했다(전에는 찾는 중에도 전체 건수였다)",
+      "결과가 없으면 조건을 풀거나 그 이름으로 새 사건을 적을 수 있다",
+      "정렬·필터 창을 공용 아래 창으로 옮기고, 안내 글이 글자 중간에서 줄이 바뀌던 것을 고쳤다"
+    ],
+    "files": [
+      "apps/mobile/app/(tabs)/events.tsx",
+      "apps/mobile/src/entities/event/event-search.lib.ts",
+      "apps/mobile/src/entities/event/event-list-row.tsx",
+      "apps/mobile/src/widgets/event-list/event-filter-sheet.tsx",
+      "apps/mobile/app/event/form.tsx",
+      "apps/mobile/app/person/form.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270101-014",
     "date": "2027-01-01",
     "title": "모바일 앱 — 사건 찾기·쓰기·묶음 보기에서 막히던 것 여섯 가지",

@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, type TextStyle, View } from 'react-native'
 import { Image } from 'expo-image'
 import { Ionicons } from '@expo/vector-icons'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
@@ -19,12 +19,20 @@ import {
 } from '@/src/shared/theme/tokens'
 import { RowDivider } from '@/src/shared/ui/list-row'
 import { ChildEventList, EventDomainMark, formatCountryLine } from './event-card'
+import { findTextRange } from './event-search.lib'
 import { formatEventSpanShort } from './event-span'
 
 const MARK_SIZE = 36
 
 /** 목록 한 줄 — 제목·때·나라만. 설명은 눌러서 상세에서 읽는다 */
-export function EventListRow({ event }: { event: EventItem }) {
+export function EventListRow({
+  event,
+  found,
+}: {
+  event: EventItem
+  /** 찾는 중이면 찾은 말과, 그 말이 나온 글 */
+  found?: { query: string; snippet: string | null }
+}) {
   const { colors } = useTheme()
   const isSaved = useBookmarkStore((state) => state.isBookmarked('event', event.id))
   const openActions = useQuickActions((state) => state.open)
@@ -61,7 +69,15 @@ export function EventListRow({ event }: { event: EventItem }) {
             numberOfLines={2}
             style={[styles.title, { color: colors.text.primary }]}
           >
-            {keepWords(event.title)}
+            {found ? (
+              <MarkedText
+                text={event.title}
+                query={found.query}
+                style={{ backgroundColor: colors.brand.primarySoft }}
+              />
+            ) : (
+              keepWords(event.title)
+            )}
           </Text>
           <Text
             numberOfLines={1}
@@ -94,6 +110,18 @@ export function EventListRow({ event }: { event: EventItem }) {
               style={[Typography.caption, { color: colors.text.muted }]}
             >
               ‘{event.parentEvent.title}’의 하위 사건
+            </Text>
+          ) : null}
+          {found?.snippet ? (
+            <Text
+              numberOfLines={2}
+              style={[Typography.bodySm, styles.snippet, { color: colors.text.secondary }]}
+            >
+              <MarkedText
+                text={found.snippet}
+                query={found.query}
+                style={{ color: colors.text.primary, fontWeight: '700' }}
+              />
             </Text>
           ) : null}
           {childCount > 0 ? (
@@ -136,11 +164,33 @@ export function EventListRow({ event }: { event: EventItem }) {
   )
 }
 
+/** 글 가운데 찾는 말이 나온 곳만 달리 보이게 */
+function MarkedText({
+  text,
+  query,
+  style,
+}: {
+  text: string
+  query: string
+  style: TextStyle
+}) {
+  const range = findTextRange(text, query)
+  if (!range) return keepWords(text)
+  return (
+    <>
+      {keepWords(text.slice(0, range[0]))}
+      <Text style={style}>{keepWords(text.slice(range[0], range[1]))}</Text>
+      {keepWords(text.slice(range[1]))}
+    </>
+  )
+}
+
 export function EventRowDivider() {
   return <RowDivider indent={MARK_SIZE + 12} />
 }
 
 const styles = StyleSheet.create({
+  snippet: { marginTop: 4 },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
