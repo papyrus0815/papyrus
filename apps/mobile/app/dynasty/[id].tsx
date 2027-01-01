@@ -190,91 +190,95 @@ export default function DynastyDetailScreen() {
       refreshing={dynastyQuery.isRefetching}
       onRefresh={() => void dynastyQuery.refetch()}
     >
-      {activeTab === 'overview' ? (
+      {(shown) => (
         <>
-          {dynasty.description ? (
-            <StorySheet
-              parts={[
-                { key: 'description', title: '개요', content: dynasty.description },
-              ]}
-            />
-          ) : (
-            <EmptyState
-              title="아직 적힌 이야기가 없어요"
-            />
-          )}
-          <EntityConnectionsCard
-            kind="dynasty"
-            entityId={dynasty.id}
-            skipRelations={SHOWN_IN_TABS}
-          />
-        </>
-      ) : null}
-
-      {activeTab === 'rules' ? (
-        rules.length > 0 ? (
-          <DetailSection
-            icon="flag-outline"
-            title="다스린 나라"
-            count={rules.length}
-          >
-            <RowGroup
-              items={rules}
-              keyOf={(rule) => rule.key}
-              renderRow={(rule) => (
-                <ListRow
-                  leading={
-                    <AvatarThumb name={rule.name} size={44} rounded={false} />
-                  }
-                  title={rule.name}
-                  meta={rule.span}
-                  onPress={rule.open}
+          {shown === 'overview' ? (
+            <>
+              {dynasty.description ? (
+                <StorySheet
+                  parts={[
+                    { key: 'description', title: '개요', content: dynasty.description },
+                  ]}
+                />
+              ) : (
+                <EmptyState
+                  title="아직 적힌 이야기가 없어요"
                 />
               )}
-            />
-          </DetailSection>
-        ) : (
-          <EmptyState
-            title="아직 다스린 나라 기록이 없어요"
-          />
-        )
-      ) : null}
+              <EntityConnectionsCard
+                kind="dynasty"
+                entityId={dynasty.id}
+                skipRelations={SHOWN_IN_TABS}
+              />
+            </>
+          ) : null}
 
-      {activeTab === 'members' ? (
-        members.length > 0 ? (
-          <DetailSection
-            icon="people-outline"
-            title="인물"
-            count={dynasty.memberCount}
-          >
-            <RowGroup
-              items={members}
-              keyOf={(member) => member.id}
-              renderRow={(member) => {
-                const memberName = formatPersonDisplayName(member)
-                return (
-                  <ListRow
-                    leading={
-                      <AvatarThumb
-                        uri={member.profileImageUrl}
-                        name={memberName}
-                        size={44}
+          {shown === 'rules' ? (
+            rules.length > 0 ? (
+              <DetailSection
+                icon="flag-outline"
+                title="다스린 나라"
+                count={rules.length}
+              >
+                <RowGroup
+                  items={rules}
+                  keyOf={(rule) => rule.key}
+                  renderRow={(rule) => (
+                    <ListRow
+                      leading={
+                        <AvatarThumb name={rule.name} size={44} rounded={false} />
+                      }
+                      title={rule.name}
+                      meta={rule.span}
+                      onPress={rule.open}
+                    />
+                  )}
+                />
+              </DetailSection>
+            ) : (
+              <EmptyState
+                title="아직 다스린 나라 기록이 없어요"
+              />
+            )
+          ) : null}
+
+          {shown === 'members' ? (
+            members.length > 0 ? (
+              <DetailSection
+                icon="people-outline"
+                title="인물"
+                count={dynasty.memberCount}
+              >
+                <RowGroup
+                  items={members}
+                  keyOf={(member) => member.id}
+                  renderRow={(member) => {
+                    const memberName = formatPersonDisplayName(member)
+                    return (
+                      <ListRow
+                        leading={
+                          <AvatarThumb
+                            uri={member.profileImageUrl}
+                            name={memberName}
+                            size={44}
+                          />
+                        }
+                        title={memberName}
+                        meta={memberSpans.get(member.id)}
+                        onPress={() => nav.toPersonDetail(member.id)}
                       />
-                    }
-                    title={memberName}
-                    meta={memberSpans.get(member.id)}
-                    onPress={() => nav.toPersonDetail(member.id)}
-                  />
-                )
-              }}
-            />
-          </DetailSection>
-        ) : (
-          <EmptyState
-            title="아직 이어진 인물이 없어요"
-          />
-        )
-      ) : null}
+                    )
+                  }}
+                />
+              </DetailSection>
+            ) : (
+              <EmptyState
+                title="아직 이어진 인물이 없어요"
+              />
+            )
+          ) : null}
+        </>
+      )}
     </DetailScreen>
   )
 }

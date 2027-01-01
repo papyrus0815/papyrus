@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Svg, { Line } from 'react-native-svg'
 import type {
   FamilyTreeNode,
@@ -12,6 +12,7 @@ import { haptics } from '@/src/shared/lib/haptics'
 import { formatPersonDisplayName } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
+import { SideScroll } from '@/src/shared/ui/side-scroll'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
 const NODE_W = 114
@@ -449,9 +450,7 @@ export function NativeFamilyTree({
   if (!graph) return null
 
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
+    <SideScroll
       contentContainerStyle={{ minWidth: '100%', alignItems: 'center' }}
     >
       <View style={{ width: graph.canvasWidth, height: graph.canvasHeight }}>
@@ -542,7 +541,7 @@ export function NativeFamilyTree({
           )
         })}
       </View>
-    </ScrollView>
+    </SideScroll>
   )
 }
 

@@ -306,78 +306,82 @@ export default function PersonDetailScreen() {
       refreshing={detailQuery.isRefetching}
       onRefresh={() => void detailQuery.refetch()}
     >
-      {activeTab === 'bio' ? (
+      {(shown) => (
         <>
-          <PersonStoryTab person={person}>
-          {person.nicknames && person.nicknames.length > 0 ? (
-            <DetailSection
-              icon="pricetag-outline"
-              title="다른 이름"
-              count={person.nicknames.length}
-            >
-              <View style={styles.nameStack}>
-                {person.nicknames.map((nickItem) => (
-                  <View key={nickItem.id}>
-                    <Text style={[styles.nameText, { color: colors.text.primary }]}>
-                      {nickItem.nickname}
-                      <Text style={[Typography.caption, { color: colors.text.muted }]}>
-                        {'  '}
-                        {nickItem.type
-                          ? (NICKNAME_TYPE_LABELS[nickItem.type] ?? nickItem.type)
-                          : '별칭'}
-                      </Text>
-                    </Text>
-                    {nickItem.reason ? (
-                      <Text
-                        style={[Typography.caption, { color: colors.text.secondary }]}
-                      >
-                        {keepWords(nickItem.reason)}
-                      </Text>
-                    ) : null}
+          {shown === 'bio' ? (
+            <>
+              <PersonStoryTab person={person}>
+              {person.nicknames && person.nicknames.length > 0 ? (
+                <DetailSection
+                  icon="pricetag-outline"
+                  title="다른 이름"
+                  count={person.nicknames.length}
+                >
+                  <View style={styles.nameStack}>
+                    {person.nicknames.map((nickItem) => (
+                      <View key={nickItem.id}>
+                        <Text style={[styles.nameText, { color: colors.text.primary }]}>
+                          {nickItem.nickname}
+                          <Text style={[Typography.caption, { color: colors.text.muted }]}>
+                            {'  '}
+                            {nickItem.type
+                              ? (NICKNAME_TYPE_LABELS[nickItem.type] ?? nickItem.type)
+                              : '별칭'}
+                          </Text>
+                        </Text>
+                        {nickItem.reason ? (
+                          <Text
+                            style={[Typography.caption, { color: colors.text.secondary }]}
+                          >
+                            {keepWords(nickItem.reason)}
+                          </Text>
+                        ) : null}
+                      </View>
+                    ))}
                   </View>
-                ))}
-              </View>
-            </DetailSection>
+                </DetailSection>
+              ) : null}
+              </PersonStoryTab>
+            </>
           ) : null}
-          </PersonStoryTab>
-        </>
-      ) : null}
 
-      {activeTab === 'family' ? <PersonFamilyTab person={person} /> : null}
+          {shown === 'family' ? <PersonFamilyTab person={person} /> : null}
 
-      {activeTab === 'tenure' ? <PersonCareerTab person={person} /> : null}
+          {shown === 'tenure' ? <PersonCareerTab person={person} /> : null}
 
-      {activeTab === 'events' ? (
-        <>
-          {eventRows.length > 0 ? (
-            <DetailSection icon="book-outline" title="사건" count={eventRows.length}>
-              <RowGroup
-                items={eventRows}
-                keyOf={(row) => row.key}
-                renderRow={(row) => (
-                  <ListRow
-                    leading={<EventDomainMark domain={row.domain} size={44} />}
-                    title={row.title}
-                    titleLines={2}
-                    meta={[formatEventDate(row.startDate, row.precision), row.role]
-                      .filter(Boolean)
-                      .join(' · ')}
-                    detail={row.note}
-                    detailLines={2}
-                    onPress={() => nav.toEventDetail(row.eventId)}
+          {shown === 'events' ? (
+            <>
+              {eventRows.length > 0 ? (
+                <DetailSection icon="book-outline" title="사건" count={eventRows.length}>
+                  <RowGroup
+                    items={eventRows}
+                    keyOf={(row) => row.key}
+                    renderRow={(row) => (
+                      <ListRow
+                        leading={<EventDomainMark domain={row.domain} size={44} />}
+                        title={row.title}
+                        titleLines={2}
+                        meta={[formatEventDate(row.startDate, row.precision), row.role]
+                          .filter(Boolean)
+                          .join(' · ')}
+                        detail={row.note}
+                        detailLines={2}
+                        onPress={() => nav.toEventDetail(row.eventId)}
+                      />
+                    )}
                   />
-                )}
-              />
-            </DetailSection>
-          ) : (
-            <EmptyState
-              title="아직 이어진 사건이 없어요"
-              description="사건을 등록하거나 고칠 때 이 인물을 참여 인물로 넣을 수 있어요."
-            />
-          )}
-          <EntityConnectionsCard kind="person" entityId={person.id} />
+                </DetailSection>
+              ) : (
+                <EmptyState
+                  title="아직 이어진 사건이 없어요"
+                  description="사건을 등록하거나 고칠 때 이 인물을 참여 인물로 넣을 수 있어요."
+                />
+              )}
+              <EntityConnectionsCard kind="person" entityId={person.id} />
+            </>
+          ) : null}
         </>
-      ) : null}
+      )}
     </DetailScreen>
   )
 }

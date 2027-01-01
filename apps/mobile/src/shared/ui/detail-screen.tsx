@@ -5,7 +5,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
@@ -18,6 +17,7 @@ import { Space, Typography } from '@/src/shared/theme/tokens'
 import { type ActionItem, ActionSheet } from './action-sheet'
 import { type DetailTabItem, DetailTabs } from './detail-tabs'
 import { HeaderIconButton, ScreenHeader } from './primitives'
+import { TabPages } from './tab-pages'
 
 /**
  * 인물·나라·가문 상세의 틀. 사건 상세와 같은 짜임이다 —
@@ -46,10 +46,10 @@ export function DetailScreen<Key extends string>({
   onSelectTab: (key: Key) => void
   refreshing: boolean
   onRefresh: () => void
-  children: React.ReactNode
+  /** 탭 하나의 내용 — 옆으로 미는 동안에는 옆 탭도 함께 그린다 */
+  children: (shown: Key) => React.ReactNode
 }) {
   const { colors } = useTheme()
-  const { height: windowHeight } = useWindowDimensions()
   const [actionsOpen, setActionsOpen] = useState(false)
   const [titleInHeader, setTitleInHeader] = useState(false)
   const scrollRef = useRef<ScrollView>(null)
@@ -124,9 +124,14 @@ export function DetailScreen<Key extends string>({
           <DetailTabs tabs={tabs} active={activeTab} onSelect={selectTab} />
         </View>
 
-        <View style={[styles.body, { minHeight: windowHeight - 200 }]}>
+        <TabPages
+          tabKeys={tabs.map((tab) => tab.key)}
+          active={activeTab}
+          onSelect={selectTab}
+          hiddenAbove={() => scrollOffsetRef.current - summaryHeightRef.current}
+        >
           {children}
-        </View>
+        </TabPages>
       </ScrollView>
 
       <ActionSheet
@@ -244,10 +249,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     fontVariant: ['tabular-nums'],
-  },
-  body: {
-    paddingHorizontal: Space.lg,
-    paddingTop: 14,
-    gap: 12,
   },
 })

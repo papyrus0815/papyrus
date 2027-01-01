@@ -72,6 +72,7 @@ import { TimelineTab } from '@/src/widgets/event-detail/timeline-tab'
 import { WeaponFinder } from '@/src/widgets/event-detail/weapon-finder'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { DetailTabs } from '@/src/shared/ui/detail-tabs'
+import { TabPages } from '@/src/shared/ui/tab-pages'
 import { CountryRow, PersonRow } from '@/src/widgets/event-detail/participant-rows'
 import {
   collectCountries,
@@ -100,7 +101,7 @@ type AiTool =
 export default function EventDetailScreen() {
   const { id, tab } = useLocalSearchParams<{ id: string; tab?: string }>()
   const { colors } = useTheme()
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions()
+  const { width: windowWidth } = useWindowDimensions()
   const queryClient = useQueryClient()
 
   const heroSlideWidth = Math.max(280, windowWidth - Space.lg * 2 - 2)
@@ -412,8 +413,8 @@ export default function EventDetailScreen() {
     (event.cabinetEvents?.length ?? 0) +
     agencyLinks.length
 
-  const timelineTotalCount =
-    childCount + (event.extraChildren?.length ?? 0) + (event.phases?.length ?? 0)
+  // 국면은 사건을 나눠 담는 칸이라 세지 않는다
+  const timelineTotalCount = childCount + (event.extraChildren?.length ?? 0)
 
   const outcomeTotalCount =
     observations.length +
@@ -1045,297 +1046,306 @@ export default function EventDetailScreen() {
           />
         </View>
 
-        <View style={[styles.tabBody, { minHeight: windowHeight - 200 }]}>
-          {activeTab === 'story' ? (
-            <StoryTab event={event} onOpenAi={() => setAiMenuOpen(true)} />
-          ) : null}
-
-          {activeTab === 'actors' ? (
-            <View style={styles.tabBodyStack}>
-              {actorsTotalCount === 0 ? (
-                <EmptyState
-                  title="아직 아무도 없어요"
-                  description="이 일에 얽힌 나라와 인물을 불러 모아 볼까요?"
-                  actionLabel="불러 모으기"
-                  onAction={() => nav.toEventEdit(event.id, 'participants')}
-                />
+        <TabPages
+          tabKeys={TABS}
+          active={activeTab}
+          onSelect={selectTab}
+          hiddenAbove={() => scrollOffsetRef.current - summaryHeightRef.current}
+        >
+          {(shown) => (
+            <>
+              {shown === 'story' ? (
+                <StoryTab event={event} onOpenAi={() => setAiMenuOpen(true)} />
               ) : null}
 
-              {sideMembers.map((members) => (
-                <SideCard
-                  key={members.side.id}
-                  members={members}
-                  units={(sideUnitsQuery.data ?? []).filter(
-                    (unitItem) => unitItem.sideId === members.side.id,
-                  )}
-                />
-              ))}
+              {shown === 'actors' ? (
+                <View style={styles.tabBodyStack}>
+                  {actorsTotalCount === 0 ? (
+                    <EmptyState
+                      title="아직 아무도 없어요"
+                      description="이 일에 얽힌 나라와 인물을 불러 모아 볼까요?"
+                      actionLabel="불러 모으기"
+                      onAction={() => nav.toEventEdit(event.id, 'participants')}
+                    />
+                  ) : null}
 
-              {looseCountries.length > 0 || countrySwitches.length > 0 ? (
-                <DetailSection
-                  icon="flag-outline"
-                  title={sides.length > 0 ? '그 밖의 나라' : '참여 국가'}
-                  count={looseCountries.length}
-                >
-                  <View>
-                    {looseCountries.map((country) => (
-                      <CountryRow
-                        key={`${country.isHistorical ? 'hc' : 'c'}-${country.id}`}
-                        country={country}
-                      />
-                    ))}
-                    {countrySwitches.map((sw, idx) => (
-                      <View
-                        key={`sw-${idx}`}
-                        style={[
-                          styles.participantRow,
-                          { borderTopColor: colors.border.hairline },
-                        ]}
-                      >
-                        <Ionicons
-                          name="swap-horizontal-outline"
-                          size={18}
-                          color={colors.brand.gold}
-                        />
-                        <View style={styles.flex}>
-                          <Text
-                            style={[Typography.titleMd, { color: colors.text.primary }]}
+                  {sideMembers.map((members) => (
+                    <SideCard
+                      key={members.side.id}
+                      members={members}
+                      units={(sideUnitsQuery.data ?? []).filter(
+                        (unitItem) => unitItem.sideId === members.side.id,
+                      )}
+                    />
+                  ))}
+
+                  {looseCountries.length > 0 || countrySwitches.length > 0 ? (
+                    <DetailSection
+                      icon="flag-outline"
+                      title={sides.length > 0 ? '그 밖의 나라' : '참여 국가'}
+                      count={looseCountries.length}
+                    >
+                      <View>
+                        {looseCountries.map((country) => (
+                          <CountryRow
+                            key={`${country.isHistorical ? 'hc' : 'c'}-${country.id}`}
+                            country={country}
+                          />
+                        ))}
+                        {countrySwitches.map((sw, idx) => (
+                          <View
+                            key={`sw-${idx}`}
+                            style={[
+                              styles.participantRow,
+                              { borderTopColor: colors.border.hairline },
+                            ]}
                           >
-                            {sw.flagEmoji ? `${sw.flagEmoji} ` : ''}
-                            {sw.name} → {sw.sideName || '진영 전환'}
-                          </Text>
-                          {sw.joinReason ? (
-                            <Text
-                              style={[Typography.bodySm, { color: colors.text.secondary }]}
-                            >
-                              {sw.joinReason}
-                            </Text>
-                          ) : null}
-                        </View>
+                            <Ionicons
+                              name="swap-horizontal-outline"
+                              size={18}
+                              color={colors.brand.gold}
+                            />
+                            <View style={styles.flex}>
+                              <Text
+                                style={[Typography.titleMd, { color: colors.text.primary }]}
+                              >
+                                {sw.flagEmoji ? `${sw.flagEmoji} ` : ''}
+                                {sw.name} → {sw.sideName || '진영 전환'}
+                              </Text>
+                              {sw.joinReason ? (
+                                <Text
+                                  style={[Typography.bodySm, { color: colors.text.secondary }]}
+                                >
+                                  {sw.joinReason}
+                                </Text>
+                              ) : null}
+                            </View>
+                          </View>
+                        ))}
                       </View>
-                    ))}
-                  </View>
-                </DetailSection>
-              ) : null}
+                    </DetailSection>
+                  ) : null}
 
-              {loosePersons.length > 0 ? (
-                <DetailSection
-                  icon="people-outline"
-                  title={sides.length > 0 ? '그 밖의 인물' : '참여 인물'}
-                  count={loosePersons.length}
-                >
-                  <View>
-                    {loosePersons.map((entry) => (
-                      <PersonRow key={entry.id || entry.personId} entry={entry} />
-                    ))}
-                  </View>
-                </DetailSection>
-              ) : null}
+                  {loosePersons.length > 0 ? (
+                    <DetailSection
+                      icon="people-outline"
+                      title={sides.length > 0 ? '그 밖의 인물' : '참여 인물'}
+                      count={loosePersons.length}
+                    >
+                      <View>
+                        {loosePersons.map((entry) => (
+                          <PersonRow key={entry.id || entry.personId} entry={entry} />
+                        ))}
+                      </View>
+                    </DetailSection>
+                  ) : null}
 
-              {event.politicalParties && event.politicalParties.length > 0 ? (
-                <DetailSection
-                  icon="megaphone-outline"
-                  title="관련 정당"
-                  count={event.politicalParties.length}
-                >
-                  <View style={styles.listStack}>
-                    {event.politicalParties.map((party) => (
-                      <View
-                        key={party.relationId}
-                        style={[
-                          styles.participantRow,
-                          {
-                            borderTopColor: colors.border.hairline,
-                          },
-                        ]}
-                      >
-                        <View
-                          style={[
-                            styles.sideColorDot,
+                  {event.politicalParties && event.politicalParties.length > 0 ? (
+                    <DetailSection
+                      icon="megaphone-outline"
+                      title="관련 정당"
+                      count={event.politicalParties.length}
+                    >
+                      <View style={styles.listStack}>
+                        {event.politicalParties.map((party) => (
+                          <View
+                            key={party.relationId}
+                            style={[
+                              styles.participantRow,
+                              {
+                                borderTopColor: colors.border.hairline,
+                              },
+                            ]}
+                          >
+                            <View
+                              style={[
+                                styles.sideColorDot,
+                                {
+                                  backgroundColor:
+                                    party.brandColor || colors.brand.primary,
+                                },
+                              ]}
+                            />
+                            <View style={styles.flex}>
+                              <Text
+                                style={[
+                                  Typography.titleSm,
+                                  { color: colors.text.primary },
+                                ]}
+                              >
+                                {party.name}
+                                {party.shortName ? ` (${party.shortName})` : ''}
+                              </Text>
+                              <Text
+                                style={[Typography.micro, { color: colors.text.muted }]}
+                              >
+                                {[
+                                  party.country?.name || party.historicalCountry?.name,
+                                  party.ideology,
+                                  party.role,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </Text>
+                            </View>
+                          </View>
+                        ))}
+                      </View>
+                    </DetailSection>
+                  ) : null}
+
+                  {event.organizations && event.organizations.length > 0 ? (
+                    <DetailSection
+                      icon="business-outline"
+                      title="기구와 기업"
+                      count={event.organizations.length}
+                    >
+                      <View style={styles.listStack}>
+                        {event.organizations.map((org) => (
+                          <View
+                            key={org.relationId || org.organizationId}
+                            style={[
+                              styles.participantRow,
+                              {
+                                borderTopColor: colors.border.hairline,
+                              },
+                            ]}
+                          >
+                            <Ionicons
+                              name="business-outline"
+                              size={17}
+                              color={colors.text.secondary}
+                            />
+                            <View style={styles.flex}>
+                              <Text
+                                style={[
+                                  Typography.titleSm,
+                                  { color: colors.text.primary },
+                                ]}
+                              >
+                                {org.name}
+                              </Text>
+                              <Text
+                                style={[Typography.micro, { color: colors.text.muted }]}
+                              >
+                                {org.role}
+                                {org.latestStock?.price
+                                  ? ` · 주가 ${org.latestStock.price} ${org.latestStock.currency ?? ''}`
+                                  : ''}
+                              </Text>
+                            </View>
+                          </View>
+                        ))}
+                      </View>
+                    </DetailSection>
+                  ) : null}
+
+                  <AgenciesSection
+                    event={event}
+                    links={agencyLinks}
+                    onAdd={() => setAgencyPickerOpen(true)}
+                    onEdit={(link) => setAgencyTarget({ kind: 'saved', link })}
+                  />
+
+                  <AddTiles
+                    tiles={[
+                      ...(actorsTotalCount > 0
+                        ? [
                             {
-                              backgroundColor:
-                                party.brandColor || colors.brand.primary,
+                              key: 'people',
+                              icon: 'person-add-outline' as const,
+                              label: '나라와 인물',
+                              hint: '진영을 나누고 누가 함께했는지 고쳐요',
+                              onPress: () => nav.toEventEdit(event.id, 'participants'),
                             },
-                          ]}
-                        />
-                        <View style={styles.flex}>
-                          <Text
-                            style={[
-                              Typography.titleSm,
-                              { color: colors.text.primary },
-                            ]}
-                          >
-                            {party.name}
-                            {party.shortName ? ` (${party.shortName})` : ''}
-                          </Text>
-                          <Text
-                            style={[Typography.micro, { color: colors.text.muted }]}
-                          >
-                            {[
-                              party.country?.name || party.historicalCountry?.name,
-                              party.ideology,
-                              party.role,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </Text>
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-                </DetailSection>
+                          ]
+                        : []),
+                      ...(agencyLinks.length + (event.cabinetEvents?.length ?? 0) > 0
+                        ? []
+                        : [
+                            {
+                              key: 'agency',
+                              icon: 'podium-outline' as const,
+                              label: '기관',
+                              hint: '명령을 내리고 받은 부처나 사령부를 적어요',
+                              onPress: () => setAgencyPickerOpen(true),
+                            },
+                          ]),
+                      ...(actorsTotalCount > 0 && sideAiActions.length > 0
+                        ? [
+                            {
+                              key: 'ai',
+                              icon: 'sparkles' as const,
+                              label: 'AI에게 맡기기',
+                              hint: '편을 나누고 승패와 전략을 정리해 줘요',
+                              onPress: () =>
+                                sideAiActions.length === 1
+                                  ? sideAiActions[0].onPress()
+                                  : setSideAiOpen(true),
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
+                  <ActionSheet
+                    visible={sideAiOpen}
+                    title="AI에게 맡기기"
+                    actions={sideAiActions}
+                    onClose={() => setSideAiOpen(false)}
+                  />
+                  {agencyPickerOpen ? (
+                    <AgencyPicker
+                      countries={allCountries}
+                      onPick={setAgencyTarget}
+                      onClose={() => setAgencyPickerOpen(false)}
+                    />
+                  ) : null}
+                  {agencyTarget ? (
+                    <AgencySheet
+                      eventId={event.id}
+                      countries={allCountries}
+                      target={agencyTarget}
+                      onClose={() => setAgencyTarget(null)}
+                    />
+                  ) : null}
+                </View>
               ) : null}
 
-              {event.organizations && event.organizations.length > 0 ? (
-                <DetailSection
-                  icon="business-outline"
-                  title="기구와 기업"
-                  count={event.organizations.length}
-                >
-                  <View style={styles.listStack}>
-                    {event.organizations.map((org) => (
-                      <View
-                        key={org.relationId || org.organizationId}
-                        style={[
-                          styles.participantRow,
-                          {
-                            borderTopColor: colors.border.hairline,
-                          },
-                        ]}
-                      >
-                        <Ionicons
-                          name="business-outline"
-                          size={17}
-                          color={colors.text.secondary}
-                        />
-                        <View style={styles.flex}>
-                          <Text
-                            style={[
-                              Typography.titleSm,
-                              { color: colors.text.primary },
-                            ]}
-                          >
-                            {org.name}
-                          </Text>
-                          <Text
-                            style={[Typography.micro, { color: colors.text.muted }]}
-                          >
-                            {org.role}
-                            {org.latestStock?.price
-                              ? ` · 주가 ${org.latestStock.price} ${org.latestStock.currency ?? ''}`
-                              : ''}
-                          </Text>
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-                </DetailSection>
-              ) : null}
-
-              <AgenciesSection
-                event={event}
-                links={agencyLinks}
-                onAdd={() => setAgencyPickerOpen(true)}
-                onEdit={(link) => setAgencyTarget({ kind: 'saved', link })}
-              />
-
-              <AddTiles
-                tiles={[
-                  ...(actorsTotalCount > 0
-                    ? [
-                        {
-                          key: 'people',
-                          icon: 'person-add-outline' as const,
-                          label: '나라와 인물',
-                          hint: '진영을 나누고 누가 함께했는지 고쳐요',
-                          onPress: () => nav.toEventEdit(event.id, 'participants'),
-                        },
-                      ]
-                    : []),
-                  ...(agencyLinks.length + (event.cabinetEvents?.length ?? 0) > 0
-                    ? []
-                    : [
-                        {
-                          key: 'agency',
-                          icon: 'podium-outline' as const,
-                          label: '기관',
-                          hint: '명령을 내리고 받은 부처나 사령부를 적어요',
-                          onPress: () => setAgencyPickerOpen(true),
-                        },
-                      ]),
-                  ...(actorsTotalCount > 0 && sideAiActions.length > 0
-                    ? [
-                        {
-                          key: 'ai',
-                          icon: 'sparkles' as const,
-                          label: 'AI에게 맡기기',
-                          hint: '편을 나누고 승패와 전략을 정리해 줘요',
-                          onPress: () =>
-                            sideAiActions.length === 1
-                              ? sideAiActions[0].onPress()
-                              : setSideAiOpen(true),
-                        },
-                      ]
-                    : []),
-                ]}
-              />
-              <ActionSheet
-                visible={sideAiOpen}
-                title="AI에게 맡기기"
-                actions={sideAiActions}
-                onClose={() => setSideAiOpen(false)}
-              />
-              {agencyPickerOpen ? (
-                <AgencyPicker
-                  countries={allCountries}
-                  onPick={setAgencyTarget}
-                  onClose={() => setAgencyPickerOpen(false)}
+              {shown === 'timeline' ? (
+                <TimelineTab
+                  event={event}
+                  scaleLine={scaleLine}
+                  promoting={promoteMutation.isPending}
+                  onPromote={askPromote}
+                  onFindChildren={() => setChildFinderOpen(true)}
+                  onSplitPhases={() => setAiTool('phases')}
                 />
               ) : null}
-              {agencyTarget ? (
-                <AgencySheet
-                  eventId={event.id}
-                  countries={allCountries}
-                  target={agencyTarget}
-                  onClose={() => setAgencyTarget(null)}
+
+              {shown === 'outcome' ? (
+                <OutcomeTab
+                  event={event}
+                  sideMembers={sideMembers}
+                  observations={observations}
+                  territories={territories}
+                  weapons={weapons}
+                  sideUnits={sideUnitsQuery.data ?? []}
+                  onAskAi={setAiTool}
                 />
               ) : null}
-            </View>
-          ) : null}
 
-          {activeTab === 'timeline' ? (
-            <TimelineTab
-              event={event}
-              scaleLine={scaleLine}
-              promoting={promoteMutation.isPending}
-              onPromote={askPromote}
-              onFindChildren={() => setChildFinderOpen(true)}
-              onSplitPhases={() => setAiTool('phases')}
-            />
-          ) : null}
-
-          {activeTab === 'outcome' ? (
-            <OutcomeTab
-              event={event}
-              sideMembers={sideMembers}
-              observations={observations}
-              territories={territories}
-              weapons={weapons}
-              sideUnits={sideUnitsQuery.data ?? []}
-              onAskAi={setAiTool}
-            />
-          ) : null}
-
-          {activeTab === 'context' ? (
-            <ContextTab
-              event={event}
-              relations={relations}
-              relationsLoading={relationsQuery.isLoading}
-              contextLinks={contextLinks}
-              onFindCauses={() => setAiTool('causes')}
-            />
-          ) : null}
-        </View>
+              {shown === 'context' ? (
+                <ContextTab
+                  event={event}
+                  relations={relations}
+                  relationsLoading={relationsQuery.isLoading}
+                  contextLinks={contextLinks}
+                  onFindCauses={() => setAiTool('causes')}
+                />
+              ) : null}
+            </>
+          )}
+        </TabPages>
       </ScrollView>
 
       <ChildSuggestionsSheet
@@ -1578,10 +1588,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 9,
-  },
-  tabBody: {
-    paddingHorizontal: Space.lg,
-    paddingTop: 14,
   },
   tabBodyStack: {
     gap: 12,

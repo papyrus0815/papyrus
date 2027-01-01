@@ -247,66 +247,69 @@ export default function CountryDetailScreen() {
         void personsQuery.refetch()
       }}
     >
-      {activeTab === 'overview' ? (
+      {(shown) => (
         <>
-          <StatehoodSection
-            founded={statehoodQuery.data?.founded ?? []}
-            dissolved={statehoodQuery.data?.dissolved ?? []}
-          />
-          {linkedGroups.map((group) => (
-            <DetailSection
-              key={group.kind}
-              icon={group.icon}
-              title={group.title}
-              count={group.items.length}
-            >
-              <RowGroup
-                items={group.items}
-                keyOf={(item) => item.id}
-                firstVisible={LINKED_FIRST_VISIBLE}
-                renderRow={(item) => (
-                  <ListRow
-                    leading={
-                      <AvatarThumb
-                        uri={item.thumbnailUrl}
-                        name={item.name}
-                        size={44}
-                        rounded={false}
-                      />
-                    }
-                    title={item.name}
-                    meta={formatEraSpan(item) ?? '존속 연대 미상'}
-                    onPress={() => nav.toHistoricalCountryDetail(item.id)}
-                  />
-                )}
+          {shown === 'overview' ? (
+            <>
+              <StatehoodSection
+                founded={statehoodQuery.data?.founded ?? []}
+                dissolved={statehoodQuery.data?.dissolved ?? []}
               />
-            </DetailSection>
-          ))}
-          {linkedGroups.length === 0 ? (
-            <EmptyState
-              title="아직 이어진 옛 나라가 없어요"
+              {linkedGroups.map((group) => (
+                <DetailSection
+                  key={group.kind}
+                  icon={group.icon}
+                  title={group.title}
+                  count={group.items.length}
+                >
+                  <RowGroup
+                    items={group.items}
+                    keyOf={(item) => item.id}
+                    firstVisible={LINKED_FIRST_VISIBLE}
+                    renderRow={(item) => (
+                      <ListRow
+                        leading={
+                          <AvatarThumb
+                            uri={item.thumbnailUrl}
+                            name={item.name}
+                            size={44}
+                            rounded={false}
+                          />
+                        }
+                        title={item.name}
+                        meta={formatEraSpan(item) ?? '존속 연대 미상'}
+                        onPress={() => nav.toHistoricalCountryDetail(item.id)}
+                      />
+                    )}
+                  />
+                </DetailSection>
+              ))}
+              {linkedGroups.length === 0 ? (
+                <EmptyState
+                  title="아직 이어진 옛 나라가 없어요"
+                />
+              ) : null}
+              <EntityConnectionsCard
+                kind="country"
+                entityId={country.id}
+                skipRelations={SHOWN_IN_TABS}
+              />
+            </>
+          ) : null}
+          {shown === 'events' ? (
+            <RelatedEventsSection
+              query={eventsQuery}
+              onAdd={() => nav.toEventCreate(country.id)}
             />
           ) : null}
-          <EntityConnectionsCard
-            kind="country"
-            entityId={country.id}
-            skipRelations={SHOWN_IN_TABS}
-          />
+          {shown === 'persons' ? (
+            <RelatedPersonsSection
+              query={personsQuery}
+              onAdd={() => nav.toPersonCreate(country.id)}
+            />
+          ) : null}
         </>
-      ) : null}
-
-      {activeTab === 'events' ? (
-        <RelatedEventsSection
-          query={eventsQuery}
-          onAdd={() => nav.toEventCreate(country.id)}
-        />
-      ) : null}
-      {activeTab === 'persons' ? (
-        <RelatedPersonsSection
-          query={personsQuery}
-          onAdd={() => nav.toPersonCreate(country.id)}
-        />
-      ) : null}
+      )}
     </DetailScreen>
   )
 }

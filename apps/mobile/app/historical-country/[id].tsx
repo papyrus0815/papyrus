@@ -206,31 +206,34 @@ export default function HistoricalCountryDetailScreen() {
         void personsQuery.refetch()
       }}
     >
-      {activeTab === 'overview' ? (
+      {(shown) => (
         <>
-          {storyParts.length > 0 ? (
-            <StorySheet parts={storyParts} />
-          ) : (
-            <EmptyState
-              title="아직 적힌 역사가 없어요"
-            />
-          )}
-          <StatehoodSection
-            founded={statehoodQuery.data?.founded ?? []}
-            dissolved={statehoodQuery.data?.dissolved ?? []}
-          />
-          <EntityConnectionsCard
-            kind="historicalCountry"
-            entityId={hc.id}
-            skipRelations={SHOWN_IN_TABS}
-          />
+          {shown === 'overview' ? (
+            <>
+              {storyParts.length > 0 ? (
+                <StorySheet parts={storyParts} />
+              ) : (
+                <EmptyState
+                  title="아직 적힌 역사가 없어요"
+                />
+              )}
+              <StatehoodSection
+                founded={statehoodQuery.data?.founded ?? []}
+                dissolved={statehoodQuery.data?.dissolved ?? []}
+              />
+              <EntityConnectionsCard
+                kind="historicalCountry"
+                entityId={hc.id}
+                skipRelations={SHOWN_IN_TABS}
+              />
+            </>
+          ) : null}
+          {shown === 'events' ? <RelatedEventsSection query={eventsQuery} /> : null}
+          {shown === 'persons' ? (
+            <RelatedPersonsSection query={personsQuery} />
+          ) : null}
         </>
-      ) : null}
-
-      {activeTab === 'events' ? <RelatedEventsSection query={eventsQuery} /> : null}
-      {activeTab === 'persons' ? (
-        <RelatedPersonsSection query={personsQuery} />
-      ) : null}
+      )}
     </DetailScreen>
   )
 }

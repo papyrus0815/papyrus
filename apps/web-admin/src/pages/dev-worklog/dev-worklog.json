@@ -1,5 +1,28 @@
 [
   {
+    "id": "wl-20270101-004",
+    "date": "2027-01-01",
+    "title": "모바일 앱 — 상세 화면의 탭을 옆으로 밀어 넘기기",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "사건·인물·나라·옛 나라·가문 상세에서 옆으로 밀면 옆 탭이 손가락을 따라 들어온다. 사건의 전개 숫자는 국면을 빼고 사건만 센다.",
+    "details": [
+      "TabPages 신설: 보이는 탭만 그려 두고 미는 동안에만 옆 탭을 곁에 그린다. 탭을 눌러 바꾸는 것은 그대로다",
+      "깊이 내린 채 밀어도 옆 탭은 첫 줄부터 보이고, 첫 탭과 끝 탭에서는 조금만 끌려왔다 돌아온다",
+      "화면 가장자리에서 시작한 손짓은 휴대폰의 뒤로 가기에 맡긴다",
+      "가계도와 이어진 기록의 가로 목록은 넘칠 때 목록이 먼저 움직인다(SideScroll)",
+      "전개 탭 숫자에서 국면 개수를 뺐다"
+    ],
+    "files": [
+      "apps/mobile/src/shared/ui/tab-pages.tsx",
+      "apps/mobile/src/shared/ui/side-scroll.tsx",
+      "apps/mobile/src/shared/ui/detail-screen.tsx",
+      "apps/mobile/app/event/[id].tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270101-003",
     "date": "2027-01-01",
     "title": "모바일 앱 — 인물의 배운 곳과 받은 상을 보고 적기",

@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react'
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -20,6 +19,7 @@ import { useTheme } from '@/src/shared/theme/theme-provider'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { ListRow, RowGroup } from '@/src/shared/ui/list-row'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
+import { SideScroll } from '@/src/shared/ui/side-scroll'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
 const FIRST_VISIBLE = 10
@@ -203,9 +203,7 @@ export function EntityConnectionsCard({
     <DetailSection icon="link-outline" title={title} count={connections.length}>
       <View style={styles.stack}>
         {kindTabs.length > 1 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
+          <SideScroll
             contentContainerStyle={styles.filterRow}
           >
             {[{ key: 'ALL', label: '전체', count: connections.length }, ...kindTabs].map((tab) => {
@@ -244,7 +242,7 @@ export function EntityConnectionsCard({
                 </Pressable>
               )
             })}
-          </ScrollView>
+          </SideScroll>
         ) : null}
 
         <RowGroup
