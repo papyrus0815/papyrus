@@ -1,3 +1,4 @@
+import { compareDatedEventStart } from './collection-development.lib'
 import {
   assignPhases,
   datedPhases,
@@ -68,6 +69,50 @@ describe('assignPhases', () => {
   })
   it('연도만 아는 사건은 그해 한가운데로', () => {
     expect(childStartKey({ id: 'y', startDate: '1792-01-01T00:00:00.000Z', startDatePrecision: 'year' })).toBe(17920701)
+  })
+  it('국면이 그해 중반에 끝나도(예: 523–524.6) 연도만 아는 그해 사건(524년)은 국면 사이로 빠지지 않고 해당 국면에 배정된다', () => {
+    const burgundianPhases = [
+      phase('p1', 0, [500], [500]),
+      phase('p2', 1, [523], [524, 6]),
+      phase('p3', 2, [532], [534]),
+    ]
+    const godomarRecovery = {
+      id: 'godomar-524',
+      startDate: '0524-01-01T00:00:00.000Z',
+      startDatePrecision: 'year',
+      endDate: '0524-01-01T00:00:00.000Z',
+      endDatePrecision: 'year',
+    }
+    const assigned = assignPhases(burgundianPhases, [godomarRecovery])
+    expect(assigned.get('godomar-524')).toEqual({ phaseId: 'p2', manual: false })
+    expect(phaseReach(burgundianPhases, godomarRecovery)).toEqual({
+      from: 2,
+      to: 2,
+      outside: null,
+      manual: false,
+    })
+  })
+  it('월만 아는 사건(1914.7)도 그달 말에 시작하는 국면(1914.7.28–1914.12)과 겹치면 국면 전으로 빠지지 않고 배정된다', () => {
+    const wwiPhases = [phase('opening', 0, [1914, 7, 28], [1914, 12])]
+    const julyCrisisEvent = {
+      id: 'july-month-only',
+      startDate: '1914-07-01T00:00:00.000Z',
+      startDatePrecision: 'month',
+    }
+    expect(assignPhases(wwiPhases, [julyCrisisEvent]).get('july-month-only')?.phaseId).toBe('opening')
+  })
+})
+
+describe('compareDatedEventStart — 같은 해 안의 정밀도 정렬', () => {
+  it('같은 해(524년) 안에서는 월·일 확정 사건(524.5.1, 524.6.25)이 먼저 오고 연도만 아는 사건(524년)이 뒤에 선다', () => {
+    const items = [
+      { id: 'godomar', startDate: '0524-01-01', startDatePrecision: 'year' },
+      { id: 'vezeronce', startDate: '0524-06-25', startDatePrecision: 'day' },
+      { id: 'sigismund', startDate: '0524-05-01', startDatePrecision: 'day' },
+      { id: 'invasion', startDate: '0523-01-01', startDatePrecision: 'year' },
+    ]
+    items.sort(compareDatedEventStart)
+    expect(items.map((item) => item.id)).toEqual(['invasion', 'sigismund', 'vezeronce', 'godomar'])
   })
 })
 

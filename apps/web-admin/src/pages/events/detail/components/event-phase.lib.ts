@@ -73,6 +73,29 @@ export function childStartKey(child: PhaseChild): number | null {
   return null
 }
 
+/**
+ * 하위 사건 시작의 불확실 구간 [최소 키, 최대 키] — 연도만 아는 사건('524년')이 7월 1일(5240701) 한 점으로만
+ * 계산되어 '523–524.6' 국면 끝(5240631)을 하루 차이로 빗나가 '국면 사이'로 빠지는 문제를 막는다.
+ */
+export function childStartSpan(child: PhaseChild): [number, number] | null {
+  const parts = parseIsoDateParts(child.startDate)
+  if (parts) {
+    if (child.startDatePrecision === 'month') {
+      return [keyOf(parts.year, parts.month, 1), keyOf(parts.year, parts.month, 31)]
+    }
+    if (child.startDatePrecision === 'year' || !isDayPrecise(child.startDate as string, child.startDatePrecision)) {
+      return [keyOf(parts.year, 1, 1), keyOf(parts.year, 12, 31)]
+    }
+    const exact = keyOf(parts.year, parts.month, parts.day)
+    return [exact, exact]
+  }
+  if (child.startYear != null) {
+    const signedYear = signed(child.startEra, child.startYear)
+    return [keyOf(signedYear, 1, 1), keyOf(signedYear, 12, 31)]
+  }
+  return null
+}
+
 export interface PhaseAssignment {
   phaseId: string | null
   /** 손으로 넣은 국면인가(아니면 날짜로 자동) */
@@ -90,7 +113,11 @@ export function phaseRanges(phases: ReadonlyArray<EventPhase>): Array<{ phase: E
   })
 }
 
-/** 하위 사건마다 국면 — 손 지정이 이 국면 목록에 있으면 그것, 아니면 시작일로 */
+/**
+ * 하위 사건마다 국면 — 손 지정이 이 국면 목록에 있으면 그것, 아니면 시작일로.
+ * 대표점(연 정밀도는 7.1, 월 정밀도는 15일)이 국면 안이면 그 국면을 쓰고, 대표점이 국면 틈에 빠졌더라도
+ * 연·월 불확실 구간([1.1, 12.31] 또는 [M.1, M.31])이 특정 국면과 겹치면 가장 넓게 겹치는 국면에 배정한다.
+ */
 export function assignPhases(
   phases: ReadonlyArray<EventPhase>,
   children: ReadonlyArray<PhaseChild>,
@@ -104,7 +131,24 @@ export function assignPhases(
       continue
     }
     const key = childStartKey(child)
-    const hit = key == null ? undefined : ranges.find((range) => key >= range.from && key <= range.to)
+    let hit = key == null ? undefined : ranges.find((range) => key >= range.from && key <= range.to)
+    if (!hit) {
+      const span = childStartSpan(child)
+      if (span && span[0] < span[1]) {
+        let bestOverlap = -1
+        for (const range of ranges) {
+          const overlapStart = Math.max(range.from, span[0])
+          const overlapEnd = Math.min(range.to, span[1])
+          if (overlapStart <= overlapEnd) {
+            const width = overlapEnd - overlapStart
+            if (width > bestOverlap) {
+              bestOverlap = width
+              hit = range
+            }
+          }
+        }
+      }
+    }
     result.set(child.id, { phaseId: hit?.phase.id ?? null, manual: false })
   }
   return result

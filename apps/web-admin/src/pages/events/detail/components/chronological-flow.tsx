@@ -13,7 +13,7 @@ import styled, { useTheme } from 'styled-components'
 import { groupColor } from '@/pages/events/overview/overview.styles'
 import { metaText } from '@/pages/events/styles/theme'
 
-import { compareEventStart } from './detail-network.lib'
+import { compareDatedEventStart } from './collection-development.lib'
 import { compactRowDate } from './development-date.lib'
 import type { TreeNode } from './development-tree.lib'
 import { type EventPhase, phaseRangeLabel, phaseReach } from './event-phase.lib'
@@ -61,13 +61,22 @@ export function ChronologicalFlow({
       }
       walk(top, [])
     }
-    rows.sort((left, right) => compareEventStart(left.node.startDate, right.node.startDate))
+    rows.sort((left, right) => compareDatedEventStart(left.node, right.node))
 
     const ordered = [...chapters].sort((left, right) => left.order - right.order)
     if (ordered.length === 0) {
       return [{ key: 'all', label: '전체', meta: null, rows }]
     }
     const buckets = new Map<string, FlowSection>()
+    ordered.forEach((phase, position) => {
+      const number = position + 1
+      buckets.set(`p${number}`, {
+        key: `p${number}`,
+        label: `${number}국면 · ${phase.title}`,
+        meta: phaseRangeLabel(phase) || null,
+        rows: [],
+      })
+    })
     const sectionOf = (row: FlowRow): FlowSection => {
       const reach = phaseReach(ordered, {
         id: row.node.id,
@@ -115,47 +124,49 @@ export function ChronologicalFlow({
             <SectionHead>
               <b>{section.label}</b>
               {section.meta && <span>{section.meta}</span>}
-              <span>{section.rows.length}건</span>
+              <span>{section.rows.length > 0 ? `${section.rows.length}건` : '아직 없음'}</span>
             </SectionHead>
           )}
-          <Rows>
-            {section.rows.map((row, index) => {
-              const previous = section.rows[index - 1]
-              const color =
-                row.groupIndex != null
-                  ? groupColor(row.groupIndex, theme.mode)
-                  : neutral
-              /* 계층 보기와 같은 날짜 문법 — 앞 행과 같은 해·같은 날은 생략, 해가 바뀌면 연도를 굵게(연 표지 줄 대신) */
-              const date = compactRowDate(row.node, previous?.node ?? null)
-              /* 소속 경로는 바뀔 때만 — 같은 묶음이 이어지면 같은 색 점이 말한다(예전엔 6행 연속 같은 경로) */
-              const pathText = row.path.join(' › ')
-              const showPath =
-                row.path.length > 0 && pathText !== previous?.path.join(' › ')
-              return (
-                <Fragment key={row.node.id}>
-                  <Row id={`chrono-${row.node.id}`} data-highlight={highlightId === row.node.id || undefined}>
-                    <Dot style={{ background: color }} aria-hidden="true" />
-                    <When title={date?.full}>
-                      {date?.yearText && <b>{date.yearText}</b>}
-                      {date?.rest ?? '날짜 미상'}
-                    </When>
-                    <Title
-                      type="button"
-                      onClick={() => onOpen(row.node.id)}
-                      title="미리보기"
-                    >
-                      {row.node.title}
-                    </Title>
-                    {showPath && (
-                      <Path style={{ color }} title={pathText}>
-                        {pathText}
-                      </Path>
-                    )}
-                  </Row>
-                </Fragment>
-              )
-            })}
-          </Rows>
+          {section.rows.length > 0 && (
+            <Rows>
+              {section.rows.map((row, index) => {
+                const previous = section.rows[index - 1]
+                const color =
+                  row.groupIndex != null
+                    ? groupColor(row.groupIndex, theme.mode)
+                    : neutral
+                /* 계층 보기와 같은 날짜 문법 — 앞 행과 같은 해·같은 날은 생략, 해가 바뀌면 연도를 굵게(연 표지 줄 대신) */
+                const date = compactRowDate(row.node, previous?.node ?? null)
+                /* 소속 경로는 바뀔 때만 — 같은 묶음이 이어지면 같은 색 점이 말한다(예전엔 6행 연속 같은 경로) */
+                const pathText = row.path.join(' › ')
+                const showPath =
+                  row.path.length > 0 && pathText !== previous?.path.join(' › ')
+                return (
+                  <Fragment key={row.node.id}>
+                    <Row id={`chrono-${row.node.id}`} data-highlight={highlightId === row.node.id || undefined}>
+                      <Dot style={{ background: color }} aria-hidden="true" />
+                      <When title={date?.full}>
+                        {date?.yearText && <b>{date.yearText}</b>}
+                        {date?.rest ?? '날짜 미상'}
+                      </When>
+                      <Title
+                        type="button"
+                        onClick={() => onOpen(row.node.id)}
+                        title="미리보기"
+                      >
+                        {row.node.title}
+                      </Title>
+                      {showPath && (
+                        <Path style={{ color }} title={pathText}>
+                          {pathText}
+                        </Path>
+                      )}
+                    </Row>
+                  </Fragment>
+                )
+              })}
+            </Rows>
+          )}
         </Section>
       ))}
     </Flow>

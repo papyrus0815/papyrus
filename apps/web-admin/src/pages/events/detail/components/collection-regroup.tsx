@@ -1,9 +1,6 @@
 /**
  * 묶음 전개의 **재구성 도구** — 하위 사건을 개별↔묶음으로 바꾸고, 여러 개를 골라 새 묶음으로 묶거나
- * 이미 있는 묶음 밑으로 옮기고, 묶음 하위는 그 자리에서 펼쳐 그 아래에 또 더한다.
- *
- * 예전엔 하위 하나를 묶음으로 바꾸려면 그 상세로 들어가 종류를 바꾸고, 그 밑에 넣을 사건마다 다시
- * 상세로 들어가 상위를 고쳐야 했다(1차세계대전 하위 18건 중 7월 위기 11건을 한 묶음으로 → 상세 왕복 12번).
+ * 이미 있는 묶음 밑으로 옮기고, 하위 묶음을 한 번에 해체하거나 개별 하위를 상위에서 분리한다.
  */
 import {
   type KeyboardEvent as ReactKeyboardEvent,
@@ -15,12 +12,15 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 
 import {
+  FiCheck,
   FiChevronDown,
   FiChevronRight,
   FiCornerLeftUp,
   FiLayers,
   FiMoreHorizontal,
   FiPlus,
+  FiScissors,
+  FiX,
 } from 'react-icons/fi'
 import styled from 'styled-components'
 
@@ -32,39 +32,84 @@ import {
   ledgerHairlineStrong,
 } from '@/entities/event/ui/ledger-tokens'
 import { metaText } from '@/pages/events/styles/theme'
-import { type CreateEventDto, type UpdateEventDto, createEvent, updateEvent } from '@/shared/api/events'
+import {
+  type CreateEventDto,
+  type UpdateEventDto,
+  createEvent,
+  deleteEvent,
+  updateEvent,
+} from '@/shared/api/events'
 import { invalidateEventQueries } from '@/shared/api/invalidate-events'
+import { confirm } from '@/shared/ui/confirm-dialog'
 import { notify } from '@/shared/ui/toast'
 
 import { type DatedLike, spanOfChildren } from './collection-development.lib'
 import { crossPatchErrorMessage } from './detail-network.lib'
 
+/**
+ * 하위 묶음 해체 공용 실행기 — 묶음 안의 직계 하위들을 targetParentId(상위 묶음 또는 null=최상위 독립 사건)로
+ * 모두 옮긴 뒤, 껍데기 묶음을 휴지통으로 지우거나('delete-wrapper') 개별 사건('to-single')으로 전환한다.
+ * 자식 쪽에서 개별 updateEvent를 수행하므로 추가 상위(extraParents)가 걸린 자식이 섞여 있어도 안전하게 처리된다.
+ */
+export async function disbandCollectionWith(input: {
+  collectionId: string
+  childIds: ReadonlyArray<string>
+  targetParentId: string | null
+  mode: 'delete-wrapper' | 'to-single' | 'detach-only'
+}): Promise<{ movedCount: number }> {
+  let movedCount = 0
+  for (const childId of input.childIds) {
+    await updateEvent(
+      childId,
+      (input.targetParentId === null
+        ? { parentEventId: null, extraParentEventIds: [] }
+        : { parentEventId: input.targetParentId }) as unknown as UpdateEventDto,
+    )
+    movedCount += 1
+  }
+  if (input.mode === 'delete-wrapper') {
+    await deleteEvent(input.collectionId)
+  } else if (input.mode === 'to-single') {
+    await updateEvent(input.collectionId, {
+      kind: 'SINGLE',
+    } as UpdateEventDto)
+  }
+  return { movedCount }
+}
+
 /* ───────────────────────── 행 메뉴(⋯) ───────────────────────── */
 
 /**
- * 행 도구 — '⋯' 하나에 종류 바꾸기 · 하위 추가 · 모두 위로 꺼내기.
- *
- * 예전엔 행마다 '개별 | 묶음' 두 칸과 묶음 도구 두 단추가 숨어 있다가 마우스가 지나가면 깜빡였고, 숨은 동안에도
- * 키보드 탭이 멈춰 프랑스 혁명 전개 108행에 탭 정지점이 367개였다(행당 3.4). 지금은 행당 하나.
- *
- * 종류 바꾸기는 서버 규칙을 그대로 따른다 — 전개 단락이 있는 개별은 묶음이 못 되고, 하위가 남은 묶음은 개별이
- * 못 된다. 거부 사유는 서버 문장 그대로 알린다(같은 규칙을 여기서 또 계산하지 않는다).
- * 꺼내기는 그 묶음의 하위를 묶음의 상위 밑으로 올린다. 빈 묶음은 남는다(지우기는 파괴라 여기서 하지 않는다).
+ * 행 도구 — '⋯' 하나에 종류 바꾸기 · 하위 추가 · 묶음 해체 · 위로 꺼내기 · 하위 연결 해제.
  */
 export function RowMenu({
   parentId,
+  liftTargetParentId,
   rootId,
   child,
   childIds,
+  phases,
+  manualPhaseId,
+  autoPhasePosition,
+  onAssignPhase,
   onKindChanged,
   onAddUnder,
 }: {
-  /** 이 행의 상위 — 꺼낸 하위가 갈 곳이기도 하다 */
+  /** 이 행의 현재 직속 상위 사건 ID (꺼낸 하위가 올라갈 곳이기도 함) */
   parentId: string
+  /** 이 행 자체가 하위 묶음 안에 들어 있을 때(depth > 1), 한 단계 밖 상위로 꺼낼 목적지 ID */
+  liftTargetParentId?: string | null
   rootId: string
   child: { id: string; title: string; isCollection: boolean }
-  /** 묶음의 직계 하위 id — 꺼내기 대상 */
+  /** 묶음의 직계 하위 id — 꺼내기·해체 대상 */
   childIds: string[]
+  /** 직계 하위일 때 선택 가능한 국면 목록 */
+  phases?: ReadonlyArray<{ id: string; title: string }>
+  /** 수동 배정된 국면 ID (null이면 날짜 자동 배정) */
+  manualPhaseId?: string | null
+  /** 날짜 기준 자동 배정된 국면 번호(1부터) */
+  autoPhasePosition?: number | null
+  onAssignPhase?: (phaseId: string | null, label: string) => void
   /** 바뀐 종류를 부모에 알린다 — 응답에 종류가 없는 하위의 하위도 화면이 바로 따라오게 */
   onKindChanged?: (kind: 'SINGLE' | 'COLLECTION') => void
   onAddUnder: () => void
@@ -81,7 +126,6 @@ export function RowMenu({
     if (refocus) triggerRef.current?.focus()
   }
 
-  /* 바깥 클릭·Esc로 닫기, 위아래 화살표로 항목 사이 */
   useEffect(() => {
     if (!open) return undefined
     menuRef.current
@@ -104,27 +148,72 @@ export function RowMenu({
     }
     if (keyEvent.key !== 'ArrowDown' && keyEvent.key !== 'ArrowUp') return
     keyEvent.preventDefault()
-    const items = [
-      ...(menuRef.current?.querySelectorAll<HTMLButtonElement>(
+    const items = Array.from(
+      menuRef.current?.querySelectorAll<HTMLButtonElement>(
         'button:not(:disabled)',
-      ) ?? []),
-    ]
+      ) ?? [],
+    )
     const current = items.indexOf(document.activeElement as HTMLButtonElement)
     const step = keyEvent.key === 'ArrowDown' ? 1 : -1
     items[(current + step + items.length) % items.length]?.focus()
   }
 
+  const refreshTreeAround = (extraIds: ReadonlyArray<string | null | undefined> = []) => {
+    const uniqueIds = Array.from(
+      new Set(
+        [rootId, parentId, child.id, liftTargetParentId, ...extraIds].filter(
+          (idItem): idItem is string => Boolean(idItem),
+        ),
+      ),
+    )
+    for (const targetEventId of uniqueIds) {
+      invalidateEventQueries(queryClient, { eventId: targetEventId })
+    }
+  }
+
   const changeKind = async () => {
     const toCollection = !child.isCollection
+    if (!toCollection && childIds.length > 0) {
+      const ok = await confirm({
+        title: '하위 꺼내고 개별 사건으로 전환',
+        message: `‘${child.title}’ 안에 하위 사건 ${childIds.length}건이 있습니다.\n하위 ${childIds.length}건을 먼저 상위 바로 밑으로 꺼낸 뒤 ‘${child.title}’을(를) 개별 사건으로 전환할까요?`,
+        confirmLabel: '꺼내고 전환',
+      })
+      if (!ok) return
+      setBusy(true)
+      try {
+        await disbandCollectionWith({
+          collectionId: child.id,
+          childIds,
+          targetParentId: parentId,
+          mode: 'to-single',
+        })
+        onKindChanged?.('SINGLE')
+        refreshTreeAround(childIds)
+        notify.success(
+          `하위 ${childIds.length}건을 위로 꺼내고 '${child.title}'을(를) 개별 사건으로 전환했습니다`,
+        )
+      } catch (error) {
+        refreshTreeAround(childIds)
+        notify.error(
+          `개별 사건으로 바꾸지 못했습니다 — ${crossPatchErrorMessage(error)}`,
+        )
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
+
     setBusy(true)
     try {
       await updateEvent(child.id, {
         kind: toCollection ? 'COLLECTION' : 'SINGLE',
       } as UpdateEventDto)
       onKindChanged?.(toCollection ? 'COLLECTION' : 'SINGLE')
-      invalidateEventQueries(queryClient, { eventId: parentId })
-      invalidateEventQueries(queryClient, { eventId: child.id })
-      notify.success(`'${child.title}'을(를) ${toCollection ? '묶음' : '개별 사건'}으로 바꿨습니다`)
+      refreshTreeAround()
+      notify.success(
+        `'${child.title}'을(를) ${toCollection ? '묶음' : '개별 사건'}으로 바꿨습니다`,
+      )
     } catch (error) {
       const message = crossPatchErrorMessage(error)
       notify.error(
@@ -145,15 +234,107 @@ export function RowMenu({
       for (const id of childIds) {
         await updateEvent(id, { parentEventId: parentId } as UpdateEventDto)
         moved += 1
-        invalidateEventQueries(queryClient, { eventId: id })
       }
       notify.success(`'${child.title}' 밑의 ${moved}건을 위로 꺼냈습니다`)
     } catch (error) {
-      notify.error(`${moved}건 꺼낸 뒤 멈췄습니다 — ${crossPatchErrorMessage(error)}`)
+      notify.error(
+        `${moved}건 꺼낸 뒤 멈췄습니다 — ${crossPatchErrorMessage(error)}`,
+      )
     } finally {
-      invalidateEventQueries(queryClient, { eventId: rootId })
-      invalidateEventQueries(queryClient, { eventId: parentId })
-      invalidateEventQueries(queryClient, { eventId: child.id })
+      refreshTreeAround(childIds)
+      setBusy(false)
+    }
+  }
+
+  /** 하위 묶음 해체 — 안에 든 사건들은 상위 바로 밑으로 올리고 껍데기 묶음 사건은 휴지통으로 정리 */
+  const disbandSubGroup = async () => {
+    const hasNested = childIds.length > 0
+    const ok = await confirm({
+      title: '하위 묶음 해체',
+      message: hasNested
+        ? `‘${child.title}’ 묶음을 해체할까요?\n안에 있던 하위 사건 ${childIds.length}건은 상위 사건 바로 밑으로 올라가고, 묶음 껍데기(‘${child.title}’)는 휴지통으로 이동합니다.`
+        : `비어 있는 ‘${child.title}’ 묶음을 해체(휴지통으로 이동)할까요?`,
+      confirmLabel: '묶음 해체',
+      danger: true,
+    })
+    if (!ok) return
+    setBusy(true)
+    try {
+      const { movedCount } = await disbandCollectionWith({
+        collectionId: child.id,
+        childIds,
+        targetParentId: parentId,
+        mode: 'delete-wrapper',
+      })
+      refreshTreeAround(childIds)
+      notify.success(
+        movedCount > 0
+          ? `'${child.title}' 묶음을 해체하고 하위 ${movedCount}건을 위로 올렸습니다`
+          : `'${child.title}' 묶음을 해체했습니다`,
+      )
+    } catch (error) {
+      refreshTreeAround(childIds)
+      notify.error(`묶음을 해체하지 못했습니다 — ${crossPatchErrorMessage(error)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  /** 이 행 자체가 하위 묶음 안에 있을 때(depth > 1), 바깥 상위 사건 바로 밑으로 한 단계 꺼내기 */
+  const liftSelfOutOfSubGroup = async () => {
+    if (!liftTargetParentId) return
+    setBusy(true)
+    try {
+      await updateEvent(child.id, {
+        parentEventId: liftTargetParentId,
+      } as UpdateEventDto)
+      refreshTreeAround()
+      notify.action(`'${child.title}'을(를) 하위 묶음 밖으로 꺼냈습니다`, {
+        label: '되돌리기',
+        onClick: () => {
+          void updateEvent(child.id, {
+            parentEventId: parentId,
+          } as UpdateEventDto).then(() => refreshTreeAround())
+        },
+      })
+    } catch (error) {
+      notify.error(`꺼내지 못했습니다 — ${crossPatchErrorMessage(error)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  /** 이 사건의 하위 소속을 완전히 해제해 최상위 독립 사건으로 분리 */
+  const detachSelfToRoot = async () => {
+    const ok = await confirm({
+      title: '하위 연결 해제',
+      message: `‘${child.title}’을(를) 하위 목록에서 빼서 독립된 최상위 사건으로 분리할까요?\n(사건 기록 자체는 삭제되지 않습니다.)`,
+      confirmLabel: '하위 해제',
+    })
+    if (!ok) return
+    setBusy(true)
+    try {
+      await updateEvent(
+        child.id,
+        {
+          parentEventId: null,
+          extraParentEventIds: [],
+        } as unknown as UpdateEventDto,
+      )
+      refreshTreeAround()
+      notify.action(`'${child.title}'의 하위 연결을 해제했습니다`, {
+        label: '되돌리기',
+        onClick: () => {
+          void updateEvent(child.id, {
+            parentEventId: parentId,
+          } as UpdateEventDto).then(() => refreshTreeAround())
+        },
+      })
+    } catch (error) {
+      notify.error(
+        `하위 연결을 해제하지 못했습니다 — ${crossPatchErrorMessage(error)}`,
+      )
+    } finally {
       setBusy(false)
     }
   }
@@ -171,7 +352,7 @@ export function RowMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`'${child.title}' 메뉴`}
-        title="종류 바꾸기 · 하위 추가 · 꺼내기"
+        title="종류 바꾸기 · 묶음 해체 · 하위 해제"
         disabled={busy}
         onClick={() => setOpen((prev) => !prev)}
       >
@@ -204,6 +385,18 @@ export function RowMenu({
               하위 {childIds.length}건 모두 위로 꺼내기
             </MenuRow>
           )}
+          {child.isCollection && (
+            <MenuRow
+              type="button"
+              role="menuitem"
+              $danger
+              title="안의 하위 사건들을 상위 바로 밑으로 올리고 이 묶음 껍데기는 휴지통으로 정리합니다"
+              onClick={() => run(disbandSubGroup)}
+            >
+              <FiScissors aria-hidden />
+              이 묶음 해체{childIds.length > 0 ? ` (${childIds.length}건 위로)` : ''}
+            </MenuRow>
+          )}
           <MenuRow
             type="button"
             role="menuitem"
@@ -211,6 +404,88 @@ export function RowMenu({
           >
             <FiLayers aria-hidden />
             {child.isCollection ? '개별 사건으로 바꾸기' : '묶음으로 바꾸기'}
+          </MenuRow>
+
+          {phases && phases.length > 0 && onAssignPhase && (
+            <>
+              <MenuDivider role="separator" />
+              <MenuSectionLabel>시기 국면 배정</MenuSectionLabel>
+              <MenuRow
+                type="button"
+                role="menuitemradio"
+                aria-checked={!manualPhaseId}
+                onClick={() => {
+                  if (manualPhaseId) {
+                    run(() => onAssignPhase(null, '날짜 자동 배정'))
+                  } else {
+                    close(true)
+                  }
+                }}
+              >
+                {!manualPhaseId ? <FiCheck aria-hidden /> : <MenuIconSpacer aria-hidden />}
+                <span>
+                  날짜대로 자동
+                  {!manualPhaseId && autoPhasePosition != null ? ` (${autoPhasePosition}국면)` : ''}
+                </span>
+              </MenuRow>
+              {phases.map((phaseItem, phaseIdx) => {
+                const isPicked = manualPhaseId === phaseItem.id
+                const shortPhaseTitle =
+                  phaseItem.title.length > 18
+                    ? `${phaseItem.title.slice(0, 17)}…`
+                    : phaseItem.title
+                return (
+                  <MenuRow
+                    key={phaseItem.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={isPicked}
+                    title={`${phaseIdx + 1}국면 · ${phaseItem.title}`}
+                    onClick={() => {
+                      if (!isPicked) {
+                        run(() =>
+                          onAssignPhase(
+                            phaseItem.id,
+                            `${phaseIdx + 1}국면 '${phaseItem.title}'`,
+                          ),
+                        )
+                      } else {
+                        close(true)
+                      }
+                    }}
+                  >
+                    {isPicked ? <FiCheck aria-hidden /> : <MenuIconSpacer aria-hidden />}
+                    <span>
+                      {phaseIdx + 1}국면 · {shortPhaseTitle}
+                    </span>
+                  </MenuRow>
+                )
+              })}
+            </>
+          )}
+
+          <MenuDivider role="separator" />
+
+          {Boolean(liftTargetParentId) && (
+            <MenuRow
+              type="button"
+              role="menuitem"
+              title="하위 묶음에서 빼내어 상위 사건 바로 밑으로 한 단계 올립니다"
+              onClick={() => run(liftSelfOutOfSubGroup)}
+            >
+              <FiCornerLeftUp aria-hidden />
+              하위 묶음 밖으로 꺼내기
+            </MenuRow>
+          )}
+          <MenuRow
+            type="button"
+            role="menuitem"
+            $danger
+            title="상위 사건과의 소속 연결을 끊고 독립된 최상위 사건으로 분리합니다"
+            onClick={() => run(detachSelfToRoot)}
+          >
+            <FiX aria-hidden />
+            하위 연결 해제 (독립 사건으로)
           </MenuRow>
         </MenuPanel>
       )}
@@ -232,18 +507,124 @@ export function ExpandToggle({
   count: number
 }) {
   return (
-    <ExpandButton type="button" title={`하위 사건 ${count}건`} aria-expanded={expanded} aria-label={`${title} 하위 사건 ${expanded ? '접기' : '펼치기'}`} onClick={onToggle}>
+    <ExpandButton
+      type="button"
+      title={`하위 사건 ${count}건`}
+      aria-expanded={expanded}
+      aria-label={`${title} 하위 사건 ${expanded ? '접기' : '펼치기'}`}
+      onClick={onToggle}
+    >
       {count}
       {expanded ? <FiChevronDown aria-hidden /> : <FiChevronRight aria-hidden />}
     </ExpandButton>
   )
 }
 
-/* ───────────────────────── 골라서 묶기 ───────────────────────── */
+/** 간트('하위 사건' 탭) 묶음 머리 줄에서 그 자리에서 바로 하위 묶음을 해체하는 인라인 알약 버튼 */
+export function DisbandGroupButton({
+  rootId,
+  parentId,
+  groupId,
+  groupTitle,
+  childIds,
+}: {
+  rootId: string
+  parentId: string
+  groupId: string
+  groupTitle: string
+  childIds: ReadonlyArray<string>
+}) {
+  const queryClient = useQueryClient()
+  const [busy, setBusy] = useState(false)
+
+  const handleDisband = async () => {
+    if (busy) return
+    const ok = await confirm({
+      title: '하위 묶음 해체',
+      message:
+        childIds.length > 0
+          ? `‘${groupTitle}’ 묶음을 해체할까요?\n안에 있던 하위 사건 ${childIds.length}건은 상위 사건 바로 밑으로 올라가고, 묶음 껍데기(‘${groupTitle}’)는 휴지통으로 이동합니다.`
+          : `비어 있는 ‘${groupTitle}’ 묶음을 해체(휴지통으로 이동)할까요?`,
+      confirmLabel: '묶음 해체',
+      danger: true,
+    })
+    if (!ok) return
+    setBusy(true)
+    try {
+      const { movedCount } = await disbandCollectionWith({
+        collectionId: groupId,
+        childIds,
+        targetParentId: parentId,
+        mode: 'delete-wrapper',
+      })
+      for (const targetId of Array.from(
+        new Set([rootId, parentId, groupId, ...childIds]),
+      )) {
+        invalidateEventQueries(queryClient, { eventId: targetId })
+      }
+      notify.success(
+        movedCount > 0
+          ? `'${groupTitle}' 묶음을 해체하고 하위 ${movedCount}건을 위로 올렸습니다`
+          : `'${groupTitle}' 묶음을 해체했습니다`,
+      )
+    } catch (error) {
+      notify.error(`묶음을 해체하지 못했습니다 — ${crossPatchErrorMessage(error)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <InlineDisbandPill
+      type="button"
+      data-edit-only=""
+      disabled={busy}
+      title={`'${groupTitle}' 묶음 해체 (안의 하위 사건은 위로 올리고 묶음은 정리)`}
+      aria-label={`'${groupTitle}' 묶음 해체`}
+      onClick={(clickEvent) => {
+        clickEvent.stopPropagation()
+        void handleDisband()
+      }}
+    >
+      해체
+    </InlineDisbandPill>
+  )
+}
+
+const InlineDisbandPill = styled.button`
+  flex-shrink: 0;
+  height: 19px;
+  padding: 0 7px;
+  border: none;
+  border-radius: 999px;
+  background: ${({ theme }) =>
+    theme.mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.07)'
+      : 'rgba(0, 0, 0, 0.055)'};
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: ${metaText};
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: ${({ theme }) => theme.colors.error};
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(248, 113, 113, 0.14)'
+        : 'rgba(220, 38, 38, 0.08)'};
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+`
+
+/* ───────────────────────── 골라서 묶기 / 해체 ───────────────────────── */
 
 /**
  * 새 묶음 만들기 — 사건 생성 한 번(parentEventId·kind=묶음·childEventIds)이라 하위 이동은 서버가 한 트랜잭션에.
- * 기간은 묶이는 것들의 처음~끝(spanOfChildren). 골라서 묶기 막대와 끌어다 놓기가 같이 쓴다.
  */
 export async function createCollectionWith(input: {
   parentId: string
@@ -267,14 +648,12 @@ export interface RegroupCandidate extends DatedLike {
   id: string
   title: string
   isCollection: boolean
+  parentEventId?: string | null
 }
 
 /**
- * 고른 하위를 **새 묶음**으로(이름만 적으면 기간은 고른 것들에서) 또는 **이미 있는 묶음 밑**으로.
- *
- * - 새 묶음: 사건 생성 한 번(parentEventId = 이 사건, kind = 묶음, childEventIds = 고른 것) — 서버가 하위
- *   이동을 한 트랜잭션으로 한다(반쯤 옮겨진 상태가 남지 않는다).
- * - 기존 묶음: 고른 것마다 주 상위를 그 묶음으로. 고른 것 자신은 옮길 곳에서 뺀다(자기 밑으로는 못 간다).
+ * 고른 하위를 **새 묶음**으로 묶거나, **기존 묶음 밑**으로 옮기거나,
+ * 반대로 **하위 묶음에서 밖으로 꺼내거나 하위 연결 자체를 해제**하는 통합 막대.
  */
 export function RegroupBar({
   parent,
@@ -291,12 +670,7 @@ export function RegroupBar({
   candidates: RegroupCandidate[]
   onDone: () => void
   onCancel: () => void
-  /**
-   * 고른 것을 **국면**으로 — 깊이를 늘리지 않는 목차. 주면 이것이 기본 동작이 되고 '새 묶음'은 보조로 내려간다
-   * (예전엔 '새 묶음으로 묶기'뿐이라 고르기가 곧 한 단 더 깊은 트리를 만들었다).
-   */
   onMakeChapter?: (title: string, selected: RegroupCandidate[]) => Promise<void>
-  /** 국면으로 못 나누는 까닭 — 하위 묶음 안의 사건이 섞였을 때 */
   chapterBlockedReason?: string | null
 }) {
   const queryClient = useQueryClient()
@@ -307,6 +681,9 @@ export function RegroupBar({
   const selectedIds = new Set(selected.map((item) => item.id))
   const targets = candidates.filter((candidate) => !selectedIds.has(candidate.id))
   const count = selected.length
+  const nestedSelected = selected.filter(
+    (item) => Boolean(item.parentEventId) && item.parentEventId !== parent.id,
+  )
 
   const groupIntoNew = async () => {
     const name = title.trim()
@@ -320,7 +697,8 @@ export function RegroupBar({
         domain: parent.domain,
       })
       invalidateEventQueries(queryClient, { eventId: parent.id })
-      for (const item of selected) invalidateEventQueries(queryClient, { eventId: item.id })
+      for (const item of selected)
+        invalidateEventQueries(queryClient, { eventId: item.id })
       notify.success(`${count}건을 새 묶음 '${created.title}'으로 묶었습니다`)
       onDone()
     } catch (error) {
@@ -339,7 +717,9 @@ export function RegroupBar({
       await onMakeChapter(name, selected)
       onDone()
     } catch (error) {
-      notify.error(`국면을 만들지 못했습니다 — ${crossPatchErrorMessage(error)}`)
+      notify.error(
+        `국면을 만들지 못했습니다 — ${crossPatchErrorMessage(error)}`,
+      )
     } finally {
       setBusy(false)
     }
@@ -352,15 +732,18 @@ export function RegroupBar({
     let moved = 0
     try {
       for (const item of selected) {
-        await updateEvent(item.id, { parentEventId: target.id } as UpdateEventDto)
+        await updateEvent(item.id, {
+          parentEventId: target.id,
+        } as UpdateEventDto)
         moved += 1
         invalidateEventQueries(queryClient, { eventId: item.id })
       }
       notify.success(`${moved}건을 '${target.title}' 밑으로 옮겼습니다`)
       onDone()
     } catch (error) {
-      /* 하나씩 옮기므로 앞의 것은 이미 옮겨졌다 — 몇 건까지 됐는지 정직하게 알린다 */
-      notify.error(`${moved}건 옮긴 뒤 멈췄습니다 — ${crossPatchErrorMessage(error)}`)
+      notify.error(
+        `${moved}건 옮긴 뒤 멈췄습니다 — ${crossPatchErrorMessage(error)}`,
+      )
     } finally {
       invalidateEventQueries(queryClient, { eventId: parent.id })
       invalidateEventQueries(queryClient, { eventId: target.id })
@@ -368,9 +751,80 @@ export function RegroupBar({
     }
   }
 
+  const liftSelectedToRootParent = async () => {
+    if (nestedSelected.length === 0) return
+    setBusy(true)
+    let moved = 0
+    const touchedParents = new Set<string>([parent.id])
+    try {
+      for (const item of nestedSelected) {
+        if (item.parentEventId) touchedParents.add(item.parentEventId)
+        await updateEvent(item.id, {
+          parentEventId: parent.id,
+        } as UpdateEventDto)
+        moved += 1
+        invalidateEventQueries(queryClient, { eventId: item.id })
+      }
+      notify.success(
+        `${moved}건을 하위 묶음에서 꺼내 상위 바로 밑으로 옮겼습니다`,
+      )
+      onDone()
+    } catch (error) {
+      notify.error(
+        `${moved}건 꺼낸 뒤 멈췄습니다 — ${crossPatchErrorMessage(error)}`,
+      )
+    } finally {
+      for (const pid of Array.from(touchedParents)) {
+        invalidateEventQueries(queryClient, { eventId: pid })
+      }
+      setBusy(false)
+    }
+  }
+
+  const detachSelectedFromHierarchy = async () => {
+    if (count === 0) return
+    const ok = await confirm({
+      title: '선택한 하위 연결 해제',
+      message: `고른 ${count}건을 하위에서 해제해 독립된 최상위 사건으로 분리할까요?\n(사건 기록 자체는 삭제되지 않습니다.)`,
+      confirmLabel: `${count}건 하위 해제`,
+      danger: true,
+    })
+    if (!ok) return
+    setBusy(true)
+    let detached = 0
+    const touchedParents = new Set<string>([parent.id])
+    try {
+      for (const item of selected) {
+        if (item.parentEventId) touchedParents.add(item.parentEventId)
+        await updateEvent(
+          item.id,
+          {
+            parentEventId: null,
+            extraParentEventIds: [],
+          } as unknown as UpdateEventDto,
+        )
+        detached += 1
+        invalidateEventQueries(queryClient, { eventId: item.id })
+      }
+      notify.success(`${detached}건의 하위 연결을 해제했습니다`)
+      onDone()
+    } catch (error) {
+      notify.error(
+        `${detached}건 해제 뒤 멈췄습니다 — ${crossPatchErrorMessage(error)}`,
+      )
+    } finally {
+      for (const pid of Array.from(touchedParents)) {
+        invalidateEventQueries(queryClient, { eventId: pid })
+      }
+      setBusy(false)
+    }
+  }
+
   return (
     <Bar role="region" aria-label="골라서 묶기" aria-busy={busy}>
-      <BarCount>{count > 0 ? `${count}건 고름` : '묶을 하위 사건을 고르세요'}</BarCount>
+      <BarCount>
+        {count > 0 ? `${count}건 고름` : '묶거나 해제할 하위 사건을 고르세요'}
+      </BarCount>
       <BarGroup
         onSubmit={(submitEvent) => {
           submitEvent.preventDefault()
@@ -380,7 +834,11 @@ export function RegroupBar({
         <BarInput
           value={title}
           onChange={(changeEvent) => setTitle(changeEvent.target.value)}
-          placeholder={onMakeChapter ? '이름 — 예: 전시 내부 위기와 6월 시위' : '새 묶음 이름 — 예: 7월 위기'}
+          placeholder={
+            onMakeChapter
+              ? '이름 — 예: 전시 내부 위기와 6월 시위'
+              : '새 묶음 이름 — 예: 7월 위기'
+          }
           aria-label={onMakeChapter ? '국면 또는 새 묶음 이름' : '새 묶음 이름'}
           disabled={busy}
         />
@@ -388,7 +846,10 @@ export function RegroupBar({
           <BarPrimary
             type="submit"
             disabled={busy || count === 0 || !title.trim() || !chapterAllowed}
-            title={chapterBlockedReason ?? '깊이는 그대로 — 고른 사건의 처음~끝을 기간으로 하는 목차(국면)'}
+            title={
+              chapterBlockedReason ??
+              '깊이는 그대로 — 고른 사건의 처음~끝을 기간으로 하는 목차(국면)'
+            }
           >
             국면으로 나누기
           </BarPrimary>
@@ -403,14 +864,17 @@ export function RegroupBar({
             새 묶음 사건으로
           </BarSecondary>
         ) : (
-          <BarPrimary type="submit" disabled={busy || count === 0 || !title.trim()}>
+          <BarPrimary
+            type="submit"
+            disabled={busy || count === 0 || !title.trim()}
+          >
             새 묶음으로 묶기
           </BarPrimary>
         )}
       </BarGroup>
-      {/* 막을 때만 한 줄 — 국면·새 묶음의 차이는 두 단추의 설명(title)이 말한다. 늘 서 있으면 떠 있는 막대가 세 줄이 되어
-          고르는 동안 화면 아래 행 두세 개를 가렸다 */}
-      {onMakeChapter && chapterBlockedReason && <BarHint>{chapterBlockedReason}</BarHint>}
+      {onMakeChapter && chapterBlockedReason && (
+        <BarHint>{chapterBlockedReason}</BarHint>
+      )}
       {targets.length > 0 && (
         <BarGroup
           onSubmit={(submitEvent) => {
@@ -431,10 +895,35 @@ export function RegroupBar({
               </option>
             ))}
           </BarSelect>
-          <BarSecondary type="submit" disabled={busy || count === 0 || !targetId}>
+          <BarSecondary
+            type="submit"
+            disabled={busy || count === 0 || !targetId}
+          >
             그 밑으로 옮기기
           </BarSecondary>
         </BarGroup>
+      )}
+      {count > 0 && (
+        <BarActionCluster>
+          {nestedSelected.length > 0 && (
+            <BarSecondary
+              type="button"
+              disabled={busy}
+              onClick={() => void liftSelectedToRootParent()}
+              title="고른 항목 중 하위 묶음 안에 들어 있는 사건들을 바깥 상위 사건 바로 밑으로 꺼냅니다"
+            >
+              묶음에서 꺼내기 ({nestedSelected.length})
+            </BarSecondary>
+          )}
+          <BarDangerBtn
+            type="button"
+            disabled={busy}
+            onClick={() => void detachSelectedFromHierarchy()}
+            title="고른 사건들의 하위 소속을 해제해 최상위 독립 사건으로 분리합니다"
+          >
+            하위 해제 ({count})
+          </BarDangerBtn>
+        </BarActionCluster>
       )}
       <BarCancel type="button" onClick={onCancel} disabled={busy}>
         그만
@@ -484,7 +973,7 @@ const MenuPanel = styled.div`
   top: calc(100% + 4px);
   right: 0;
   z-index: 20;
-  min-width: 196px;
+  min-width: 212px;
   padding: 4px;
   border-radius: ${RADIUS.SM};
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
@@ -495,7 +984,28 @@ const MenuPanel = styled.div`
       : '0 8px 24px rgba(0, 0, 0, 0.1)'};
 `
 
-const MenuRow = styled.button`
+const MenuDivider = styled.div`
+  height: 1px;
+  margin: 4px 6px;
+  background: ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+`
+
+const MenuSectionLabel = styled.div`
+  padding: 5px 10px 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: ${metaText};
+`
+
+const MenuIconSpacer = styled.span`
+  display: inline-block;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+`
+
+const MenuRow = styled.button<{ $danger?: boolean }>`
   display: flex;
   align-items: center;
   gap: 8px;
@@ -509,14 +1019,16 @@ const MenuRow = styled.button`
   font-weight: 500;
   text-align: left;
   white-space: nowrap;
-  color: ${({ theme }) => theme.colors.text.primary};
+  color: ${({ $danger, theme }) =>
+    $danger ? theme.colors.error : theme.colors.text.primary};
   cursor: pointer;
 
   svg {
     flex-shrink: 0;
     width: 14px;
     height: 14px;
-    color: ${metaText};
+    color: ${({ $danger, theme }) =>
+      $danger ? theme.colors.error : metaText};
   }
   &:hover,
   &:focus-visible {
@@ -525,14 +1037,12 @@ const MenuRow = styled.button`
   }
 `
 
-/** 국면과 새 묶음의 차이 한 줄 — 막대 맨 아래 전체 폭 */
 const BarHint = styled.span`
   flex-basis: 100%;
   font-size: 12px;
   color: ${({ theme }) => theme.colors.text.tertiary};
 `
 
-/* 하위 수 방울 — '7 ›'. 글('하위 7')이 행마다 붙어 어수선해 숫자만, 풀이는 aria·툴팁 */
 const ExpandButton = styled.button`
   align-self: center;
   display: inline-flex;
@@ -561,10 +1071,6 @@ const ExpandButton = styled.button`
   }
 `
 
-/**
- * 골라서 묶기 막대 — 목록을 내려가며 고르는 동안 늘 보이도록 지면 아래에 붙는다(sticky).
- * 면은 지면색 + 위 그림자 한 겹(목록 위에 떠 있음을 말할 최소한).
- */
 const Bar = styled.div`
   position: sticky;
   bottom: 12px;
@@ -573,14 +1079,16 @@ const Bar = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  max-width: 720px;
+  max-width: 780px;
   margin-top: 12px;
   padding: 10px 12px;
   border-radius: ${RADIUS.MD};
   border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: ${({ theme }) => ledgerBackground(theme.mode)};
   box-shadow: ${({ theme }) =>
-    theme.mode === 'dark' ? '0 6px 20px rgba(0, 0, 0, 0.5)' : '0 6px 20px rgba(0, 0, 0, 0.10)'};
+    theme.mode === 'dark'
+      ? '0 6px 20px rgba(0, 0, 0, 0.5)'
+      : '0 6px 20px rgba(0, 0, 0, 0.10)'};
 `
 
 const BarCount = styled.span`
@@ -590,6 +1098,13 @@ const BarCount = styled.span`
 `
 
 const BarGroup = styled.form`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+`
+
+const BarActionCluster = styled.div`
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -624,7 +1139,6 @@ const BarPrimary = styled.button`
   border-radius: ${RADIUS.SM};
   border: 1px solid ${({ theme }) => ledgerAccent(theme.mode)};
   background: ${({ theme }) => ledgerAccent(theme.mode)};
-  /* 채운 면의 전경은 지면색 — 다크 강조색은 밝은 인디고라 흰 글자가 묻힌다 */
   color: ${({ theme }) => ledgerBackground(theme.mode)};
   font: inherit;
   font-size: 12.5px;
@@ -647,6 +1161,34 @@ const BarSecondary = styled.button`
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+`
+
+const BarDangerBtn = styled.button`
+  padding: 6px 12px;
+  border-radius: ${RADIUS.SM};
+  border: 1px solid
+    ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(248, 113, 113, 0.45)'
+        : 'rgba(220, 38, 38, 0.35)'};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.error};
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) =>
+      theme.mode === 'dark'
+        ? 'rgba(248, 113, 113, 0.12)'
+        : 'rgba(220, 38, 38, 0.06)'};
+  }
 
   &:disabled {
     opacity: 0.45;

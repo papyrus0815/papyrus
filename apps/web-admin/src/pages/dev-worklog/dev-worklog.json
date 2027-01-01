@@ -123,6 +123,34 @@
     "author": "Claude"
   },
   {
+    "id": "wl-20261231-049",
+    "date": "2026-12-31",
+    "title": "사건 상세 전개 — 연·월 정밀도 국면 배정·정렬 보정 및 국면 헤더 '지도 보기' 조판 개선",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "연·월 정밀도 하위 사건(예: 524년)이 월 단위 끝 국면(523–524.6)을 하루 차이로 빗나가 '국면 사이'로 빠지던 문제를 고치고, 상시 테두리로 거슬리던 국면 헤더의 '지도 보기' 버튼을 실제 작전 지도가 있을 때만 호버 노출되는 무테 트리거로 정돈했다.",
+    "details": [
+      "국면 자동 배정(assignPhases · buildChapters · resolveEffectivePhaseId) — 연·월 정밀도 사건의 대표점(7.1 / 15일)이 국면 틈에 놓여도 실제 불확실 구간([1.1, 12.31] / [M.1, M.31])이 겹치는 국면에 자동 배정되도록 웹·작전지도·모바일 동시 보정",
+      "같은 해 내부 정밀도 정렬(compareDatedEventStart) — 동일 연도 내 월·일 확정 사건(524.5.1, 524.6.25)이 먼저 서고 연도만 아는 사건(524년, '0524-01-01')이 뒤에 서도록 전개 트리·시간순 보기 정렬 개선",
+      "전개 국면 헤더 '지도 보기' 디자인 개선(ChapterMapFocusBtn) — 실제 작전 지도 피처·다중 핀이 없는 사건에서는 아예 숨기고, 지도가 있는 사건에서도 상시 테두리 알약을 걷어내 국면 헤더 호버·활성 필터 시에만 테두리 없이 조용히 노출",
+      "하위 사건 행 메뉴(RowMenu ⋯)에 '시기 국면 배정'(날짜대로 자동 / N국면 직접 선택) 추가 및 새 묶음 입력 폼(GroupPromptForm)의 좌측 강조선(border-left)을 4면 1px 플랫 테두리로 통일"
+    ],
+    "files": [
+      "apps/web-admin/src/pages/events/detail/components/event-phase.lib.ts",
+      "apps/web-admin/src/pages/events/detail/components/event-phase.lib.spec.ts",
+      "apps/web-admin/src/pages/events/detail/components/collection-development.lib.ts",
+      "apps/web-admin/src/pages/events/detail/components/collection-development.tsx",
+      "apps/web-admin/src/pages/events/detail/components/collection-development.styles.ts",
+      "apps/web-admin/src/pages/events/detail/components/collection-regroup.tsx",
+      "apps/web-admin/src/pages/events/detail/components/chronological-flow.tsx",
+      "apps/web-admin/src/pages/events/detail/components/campaign-atlas/campaign-atlas.lib.ts",
+      "apps/web-admin/src/pages/events/detail/components/campaign-atlas/campaign-atlas-section.tsx",
+      "apps/mobile/src/widgets/event-detail/phase.lib.ts"
+    ],
+    "commit": null,
+    "author": "Antigravity"
+  },
+  {
     "id": "wl-20261231-048",
     "date": "2026-12-31",
     "title": "모바일 앱 — 넘어간 땅·병력과 피해·진영·전략을 AI로 채우기",

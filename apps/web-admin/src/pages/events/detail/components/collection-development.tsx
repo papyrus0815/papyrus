@@ -9,14 +9,18 @@ import {
   FiChevronRight,
   FiLayers,
   FiLink2,
+  FiMap,
   FiPlus,
+  FiZap,
 } from 'react-icons/fi'
 import { FaCrown, FaLandmark } from 'react-icons/fa'
 import { LuBookOpen, LuClock3, LuListTree, LuRows3 } from 'react-icons/lu'
 import { flushSync } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
+import type { EventCountryParticipant } from '@/entities/event/model'
 import { eventDomainDef } from '@/entities/event/model/event-domain'
+import { listEventMapFeatures } from '@/shared/api/event-map-features'
 import { getEventOverview } from '@/shared/api/event-overview'
 import { eventKeys } from '@/shared/api/event-query-keys'
 import {
@@ -106,11 +110,13 @@ import {
   DayNode,
   DayToggle,
   ChapterCount,
+  ChapterMapFocusBtn,
   DevelopmentCount,
 } from './collection-development.styles'
 import {
   type DevelopmentPhase,
   PHASE_LABEL,
+  compareDatedEventStart,
   groupByPhase,
   phaseOf,
   spanOfChildren,
@@ -167,6 +173,7 @@ import {
   subtreeIds,
 } from './development-tree.lib'
 import { EventPhaseEditor } from './event-phase-editor'
+import { CollectionChildSuggestionsPanel } from './collection-child-suggestions-panel'
 import {
   type EventPhase,
   type PhaseReach,
@@ -180,6 +187,88 @@ import { REVEAL_MISSING_ANCHOR_EVENT } from './scroll-to-anchor'
 /** 하위 묶음의 국면 구간 — 그리지 않으므로 늘 비어 있다(아래 nestedRuns 참고). 렌더마다 새 지도를 만들지 않게 */
 const NO_NESTED_RUNS: ReadonlyMap<string, NestedRuns & { heads: ReadonlyMap<string, ChapterRun> }> = new Map()
 
+/**
+ * 상위 전쟁·묶음 사건이 양자·소규모(1~4개국)일 때만 하위 사건 등록 모달·일괄 추천에 참여국을 자동 승계한다.
+ * 세계대전처럼 5개국 이상 다자 동맹전은 개별 전투마다 참전국이 달라 일괄 자동 승계하지 않는다.
+ */
+function buildInheritedParentCountries(
+  sourceEvent: EventDetail,
+): EventCountryParticipant[] {
+  const seenKeys = new Set<string>()
+  const merged: Array<{
+    participant: EventCountryParticipant
+    sortOrder: number
+  }> = []
+
+  for (const histItem of sourceEvent.relatedHistoricalCountries ?? []) {
+    if (histItem.role === 'FOUNDED' || histItem.role === 'DISSOLVED') continue
+    const key = `h:${histItem.id}`
+    if (seenKeys.has(key)) continue
+    seenKeys.add(key)
+    const normalizedRole =
+      histItem.role === 'INITIATOR' || histItem.role === 'TARGET'
+        ? 'PARTICIPANT'
+        : (histItem.role ?? 'PARTICIPANT')
+    merged.push({
+      participant: {
+        historicalCountryId: histItem.id,
+        role: normalizedRole,
+      },
+      sortOrder: histItem.sortOrder ?? merged.length,
+    })
+  }
+
+  for (const modernItem of sourceEvent.relatedCountries ?? []) {
+    if (modernItem.role === 'FOUNDED' || modernItem.role === 'DISSOLVED') {
+      continue
+    }
+    const key = `m:${modernItem.id}`
+    if (seenKeys.has(key)) continue
+    seenKeys.add(key)
+    const normalizedRole =
+      modernItem.role === 'INITIATOR' || modernItem.role === 'TARGET'
+        ? 'PARTICIPANT'
+        : (modernItem.role ?? 'PARTICIPANT')
+    merged.push({
+      participant: {
+        countryId: modernItem.id,
+        role: normalizedRole,
+      },
+      sortOrder: modernItem.sortOrder ?? merged.length,
+    })
+  }
+
+  if (merged.length < 1 || merged.length > 4) {
+    return []
+  }
+  return merged
+    .sort((left, right) => left.sortOrder - right.sortOrder)
+    .map((entry) => entry.participant)
+}
+
+function buildPhaseStartPrefill(chapter: EventPhase | null): {
+  phaseStartDate: string | null
+  phaseStartPrecision: 'year' | 'month' | 'day' | null
+} {
+  if (!chapter || chapter.startYear == null || chapter.startYear === 0) {
+    return { phaseStartDate: null, phaseStartPrecision: null }
+  }
+  const sign = chapter.startEra === 'BC' || chapter.startYear < 0 ? '-' : ''
+  const yearText = String(Math.abs(chapter.startYear)).padStart(4, '0')
+  const monthText = String(chapter.startMonth ?? 1).padStart(2, '0')
+  const dayText = String(chapter.startDay ?? 1).padStart(2, '0')
+  const precision: 'year' | 'month' | 'day' =
+    chapter.startDay != null
+      ? 'day'
+      : chapter.startMonth != null
+        ? 'month'
+        : 'year'
+  return {
+    phaseStartDate: `${sign}${yearText}-${monthText}-${dayText}`,
+    phaseStartPrecision: precision,
+  }
+}
+
 const LazyEventRegisterModal = lazy(() =>
   import('@/widgets/event-form/ui/event-register-modal').then((module) => ({
     default: module.EventRegisterModal,
@@ -191,6 +280,15 @@ interface CollectionDevelopmentProps {
   onPatch: (patch: UpdateEventDto, opts?: { savedLabel?: string }) => void
   /** 기존 사건을 하위로 모으기 — 연관 탭의 '하위 사건 모으기'로 보낸다 */
   onGatherExisting: () => void
+  /** 상단 4D 작전 지도와의 양방향 호버 및 국면 동기화 */
+  externalHighlightId?: string | null
+  activeMapPhaseId?: string
+  onHoverEvent?: (eventId: string | null) => void
+  onFocusMapPhase?: (phaseId: string) => void
+  /** 상단 AI 허브에서 '빠진 하위 사건 추천'을 바로 열 때 증가하는 시퀀스 */
+  openAiChildrenSeq?: number
+  /** 상단 AI 허브에서 '시기 국면 자동 나누기'를 바로 열 때 증가하는 시퀀스 */
+  openPhaseAiSeq?: number
 }
 
 /**
@@ -207,6 +305,12 @@ export function CollectionDevelopment({
   event,
   onPatch,
   onGatherExisting,
+  externalHighlightId = null,
+  activeMapPhaseId = 'ALL',
+  onHoverEvent,
+  onFocusMapPhase,
+  openAiChildrenSeq = 0,
+  openPhaseAiSeq = 0,
 }: CollectionDevelopmentProps) {
   const queryClient = useQueryClient()
   const prefetchEvent = usePrefetchEventDetail()
@@ -229,7 +333,33 @@ export function CollectionDevelopment({
   const [showAccessions, setShowAccessions] = useState(false)
   /** 국면(목차) 편집 모달 */
   const [chapterEditorOpen, setChapterEditorOpen] = useState(false)
+  const [chapterEditorAutoAi, setChapterEditorAutoAi] = useState(false)
   const [savingChapters, setSavingChapters] = useState(false)
+  /** AI 빠진 하위 사건 추천 패널 */
+  const [aiChildrenOpen, setAiChildrenOpen] = useState(false)
+  const handledAiChildrenSeqRef = useRef(0)
+  const handledPhaseAiSeqRef = useRef(0)
+
+  useEffect(() => {
+    if (
+      openAiChildrenSeq > 0 &&
+      openAiChildrenSeq !== handledAiChildrenSeqRef.current
+    ) {
+      handledAiChildrenSeqRef.current = openAiChildrenSeq
+      setAiChildrenOpen(true)
+    }
+  }, [openAiChildrenSeq])
+
+  useEffect(() => {
+    if (
+      openPhaseAiSeq > 0 &&
+      openPhaseAiSeq !== handledPhaseAiSeqRef.current
+    ) {
+      handledPhaseAiSeqRef.current = openPhaseAiSeq
+      setChapterEditorAutoAi(true)
+      setChapterEditorOpen(true)
+    }
+  }, [openPhaseAiSeq])
   /** '이 국면에 사건' — 등록 모달이 저장되면 새 사건을 이 국면에 지정한다 */
   const [pendingChapter, setPendingChapter] = useState<EventPhase | null>(null)
   /** 골라서 묶기 — 켜면 번호 자리가 고르기 칸이 되고 아래에 묶기 막대가 붙는다 */
@@ -265,6 +395,24 @@ export function CollectionDevelopment({
     queryFn: () => getEventOverview(event.id),
     staleTime: 0,
   })
+  const { data: rootMapFeatures = [] } = useQuery({
+    queryKey: eventKeys.mapFeatures(event.id),
+    queryFn: () => listEventMapFeatures(event.id),
+    enabled: Boolean(onFocusMapPhase),
+    staleTime: 30_000,
+  })
+  const hasActualCampaignMap = useMemo(() => {
+    if (rootMapFeatures.length > 0) return true
+    const descendants = overview?.descendants ?? []
+    if (descendants.some((descNode) => (descNode.mapFeatures?.length ?? 0) > 0)) {
+      return true
+    }
+    const pinnedCount = descendants.filter(
+      (descNode) =>
+        descNode.locationLatitude != null && descNode.locationLongitude != null,
+    ).length
+    return pinnedCount >= 2
+  }, [rootMapFeatures, overview])
   /**
    * 행 표지 — 어디서(위치)·무엇과 이어지나(연결 수). 조망 응답이 하위 전부의 위치·관련 사건을 실어 준다.
    * 누르면 조망의 지도·연결 보기로(하위 전부를 한 지도·한 목록에서).
@@ -350,13 +498,44 @@ export function CollectionDevelopment({
         depth: 1,
         viaExtraLink: true,
       }))
-    return [...owned, ...extras].sort((first, second) => compareEventStart(first.startDate, second.startDate))
+    return [...owned, ...extras].sort(compareDatedEventStart)
   }, [overview, event.id, event.childEvents, event.extraChildren, kindById])
 
   const index = useMemo(() => indexTree(tree), [tree])
   const totalCount = index.size
   const directCount = tree.length
   const truncated = overview?.truncated ?? false
+  const inheritedParentCountries = useMemo(
+    () => buildInheritedParentCountries(event),
+    [event],
+  )
+  /** 같은 상위 사건 아래에 동일한 제목으로 중복 등록된 형제 하위 사건 탐지 */
+  const duplicateTitleIds = useMemo(() => {
+    const duplicates = new Set<string>()
+    const normalizeSiblingTitle = (rawTitle: string) =>
+      rawTitle.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim()
+    const scanSiblings = (siblings: ReadonlyArray<TreeRow>) => {
+      const byTitle = new Map<string, string[]>()
+      for (const sibling of siblings) {
+        const norm = normalizeSiblingTitle(sibling.title)
+        if (norm) {
+          const list = byTitle.get(norm) ?? []
+          list.push(sibling.id)
+          byTitle.set(norm, list)
+        }
+        if (sibling.children.length > 0) {
+          scanSiblings(sibling.children)
+        }
+      }
+      for (const ids of byTitle.values()) {
+        if (ids.length > 1) {
+          for (const dupId of ids) duplicates.add(dupId)
+        }
+      }
+    }
+    scanSiblings(tree)
+    return duplicates
+  }, [tree])
 
   /*
    * 국면(목차) — 이 묶음을 시간으로 나눈 장. 사건이 아니라 구획이라 하위 사건은 이 묶음 바로 아래 그대로 두고,
@@ -368,19 +547,30 @@ export function CollectionDevelopment({
     [event.phases],
   )
   /** 직계 하위마다 국면 자리 — 시작 국면·끝 국면(걸치면 '2–4국면'), 국면 밖이면 전·사이·후 */
+  const manualPhaseById = useMemo(() => {
+    const map = new Map<string, string | null>()
+    for (const child of event.childEvents ?? []) {
+      map.set(child.id, child.phaseId ?? null)
+    }
+    for (const node of tree) {
+      const nodePhaseId = (node as TreeRow & { phaseId?: string | null }).phaseId
+      if (nodePhaseId !== undefined && !map.has(node.id)) {
+        map.set(node.id, nodePhaseId ?? null)
+      }
+    }
+    return map
+  }, [event.childEvents, tree])
+
   const reachById = useMemo(() => {
-    const manual = new Map(
-      (event.childEvents ?? []).map((child) => [
-        child.id,
-        child.phaseId ?? null,
-      ]),
-    )
     return new Map(
       tree.map((node) => [
         node.id,
         phaseReach(chapters, {
           id: node.id,
-          phaseId: manual.get(node.id) ?? null,
+          phaseId:
+            (node as TreeRow & { phaseId?: string | null }).phaseId ??
+            manualPhaseById.get(node.id) ??
+            null,
           startDate: node.startDate,
           startDatePrecision: node.startDatePrecision,
           endDate: node.endDate,
@@ -388,7 +578,7 @@ export function CollectionDevelopment({
         }),
       ]),
     )
-  }, [chapters, tree, event.childEvents])
+  }, [chapters, tree, manualPhaseById])
   /**
    * 상위 기간에 비춘 구획(직계만) — '시작 이전 · 기간 중 · 끝난 뒤'. **국면이 있으면 구획 띠를 그리지 않는다** —
    * 국면 장 머리가 이미 시간으로 나누고 기간을 적어, 띠까지 서면 사건 2건에 머리가 4개(띠 2 + 장 2) 섰다.
@@ -830,9 +1020,13 @@ export function CollectionDevelopment({
           id={`narrative-${node.id}`}
           $depth={node.depth}
           data-selected={checked || undefined}
-        data-highlight={highlightId === node.id || undefined}
+          data-highlight={
+            highlightId === node.id || externalHighlightId === node.id || undefined
+          }
           data-drop={hint?.type}
           data-dragging={draggingId === node.id || undefined}
+          onMouseEnter={() => onHoverEvent?.(node.id)}
+          onMouseLeave={() => onHoverEvent?.(null)}
           {...(owned && draggingId ? dropTargetProps(node.id) : {})}
         >
           {selecting && owned ? (
@@ -911,6 +1105,14 @@ export function CollectionDevelopment({
                 >
                   {node.title}
                 </StepTitle>
+                {duplicateTitleIds.has(node.id) && (
+                  <PeriodTag
+                    data-edit-only=""
+                    title="같은 상위 사건 아래에 동일한 제목의 하위 사건이 중복 등록되어 있습니다"
+                  >
+                    동명 중복
+                  </PeriodTag>
+                )}
                 {node.isCollection && node.children.length === 0 && (
                   <PeriodTag data-edit-only="">비어 있음</PeriodTag>
                 )}
@@ -929,9 +1131,37 @@ export function CollectionDevelopment({
                 <StepTools>
                   <RowMenu
                     parentId={node.parentEventId ?? event.id}
+                    liftTargetParentId={
+                      node.depth > 1
+                        ? (index.get(node.parentEventId ?? '')?.parentEventId ??
+                          event.id)
+                        : null
+                    }
                     rootId={event.id}
                     child={node}
                     childIds={node.children.map((child) => child.id)}
+                    phases={node.depth === 1 && chapters.length > 0 ? chapters : undefined}
+                    manualPhaseId={
+                      node.depth === 1
+                        ? ((node as TreeRow & { phaseId?: string | null }).phaseId ??
+                            manualPhaseById.get(node.id) ??
+                            null)
+                        : null
+                    }
+                    autoPhasePosition={
+                      node.depth === 1 ? (reachById.get(node.id)?.from ?? null) : null
+                    }
+                    onAssignPhase={
+                      node.depth === 1
+                        ? (nextPhaseId, label) =>
+                            void assignChapterPhase(
+                              node.id,
+                              nextPhaseId,
+                              label,
+                              event.id,
+                            )
+                        : undefined
+                    }
                     onKindChanged={(kind) => rememberKind(node.id, kind)}
                     onAddUnder={() =>
                       setCreateUnder({ id: node.id, title: node.title })
@@ -1426,6 +1656,36 @@ export function CollectionDevelopment({
             {inline && chapter && <ChapterTitle $inline>{title}</ChapterTitle>}
             {/* 기간 — 직계 국면만. 국면 밖의 '1국면(…) 이전'은 툴팁으로 */}
             {chapter && depth === 1 && range && <span>{range}</span>}
+            {/* 상단 4D 작전 지도 국면 포커스 동기화 단추 — 실제 지도가 렌더된 사건에서만, 평소엔 숨기고 장 머리에 손이 닿거나 활성일 때만 테두리 없이 노출 */}
+            {chapter &&
+              depth === 1 &&
+              onFocusMapPhase &&
+              (hasActualCampaignMap || activeMapPhaseId === chapter.id) && (
+                <ChapterMapFocusBtn
+                  type="button"
+                  $active={activeMapPhaseId === chapter.id}
+                  onClick={() => {
+                    const nextPhase =
+                      activeMapPhaseId === chapter.id ? 'ALL' : chapter.id
+                    onFocusMapPhase(nextPhase)
+                    if (nextPhase !== 'ALL') {
+                      document
+                        .getElementById('campaign-atlas')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+                    }
+                  }}
+                  title={
+                    activeMapPhaseId === chapter.id
+                      ? '작전 지도의 국면 필터 해제 (전체 보기)'
+                      : '위 작전 지도에서 이 국면만 비추기'
+                  }
+                >
+                  <FiMap size={11} aria-hidden />
+                  <span>
+                    {activeMapPhaseId === chapter.id ? '지도 비추는 중' : '작전 지도'}
+                  </span>
+                </ChapterMapFocusBtn>
+              )}
             {/* 건수는 접혔을 때만 — 펼치면 아래 행이 말한다 */}
             {empty ? <span>아직 없음</span> : folded && <ChapterCount>{head.count}</ChapterCount>}
             {/* 이 국면 자리에서 바로 등록 — 저장되면 이 국면에 지정된다(직계 국면만) */}
@@ -1540,20 +1800,28 @@ export function CollectionDevelopment({
   const developmentMenuItems = useMemo<PopoverMenuEntry[]>(() => {
     const entries: PopoverMenuEntry[] = [
       {
+        id: 'ai-suggest-children',
+        label: 'AI로 빠진 하위 사건 추천',
+        icon: <FiZap size={13} />,
+        checked: aiChildrenOpen,
+        onSelect: () => setAiChildrenOpen((open) => !open),
+      },
+      {
         id: 'gather-existing',
         label: '기존 사건 모으기',
         icon: <FiLink2 size={13} />,
         onSelect: onGatherExisting,
       },
-    ]
-    if (directCount > 1) {
-      entries.push({
+      {
         id: 'edit-chapters',
-        label: chapters.length > 0 ? `시기 구분(목차) 편집 (${chapters.length})` : '시기 구분(목차) 나누기',
+        label:
+          chapters.length > 0
+            ? `시기 구분(목차) 편집 (${chapters.length})`
+            : '시기 구분(목차) 나누기',
         icon: <FiBookOpen size={13} />,
         onSelect: () => setChapterEditorOpen(true),
-      })
-    }
+      },
+    ]
     if (allOwned.length > 0) {
       entries.push({
         id: 'select-regroup',
@@ -1579,9 +1847,9 @@ export function CollectionDevelopment({
     return entries
   }, [
     accessions.length,
+    aiChildrenOpen,
     allOwned.length,
     chapters.length,
-    directCount,
     onGatherExisting,
     selecting,
     showAccessions,
@@ -1610,82 +1878,93 @@ export function CollectionDevelopment({
             {totalCount > directCount && <small>/{totalCount}</small>}
           </DevelopmentCount>
         )}
-        {directCount > 0 && (
-          <S.SectionActions>
-            {(foldableIds.length > 0 ||
+        <S.SectionActions>
+          {directCount > 0 &&
+            (foldableIds.length > 0 ||
               allChapterKeys.length > 0 ||
               totalCount > directCount) && (
-              <>
-                <FoldLevels role="group" aria-label="전개 보기">
-                  {(
-                    [
-                      ...(foldableIds.length > 0
-                        ? [['collections', '큰 갈래만', <LuRows3 key="i" />]]
-                        : []),
-                      ...(allChapterKeys.length > 0
-                        ? [['chapters', '시기 목차만', <LuBookOpen key="i" />]]
-                        : []),
-                      ['events', '전부 펼치기', <LuListTree key="i" />],
-                    ] as Array<[FoldLevel, string, ReactNode]>
-                  ).map(([level, label, icon]) => (
-                    <button
-                      key={level}
-                      type="button"
-                      aria-label={label}
-                      title={label}
-                      aria-pressed={!chronological && foldLevel === level}
-                      data-active={
-                        (!chronological && foldLevel === level) || undefined
-                      }
-                      onClick={() => chooseLevel(level)}
-                    >
-                      {icon}
-                    </button>
-                  ))}
-                  {totalCount > directCount && (
-                    <button
-                      type="button"
-                      aria-pressed={chronological}
-                      data-active={chronological || undefined}
-                      onClick={() => {
-                        const next = !chronological
-                        setChronological(next)
-                        writeView(next ? 'chrono' : VIEW_OF_LEVEL[foldLevel ?? 'events'])
-                      }}
-                      aria-label="시간순"
-                      title="시간순 — 묶음을 풀고 하위 전부를 날짜 순서로"
-                    >
-                      <LuClock3 />
-                    </button>
-                  )}
-                </FoldLevels>
-              </>
+              <FoldLevels role="group" aria-label="전개 보기">
+                {(
+                  [
+                    ...(foldableIds.length > 0
+                      ? [['collections', '큰 갈래만', <LuRows3 key="i" />]]
+                      : []),
+                    ...(allChapterKeys.length > 0
+                      ? [['chapters', '시기 목차만', <LuBookOpen key="i" />]]
+                      : []),
+                    ['events', '전부 펼치기', <LuListTree key="i" />],
+                  ] as Array<[FoldLevel, string, ReactNode]>
+                ).map(([level, label, icon]) => (
+                  <button
+                    key={level}
+                    type="button"
+                    aria-label={label}
+                    title={label}
+                    aria-pressed={!chronological && foldLevel === level}
+                    data-active={
+                      (!chronological && foldLevel === level) || undefined
+                    }
+                    onClick={() => chooseLevel(level)}
+                  >
+                    {icon}
+                  </button>
+                ))}
+                {totalCount > directCount && (
+                  <button
+                    type="button"
+                    aria-pressed={chronological}
+                    data-active={chronological || undefined}
+                    onClick={() => {
+                      const next = !chronological
+                      setChronological(next)
+                      writeView(next ? 'chrono' : VIEW_OF_LEVEL[foldLevel ?? 'events'])
+                    }}
+                    aria-label="시간순"
+                    title="시간순 — 묶음을 풀고 하위 전부를 날짜 순서로"
+                  >
+                    <LuClock3 />
+                  </button>
+                )}
+              </FoldLevels>
             )}
+          {directCount > 0 && (
             <HeaderControlBtn type="button" data-edit-only="" onClick={() => setCreateOpen(true)}>
               <FiPlus size={13} aria-hidden />
               하위 사건 추가
             </HeaderControlBtn>
-            {/* 모으기·국면 편집·골라서 묶기 — 편집 도구라 읽기 모드에선 감춘다(감싸개는 자리 없이 투명) */}
-            <span data-edit-only="" style={{ display: 'contents' }}>
-              <PopoverMenu
-                size="md"
-                items={developmentMenuItems}
-                active={selecting || showAccessions}
-                ariaLabel="전개 구성 및 표시 설정"
-                title="기존 사건 모으기 · 국면 편집 · 골라서 묶기 · 즉위 표지"
-                minWidth={220}
-              />
-            </span>
-          </S.SectionActions>
-        )}
+          )}
+          {/* 모으기·국면 편집·골라서 묶기 — 편집 도구라 읽기 모드에선 감춘다(감싸개는 자리 없이 투명) */}
+          <span data-edit-only="" style={{ display: 'contents' }}>
+            <PopoverMenu
+              size="md"
+              items={developmentMenuItems}
+              active={selecting || showAccessions || aiChildrenOpen}
+              ariaLabel="전개 구성 및 표시 설정"
+              title="AI 하위 사건 추천 · 기존 사건 모으기 · 시기 구분 편집"
+              minWidth={220}
+            />
+          </span>
+        </S.SectionActions>
       </DevelopmentHeader>
+
+      {aiChildrenOpen && (
+        <CollectionChildSuggestionsPanel
+          eventId={event.id}
+          eventTitle={event.title}
+          domain={event.domain}
+          chapters={chapters}
+          inheritedCountries={inheritedParentCountries}
+          parentSides={event.sides ?? []}
+          onClose={() => setAiChildrenOpen(false)}
+        />
+      )}
 
       {directCount === 0 ? (
         <S.EmptyGuide>
           <S.EmptyGuideBody>
             <S.EmptyGuideTitle>아직 등록된 하위 사건이 없습니다</S.EmptyGuideTitle>
             <S.EmptyGuideDesc>
-              전투·회담·조약 같은 세부 하위 사건을 등록하거나 기존 사건을 모으면 날짜와 국면 순서에 맞춰 연표가 구성됩니다.
+              전투·회담·조약 같은 세부 하위 사건을 등록하거나 우측 메뉴(⋯)에서 시기 구분·기존 사건 모으기를 시작할 수 있습니다.
             </S.EmptyGuideDesc>
           </S.EmptyGuideBody>
           <S.EmptyGuideActions data-edit-only="">
@@ -1693,9 +1972,9 @@ export function CollectionDevelopment({
               <FiPlus aria-hidden />
               첫 하위 사건 등록
             </S.EmptyPrimaryAction>
-            <S.EmptySecondaryAction type="button" onClick={onGatherExisting}>
-              <FiLink2 aria-hidden />
-              기존 사건 모으기
+            <S.EmptySecondaryAction type="button" onClick={() => setAiChildrenOpen(true)}>
+              <FiZap aria-hidden />
+              AI로 하위 사건 추천
             </S.EmptySecondaryAction>
           </S.EmptyGuideActions>
         </S.EmptyGuide>
@@ -1864,26 +2143,47 @@ export function CollectionDevelopment({
               setCreateUnder(null)
               setPendingChapter(null)
             }}
-            initialParent={
-              createUnder
-                ? { ...createUnder, domain: event.domain }
-                : { id: event.id, title: event.title, domain: event.domain }
+            initialCountries={
+              !createUnder && inheritedParentCountries.length > 0
+                ? inheritedParentCountries
+                : undefined
             }
-            onSaved={(savedId) => {
-              /* '이 국면에 사건'으로 열었으면 새 사건을 그 국면에 — 날짜를 무엇으로 적든 고른 장에 선다.
-                 하위 묶음의 국면이면 그 묶음 밑(createUnder)에 등록된 뒤 지정한다 */
-              const chapter = pendingChapter
-              setPendingChapter(null)
-              const pin =
-                chapter && savedId
-                  ? updateEvent(savedId, { phaseId: chapter.id } as UpdateEventDto).catch(() =>
-                      notify.error('국면에 넣지 못했습니다 — 하위 사건의 연관 탭에서 지정하세요'),
-                    )
-                  : Promise.resolve()
-              void pin.then(() => {
-                invalidateEventQueries(queryClient, { eventId: event.id })
-                if (createUnder) invalidateEventQueries(queryClient, { eventId: createUnder.id })
-              })
+            initialParent={(() => {
+              const phaseStart = buildPhaseStartPrefill(pendingChapter)
+              const chapterIdx = pendingChapter
+                ? chapters.findIndex(
+                    (chapterItem) => chapterItem.id === pendingChapter.id,
+                  )
+                : -1
+              const phaseLabel = pendingChapter
+                ? chapterIdx >= 0
+                  ? `${chapterIdx + 1}국면 ${pendingChapter.title}`
+                  : pendingChapter.title
+                : null
+              return createUnder
+                ? {
+                    ...createUnder,
+                    domain: event.domain,
+                    phaseId: pendingChapter?.id ?? null,
+                    phaseTitle: pendingChapter?.title ?? null,
+                    ...phaseStart,
+                  }
+                : {
+                    id: event.id,
+                    title: event.title,
+                    domain: event.domain,
+                    phaseId: pendingChapter?.id ?? null,
+                    phaseTitle: phaseLabel,
+                    ...phaseStart,
+                  }
+            })()}
+            onSaved={() => {
+              /* 국면 배정(phaseId)은 EventBasicForm이 initialParent.phaseId를 받아 생성 직후 저장하므로,
+                 '등록 후 계속'으로 2·3번째 하위 사건을 연속 추가할 때도 pendingChapter를 유지한다. */
+              invalidateEventQueries(queryClient, { eventId: event.id })
+              if (createUnder) {
+                invalidateEventQueries(queryClient, { eventId: createUnder.id })
+              }
             }}
           />
         </Suspense>
@@ -1891,10 +2191,14 @@ export function CollectionDevelopment({
       {chapterEditorOpen && (
         <EventPhaseEditor
           isOpen
-          onClose={() => setChapterEditorOpen(false)}
+          onClose={() => {
+            setChapterEditorOpen(false)
+            setChapterEditorAutoAi(false)
+          }}
           phases={chapters}
           childEvents={tree.map((node) => ({
             id: node.id,
+            title: node.title,
             phaseId: (event.childEvents ?? []).find((child) => child.id === node.id)?.phaseId ?? null,
             startDate: node.startDate,
             startDatePrecision: node.startDatePrecision,
@@ -1902,6 +2206,10 @@ export function CollectionDevelopment({
           saving={savingChapters}
           onSave={(phases) => void saveChapters(phases)}
           collectionChildCount={tree.filter((node) => node.isCollection && !node.viaExtraLink).length}
+          eventId={event.id}
+          eventTitle={event.title}
+          eventSpan={parentStart ? (parentEnd ? `${parentStart} ~ ${parentEnd}` : parentStart) : parentEnd}
+          autoSuggestOnOpen={chapterEditorAutoAi}
         />
       )}
     </DevelopmentSection>

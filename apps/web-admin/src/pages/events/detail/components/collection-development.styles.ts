@@ -682,14 +682,14 @@ export const StepTools = styled.span`
   position: absolute;
   top: -2px;
   right: 0;
-  z-index: 2;
+  z-index: 3;
   padding-left: 8px;
   background: ${({ theme }) => ledgerBackground(theme.mode)};
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.14s;
 
-  li:hover:not(:has(li:hover)) > div > div > &,
+  ${Step}:hover:not(:has(${Step}:hover)) > ${StepBody} > ${Grab} > &,
   div:focus-within > &,
   &:has([aria-expanded='true']) {
     opacity: 1;
@@ -843,17 +843,16 @@ export const DragPreview = styled.div`
   pointer-events: none;
 `
 
-/** 개별 위에 놓아 새 묶음 — 이름을 받는 줄(놓인 사건 아래) */
+/** 개별 위에 놓아 새 묶음 — 이름을 받는 줄(놓인 사건 아래, 4면 균일 1px 플랫 테두리) */
 export const GroupPromptForm = styled.form`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
   margin-top: 6px;
-  padding: 8px 0 8px 10px;
-  border-left: 2px solid ${({ theme }) => ledgerAccent(theme.mode)};
-  border-top: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
-  border-bottom: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
+  padding: 8px 10px;
+  border-radius: ${RADIUS.SM};
+  border: 1px solid ${({ theme }) => ledgerHairlineStrong(theme.mode)};
   background: transparent;
 `
 
@@ -1415,4 +1414,53 @@ export const ChapterCount = styled.span`
   font-size: 11px;
   font-weight: 700;
   color: ${({ theme }) => ledgerAccent(theme.mode)};
+`
+
+/**
+ * 상단 작전 지도 국면 동기화 트리거 — 실제 작전 지도가 있는 사건에서만 렌더되며,
+ * 평소에는 숨겨 두어 목차 가독성을 해치지 않고 장 머리에 마우스가 닿거나 현재 비추는 중일 때만 테두리 없이 조용히 드러난다.
+ */
+export const ChapterMapFocusBtn = styled.button<{ $active?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+  height: 20px;
+  padding: 0 7px;
+  border: none;
+  border-radius: ${RADIUS.PILL};
+  background: ${({ theme, $active }) =>
+    $active ? ledgerAccentSubtle(theme.mode) : 'transparent'};
+  color: ${({ theme, $active }) =>
+    $active ? ledgerAccent(theme.mode) : metaText};
+  font: inherit;
+  font-size: 11px;
+  font-weight: ${({ $active }) => ($active ? 700 : 600)};
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: ${({ $active }) => ($active ? 1 : 0)};
+  transition:
+    opacity 0.14s ease,
+    background 0.14s ease,
+    color 0.14s ease;
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  li:hover > div > span > &,
+  li:focus-within > div > span > & {
+    opacity: ${({ $active }) => ($active ? 1 : 0.88)};
+  }
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+    color: ${({ theme }) => ledgerAccent(theme.mode)};
+    background: ${({ theme }) => ledgerAccentSubtle(theme.mode)};
+    outline: none;
+  }
+
+  @media (hover: none) {
+    opacity: ${({ $active }) => ($active ? 1 : 0.82)};
+  }
 `

@@ -144,3 +144,81 @@ export function spanOfChildren(items: ReadonlyArray<DatedLike>): {
     endDatePrecision: end.precision,
   }
 }
+
+export interface DatedStartLike {
+  startDate?: string | null
+  startDatePrecision?: string | null
+}
+
+function parseStartDateTimeTokens(
+  input: string | null | undefined,
+): { year: number; month: number; day: number; hour: number; minute: number } | null {
+  if (!input) return null
+  const matched = input.match(
+    /^(-?\d{1,6})(?:-(\d{1,2}))?(?:-(\d{1,2}))?(?:T(\d{1,2}):(\d{1,2}))?/,
+  )
+  if (!matched || !matched[1]) return null
+  const year = parseInt(matched[1], 10)
+  if (!Number.isFinite(year)) return null
+  return {
+    year,
+    month: matched[2] ? parseInt(matched[2], 10) : 1,
+    day: matched[3] ? parseInt(matched[3], 10) : 1,
+    hour: matched[4] ? parseInt(matched[4], 10) : 0,
+    minute: matched[5] ? parseInt(matched[5], 10) : 0,
+  }
+}
+
+/**
+ * 날짜 정밀도를 반영한 사건 시작 비교 — 같은 해(예: 524년) 안에서 월·일을 아는 사건(524.5.1, 524.6.25)이
+ * 연도만 아는 사건(524년, ISO 저장값 '0524-01-01')보다 뒤에 밀려 인과가 뒤집히는 현상을 방지한다.
+ */
+export function compareDatedEventStart(
+  first: DatedStartLike,
+  second: DatedStartLike,
+): number {
+  const firstTokens = parseStartDateTimeTokens(first.startDate)
+  const secondTokens = parseStartDateTimeTokens(second.startDate)
+  if (firstTokens == null && secondTokens == null) return 0
+  if (firstTokens == null) return 1
+  if (secondTokens == null) return -1
+  if (firstTokens.year !== secondTokens.year) {
+    return firstTokens.year - secondTokens.year
+  }
+
+  const isYearOnly = (
+    item: DatedStartLike,
+    tokens: NonNullable<ReturnType<typeof parseStartDateTimeTokens>>,
+  ) =>
+    item.startDatePrecision === 'year' ||
+    (!item.startDatePrecision &&
+      tokens.month === 1 &&
+      tokens.day === 1 &&
+      tokens.hour === 0 &&
+      tokens.minute === 0)
+  const firstYearOnly = isYearOnly(first, firstTokens)
+  const secondYearOnly = isYearOnly(second, secondTokens)
+  if (firstYearOnly !== secondYearOnly) {
+    return firstYearOnly ? 1 : -1
+  }
+  if (firstYearOnly && secondYearOnly) return 0
+
+  if (firstTokens.month !== secondTokens.month) {
+    return firstTokens.month - secondTokens.month
+  }
+
+  const firstMonthOnly = first.startDatePrecision === 'month'
+  const secondMonthOnly = second.startDatePrecision === 'month'
+  if (firstMonthOnly !== secondMonthOnly) {
+    return firstMonthOnly ? 1 : -1
+  }
+  if (firstMonthOnly && secondMonthOnly) return 0
+
+  if (firstTokens.day !== secondTokens.day) {
+    return firstTokens.day - secondTokens.day
+  }
+  if (firstTokens.hour !== secondTokens.hour) {
+    return firstTokens.hour - secondTokens.hour
+  }
+  return firstTokens.minute - secondTokens.minute
+}
