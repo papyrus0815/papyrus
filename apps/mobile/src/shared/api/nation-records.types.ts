@@ -323,11 +323,36 @@ export interface NationDivision {
 export interface TradeItem {
   id: string
   direction: 'EXPORT' | 'IMPORT'
+  /** 물건만, 나라만, 나라마다의 물건 가운데 무엇을 센 줄인지 */
+  grain: 'COMMODITY' | 'PARTNER' | 'PARTNER_COMMODITY'
   name: string | null
   partnerName?: string | null
+  partnerCountryId?: string | null
+  partnerHistoricalCountryId?: string | null
   sharePct?: number | null
+  valueNormalized?: number | null
   rankInDirection?: number | null
+  sortOrder?: number | null
   notes?: string | null
+}
+
+/** 새로 적는 교역 한 줄 */
+export type TradeItemDraft = Pick<
+  TradeItem,
+  | 'direction'
+  | 'grain'
+  | 'name'
+  | 'partnerCountryId'
+  | 'partnerHistoricalCountryId'
+  | 'sharePct'
+> & { commodityId: string | null }
+
+export interface TradeGood {
+  id: string
+  name: string
+  enName: string | null
+  categoryName: string | null
+  categoryEmoji: string | null
 }
 
 export interface TradeRecord {

@@ -31,6 +31,9 @@ import type {
   RecordEvent,
   RegionHolding,
   TerritoryChange,
+  TradeGood,
+  TradeItem,
+  TradeItemDraft,
   TradeRecord,
   UpdateCountryPayload,
   UpdateHistoricalCountryPayload,
@@ -205,6 +208,7 @@ export const qk = {
     of: (nationId: string, what: string) => ['nation-records', nationId, what] as const,
   },
   lawTypes: ['law-types'] as const,
+  tradeGoods: ['trade-goods'] as const,
   search: (queryText: string) => ['entity-link-search', queryText] as const,
 }
 
@@ -784,6 +788,8 @@ export type NationRecordPath =
   | '/political-systems'
   | '/organizations'
   | '/companies'
+  | '/natural-features'
+  | '/infrastructures'
 
 /** 고칠 때 PATCH가 아니라 PUT을 받는 곳. 여기도 보낸 칸만 바뀐다 */
 const PUT_PATHS: ReadonlySet<NationRecordPath> = new Set([
@@ -791,6 +797,42 @@ const PUT_PATHS: ReadonlySet<NationRecordPath> = new Set([
   '/political-systems',
   '/organizations',
   '/companies',
+])
+
+/** 교역 한 줄에서 서버가 받는 칸. 목록을 통째로 바꿔 적으므로 하나라도 빠지면 그 내용이 사라진다 */
+const TRADE_ITEM_FIELDS: ReadonlySet<string> = new Set([
+  'direction',
+  'grain',
+  'commodityId',
+  'name',
+  'categoryId',
+  'hsCode',
+  'partnerCountryId',
+  'partnerHistoricalCountryId',
+  'partnerOrganizationId',
+  'partnerLabel',
+  'value',
+  'sharePct',
+  'quantity',
+  'quantityUnit',
+  'unitPrice',
+  'priceBasis',
+  'rankInDirection',
+  'yoyPct',
+  'channel',
+  'restriction',
+  'tariffRatePct',
+  'isReExport',
+  'transportMode',
+  'routeName',
+  'portName',
+  'relatedEventId',
+  'relatedTreatyId',
+  'relatedCompanyId',
+  'isEstimate',
+  'sourceNote',
+  'notes',
+  'sortOrder',
 ])
 
 /** 사건을 품은 기록마다 모양이 달라 하나로 맞춘다 */
@@ -953,6 +995,7 @@ export const nationRecordsApi = {
       TradeRecord,
       'year' | 'exportValue' | 'importValue' | 'currencyCode' | 'valueScale' | 'sourceName'
     >,
+    items?: Record<string, unknown>[],
   ) =>
     httpRequest<TradeRecord>('/trade/records', {
       method: 'POST',
@@ -968,8 +1011,64 @@ export const nationRecordsApi = {
         confidence: saved?.confidence,
         note: saved?.note,
         ...change,
+        items,
       },
     }),
+  tradeGoods: () => httpRequest<TradeGood[]>('/trade/commodities'),
+  /** 방금 적힌 그대로를 다시 받아 한 줄만 바꾸고, 나머지는 받은 대로 돌려보낸다 */
+  changeTradeItems: async (
+    scope: NationScope,
+    tradeId: string,
+    change: (items: TradeItem[]) => (TradeItem | TradeItemDraft)[],
+    /** 고치거나 지울 줄 */
+    targetId?: string,
+  ) => {
+    const current = await httpRequest<TradeRecord>(
+      `/trade/records/${encodeURIComponent(tradeId)}`,
+    )
+    const items = current.items ?? []
+    if (targetId && !items.some((item) => item.id === targetId))
+      throw new Error('그사이 목록이 바뀌었어요. 화면을 당겨 새로 본 뒤 다시 해 주세요.')
+    const { year, exportValue, importValue, currencyCode, valueScale, sourceName } = current
+    return nationRecordsApi.writeTrade(
+      scope,
+      current,
+      { year, exportValue, importValue, currencyCode, valueScale, sourceName },
+      change(items).map((item) => ({
+        // 새로 적은 줄은 맨 뒤에 선다
+        sortOrder: Math.max(-1, ...items.map((row) => row.sortOrder ?? 0)) + 1,
+        ...Object.fromEntries(
+          Object.entries(item).filter(([key]) => TRADE_ITEM_FIELDS.has(key)),
+        ),
+      })),
+    )
+  },
+  /** 선거의 후보나 국민투표의 답. id가 없으면 새로 올린다 */
+  writeVote: (
+    electionId: string,
+    what: 'candidacies' | 'ballot-options',
+    id: string | null,
+    body: Record<string, unknown>,
+  ) =>
+    httpRequest<{ id: string }>(
+      `/elections/${encodeURIComponent(electionId)}/${what}${id ? `/${encodeURIComponent(id)}` : ''}`,
+      { method: id ? 'PATCH' : 'POST', body },
+    ),
+  writeVoteResult: (
+    electionId: string,
+    what: 'candidacies' | 'ballot-options',
+    id: string,
+    body: { voteSharePercent?: string | null; elected?: boolean },
+  ) =>
+    httpRequest<unknown>(
+      `/elections/${encodeURIComponent(electionId)}/${what}/${encodeURIComponent(id)}/result`,
+      { method: 'PUT', body },
+    ),
+  removeVote: (electionId: string, what: 'candidacies' | 'ballot-options', id: string) =>
+    httpRequest<void>(
+      `/elections/${encodeURIComponent(electionId)}/${what}/${encodeURIComponent(id)}`,
+      { method: 'DELETE' },
+    ),
   writePartyResult: (
     electionId: string,
     partyId: string,

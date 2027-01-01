@@ -34,6 +34,7 @@ export function NationPicker({
   historicalCountries,
   pickedUids,
   eventYear,
+  startScope,
   onToggle,
   onClose,
 }: {
@@ -46,13 +47,15 @@ export function NationPicker({
   pickedUids: Set<string>
   /** 기원전은 음수 */
   eventYear: number | null
+  /** 처음에 펼쳐 둘 칸 */
+  startScope?: NationScope
   onToggle: (nation: PickedNation) => void
   onClose: () => void
 }) {
   const { colors } = useTheme()
   const [query, setQuery] = useState('')
   const [scopeChoice, setScopeChoice] = useState<NationScope | null>(null)
-  const scope = scopeChoice ?? (eventYear !== null ? 'atThatTime' : 'historical')
+  const scope = scopeChoice ?? startScope ?? (eventYear !== null ? 'atThatTime' : 'historical')
   const needle = query.trim().toLowerCase()
 
   const nations = useMemo(() => {

@@ -29,6 +29,8 @@ export interface Peek {
   /** 펼친 뒤에 받아 오는 내용. leave로 감싼 일은 창이 닫힌 다음에 한다 */
   more?: (leave: Leave) => React.ReactNode
   onEdit?: () => void
+  /** 고치는 단추의 이름. 없으면 '고치기' */
+  editLabel?: string
 }
 
 export type Leave = (next: () => void) => () => void
@@ -75,7 +77,7 @@ export function RecordPeek({ peek, onClose }: { peek: Peek; onClose: () => void 
       onClose={onClose}
       footer={
         onEdit ? (
-          <SheetButton label="고치기" tone="quiet" onPress={leave(onEdit)} />
+          <SheetButton label={peek.editLabel ?? '고치기'} tone="quiet" onPress={leave(onEdit)} />
         ) : undefined
       }
     >

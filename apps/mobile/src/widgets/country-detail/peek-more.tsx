@@ -14,6 +14,7 @@ import { RichContent } from '@/src/shared/ui/rich-content'
 import { dateText, isoParts, joinDots } from './nation.lib'
 import { tenureRow } from './nation-rows'
 import type { PartyResult } from './party-result-sheet'
+import type { BallotOption, Candidacy } from './vote-sheets'
 import { FactLines, type Leave } from './record-peek'
 
 const usePeekData = <Data,>(id: string, what: string, load: () => Promise<Data>) =>
@@ -32,7 +33,7 @@ function waitingFor(query: Loaded, label: string) {
 const percentText = (value: string | number | null | undefined) =>
   value == null ? null : `${Number(value)}%`
 
-function PartTitle({ children }: { children: string }) {
+export function PartTitle({ children }: { children: string }) {
   const { colors } = useTheme()
   return (
     <Text style={[Typography.titleSm, { color: colors.text.muted }]}>{children}</Text>
@@ -40,7 +41,7 @@ function PartTitle({ children }: { children: string }) {
 }
 
 /** 이름·수·막대 한 줄 */
-function BarRow({
+export function BarRow({
   name,
   note,
   value,
@@ -94,14 +95,21 @@ function BarRow({
   )
 }
 
+/** 선거에서 적거나 고칠 것 — saved가 없으면 새로 적는다 */
+export type VoteEdit =
+  | { what: 'party'; saved: PartyResult | null; takenIds: ReadonlySet<string> }
+  | { what: 'person'; saved: Candidacy | null; takenIds: ReadonlySet<string> }
+  | { what: 'ballot'; saved: BallotOption | null; order: number }
+
 /** 선거 결과 — 정당이 얻은 자리, 후보가 얻은 표, 국민투표의 답 */
 export function ElectionResults({
   electionId,
+  electionType,
   onWrite,
 }: {
   electionId: string
-  /** 정당 결과를 새로 적거나(null) 고친다. 이미 적힌 정당도 함께 알린다 */
-  onWrite: (row: PartyResult | null, takenIds: ReadonlySet<string>) => void
+  electionType: string
+  onWrite: (edit: VoteEdit) => void
 }) {
   const { colors } = useTheme()
   const query = usePeekData(electionId, 'election', () =>
@@ -124,33 +132,62 @@ export function ElectionResults({
       Number(right.result?.voteSharePercent ?? 0) -
       Number(left.result?.voteSharePercent ?? 0),
   )
-  const takenIds = new Set(partyResults.flatMap((row) => row.party?.id ?? []))
-  const add = () => onWrite(null, takenIds)
-  if (parties.length + people.length + ballotOptions.length === 0) {
-    return (
+  const editParty = (saved: PartyResult | null) => () =>
+    onWrite({
+      what: 'party',
+      saved,
+      takenIds: new Set(partyResults.flatMap((row) => row.party?.id ?? [])),
+    })
+  const editPerson = (saved: Candidacy | null) => () =>
+    onWrite({
+      what: 'person',
+      saved,
+      takenIds: new Set(candidacies.flatMap((row) => row.person?.id ?? [])),
+    })
+  const editBallot = (saved: BallotOption | null) => () =>
+    onWrite({ what: 'ballot', saved, order: ballotOptions.length })
+  const isBallot = electionType === 'REFERENDUM_OR_PLEBISCITE'
+  // 사람을 뽑는 선거는 후보부터, 의회 선거는 정당부터 묻는다
+  const isAboutPeople = ['PRESIDENTIAL_OR_HEAD', 'BY_ELECTION', 'PRIMARY'].includes(
+    electionType,
+  )
+  const partySlot =
+    !isBallot && parties.length === 0 ? (
       <DashedSlot
+        key="party"
         icon="bar-chart-outline"
         label="정당 결과 적기"
         hint="어느 정당이 몇 자리를 얻었는지"
-        onPress={add}
+        onPress={editParty(null)}
       />
-    )
-  }
+    ) : null
+  const personSlot =
+    !isBallot && people.length === 0 ? (
+      <DashedSlot
+        key="person"
+        icon="person-add-outline"
+        label="후보 적기"
+        hint="누가 나와 얼마나 표를 얻었는지"
+        onPress={editPerson(null)}
+      />
+    ) : null
   return (
     <>
       {people.length > 0 ? (
         <View style={styles.part}>
           <PartTitle>누가 나왔나</PartTitle>
-          {people.map(({ id, person, party, result }) => (
+          {people.map((row) => (
             <BarRow
-              key={id}
-              name={person ? formatPersonDisplayName(person) : '이름 모를 후보'}
-              note={joinDots(party?.name, result?.elected && '당선')}
-              value={percentText(result?.voteSharePercent) ?? ''}
-              ratio={Number(result?.voteSharePercent ?? 0) / 100}
-              color={result?.elected ? colors.brand.primary : null}
+              key={row.id}
+              name={row.person ? formatPersonDisplayName(row.person) : '이름 모를 후보'}
+              note={joinDots(row.party?.name, row.result?.elected && '당선')}
+              value={percentText(row.result?.voteSharePercent) ?? ''}
+              ratio={Number(row.result?.voteSharePercent ?? 0) / 100}
+              color={row.result?.elected ? colors.brand.primary : null}
+              onPress={editPerson(row)}
             />
           ))}
+          <TextAddButton label="후보 더 적기" onPress={editPerson(null)} />
         </View>
       ) : null}
       {parties.length > 0 ? (
@@ -171,25 +208,35 @@ export function ElectionResults({
                   : Number(row.voteSharePercent ?? 0) / 100
               }
               color={row.party?.brandColor}
-              onPress={row.party ? () => onWrite(row, takenIds) : undefined}
+              onPress={row.party ? editParty(row) : undefined}
             />
           ))}
-          <TextAddButton label="정당 결과 더 적기" onPress={add} />
+          <TextAddButton label="정당 결과 더 적기" onPress={editParty(null)} />
         </View>
       ) : null}
       {ballotOptions.length > 0 ? (
         <View style={styles.part}>
           <PartTitle>무엇을 골랐나</PartTitle>
-          {ballotOptions.map(({ id, label, result }) => (
+          {ballotOptions.map((option) => (
             <BarRow
-              key={id}
-              name={label}
-              value={percentText(result?.voteSharePercent) ?? ''}
-              ratio={Number(result?.voteSharePercent ?? 0) / 100}
+              key={option.id}
+              name={option.label}
+              value={percentText(option.result?.voteSharePercent) ?? ''}
+              ratio={Number(option.result?.voteSharePercent ?? 0) / 100}
+              onPress={editBallot(option)}
             />
           ))}
+          <TextAddButton label="답 더 적기" onPress={editBallot(null)} />
         </View>
+      ) : isBallot ? (
+        <DashedSlot
+          icon="checkbox-outline"
+          label="답 적기"
+          hint="찬성과 반대가 얼마나 나왔는지"
+          onPress={editBallot(null)}
+        />
       ) : null}
+      {isAboutPeople ? [personSlot, partySlot] : [partySlot, personSlot]}
       {alliances.map((alliance) =>
         alliance.notes ? (
           <View key={alliance.id} style={styles.part}>
@@ -382,3 +429,5 @@ const styles = StyleSheet.create({
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3 },
 })
+
+export const partStyle = styles.part

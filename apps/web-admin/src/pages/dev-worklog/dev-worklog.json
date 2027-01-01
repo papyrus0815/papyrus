@@ -1,5 +1,33 @@
 [
   {
+    "id": "wl-20270101-018",
+    "date": "2027-01-01",
+    "title": "모바일 앱 — 산과 강·길과 항구·선거 후보·교역 물건 적기",
+    "category": "COUNTRY",
+    "status": "DONE",
+    "summary": "웹에서만 되던 산과 강, 길과 항구, 선거 후보, 국민투표 답, 교역 물건 적기를 앱에 넣고, 글자만 늘어서던 교역 창을 막대로 바꿨다.",
+    "details": [
+      "산·강·호수·바닷가와 철도·고속도로·항구·공항을 적고 고치고 지운다. 갈래마다 맞는 칸만 묻고 그림도 다르다",
+      "선거 후보(사람·정당·득표율·당선)와 국민투표의 답을 적는다. 중간에 끊겨 다시 눌러도 후보가 둘이 되지 않는다",
+      "교역은 판 물건·판 나라·산 물건·산 나라로 나눠 막대로 보여 준다. 나라 이름이 두 번 나오던 것도 고쳤다",
+      "교역 물건은 서버가 목록을 통째로 바꿔 적으므로, 저장 직전에 다시 받아 한 줄만 바꾸고 나머지 칸은 그대로 돌려보낸다",
+      "지방을 누르면 안에 있는 곳을 펼친다",
+      "사람 찾는 창을 PersonFinder 하나로 모았다"
+    ],
+    "files": [
+      "apps/mobile/src/widgets/country-detail/ground-sheet.tsx",
+      "apps/mobile/src/widgets/country-detail/vote-sheets.tsx",
+      "apps/mobile/src/widgets/country-detail/trade-goods.tsx",
+      "apps/mobile/src/widgets/country-detail/person-finder.tsx",
+      "apps/mobile/src/widgets/country-detail/peek-more.tsx",
+      "apps/mobile/src/widgets/country-detail/living-tab.tsx",
+      "apps/mobile/src/widgets/country-detail/politics-tab.tsx",
+      "apps/mobile/src/shared/api/endpoints.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270101-017",
     "date": "2027-01-01",
     "title": "모바일 앱 — 국가 탭과 나라 상세를 대시보드로, 웹에서만 되던 적기 넣기",

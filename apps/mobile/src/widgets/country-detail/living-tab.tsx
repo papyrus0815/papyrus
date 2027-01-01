@@ -12,6 +12,7 @@ import type {
 } from '@/src/shared/api/nation-records.types'
 import { nav } from '@/src/shared/lib/nav'
 import { type AddTile, AddTiles } from '@/src/shared/ui/add-tiles'
+import { RowIcon } from '@/src/shared/ui/list-row'
 import { EmptyState, ErrorState, LoadingState } from '@/src/shared/ui/primitives'
 import { getTerritoryMethodLabel } from '@/src/widgets/event-detail/outcome.lib'
 import { BondSheet, PopulationSheet, TradeSheet } from './figure-sheets'
@@ -27,12 +28,14 @@ import {
   sortByDate,
   spanText,
 } from './nation.lib'
+import { type GroundKind, groundIcon, GroundSheet } from './ground-sheet'
 import { eraNation, NationSection } from './nation-rows'
 import { NationRecordSheet } from './nation-record-sheet'
 import { type NationRecordDraft, organizationDraft } from './nation-records'
 import { CompanyStory } from './peek-more'
 import { BondSection, PopulationSection } from './population-section'
 import { type Peek, RecordPeek } from './record-peek'
+import { TradeGoods, TradeItemSheet } from './trade-goods'
 import { summarizeLists, useNationList } from './use-nation-list'
 
 const signedParts = (year: number | null) =>
@@ -49,18 +52,6 @@ const groundMeta = (item: GroundItem) =>
     item.capacity,
     item.openedYear ? `${item.openedYear}년에 엶` : null,
   )
-
-const tradeLines = (items: readonly TradeItem[], direction: TradeItem['direction']) =>
-  items
-    .filter((item) => item.direction === direction)
-    .map((item) =>
-      joinDots(
-        item.name,
-        item.partnerName,
-        item.sharePct == null ? null : `${item.sharePct}%`,
-      ),
-    )
-    .join('\n')
 
 /** 같은 땅을 이어 다스린 기록은 한 줄로 모은다 */
 function groupHoldings(holdings: readonly RegionHolding[]) {
@@ -99,6 +90,13 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
     | { what: 'trade'; saved: TradeRecord | null }
     | null
   >(null)
+  const [ground, setGround] = useState<{
+    kind: GroundKind
+    saved: GroundItem | null
+  } | null>(null)
+  const [goods, setGoods] = useState<{ trade: TradeRecord; saved: TradeItem | null } | null>(
+    null,
+  )
   const isModern = !scope.isHistorical
 
   const changes = useNationList(scope.id, 'territory', () =>
@@ -212,6 +210,32 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
       ? { more: companyMore(organization.id), onEdit: companyEdit(organization) }
       : { onEdit: edit('organization', organizationDraft(organization)) }),
   })
+  const groundRow = (kind: GroundKind, item: GroundItem) => ({
+    key: item.id,
+    title: item.name,
+    meta: groundMeta(item),
+    detail: item.region,
+    leading: (
+      <RowIcon
+        name={groundIcon(item.type, kind === 'nature' ? 'leaf-outline' : 'train-outline')}
+      />
+    ),
+    onPress: () =>
+      setPeek({
+        title: item.name,
+        facts: [
+          { label: '원어 이름', value: item.localName },
+          { label: '갈래', value: GROUND_TYPES[item.type] },
+          { label: '어디', value: item.region },
+          { label: '높이', value: item.heightM && `${item.heightM.toLocaleString()}m` },
+          { label: '길이', value: item.lengthKm && `${item.lengthKm.toLocaleString()}km` },
+          { label: '넓이', value: item.areaSqKm && `${item.areaSqKm.toLocaleString()}km²` },
+          { label: '얼마나 오가나', value: item.capacity },
+          { label: '연 해', value: item.openedYear && `${item.openedYear}년` },
+        ].map((fact) => ({ ...fact, value: fact.value || null })),
+        onEdit: () => setGround({ kind, saved: item }),
+      }),
+  })
   const sortedOrganizations = sortByDate(
     organizations.items,
     (organization) => isoParts(organization.foundedDate),
@@ -275,7 +299,25 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
       onPress: () => setFigure({ what: 'bond', saved: null }),
     },
   ]
-  const tiles = missing.filter((tile) => tile.shown)
+  const groundTiles: typeof missing = [
+    {
+      key: 'nature',
+      shown: isModern && !nature.isError && nature.items.length === 0,
+      icon: 'leaf-outline',
+      label: '산과 강 적기',
+      hint: '호수와 바닷가도',
+      onPress: () => setGround({ kind: 'nature', saved: null }),
+    },
+    {
+      key: 'facility',
+      shown: isModern && !facilities.isError && facilities.items.length === 0,
+      icon: 'train-outline',
+      label: '길과 항구 적기',
+      hint: '철도와 공항도',
+      onPress: () => setGround({ kind: 'facility', saved: null }),
+    },
+  ]
+  const tiles = [...missing, ...groundTiles].filter((tile) => tile.shown)
 
   return (
     <>
@@ -352,6 +394,19 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
             division.children?.length ? `안에 ${division.children.length}곳` : null,
           ),
           detail: division.children?.map((child) => child.name).join(', '),
+          onPress: division.children?.length
+            ? () =>
+                setPeek({
+                  title: division.name,
+                  facts: [{ label: '원어 이름', value: division.localName }],
+                  links: division.children!.map((child) => ({
+                    key: child.id,
+                    icon: 'location-outline',
+                    title: child.name,
+                    meta: child.localName ?? '',
+                  })),
+                })
+            : undefined,
         }))}
       />
       <NationSection
@@ -366,22 +421,16 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
       <NationSection
         icon="leaf-outline"
         title="산과 강"
-        rows={nature.items.map((item) => ({
-          key: item.id,
-          title: item.name,
-          meta: groundMeta(item),
-          detail: item.region,
-        }))}
+        addLabel="산과 강 추가"
+        onAdd={() => setGround({ kind: 'nature', saved: null })}
+        rows={nature.items.map((item) => groundRow('nature', item))}
       />
       <NationSection
         icon="train-outline"
         title="길과 항구"
-        rows={facilities.items.map((item) => ({
-          key: item.id,
-          title: item.name,
-          meta: groundMeta(item),
-          detail: item.region,
-        }))}
+        addLabel="길과 항구 추가"
+        onAdd={() => setGround({ kind: 'facility', saved: null })}
+        rows={facilities.items.map((item) => groundRow('facility', item))}
       />
       <NationSection
         icon="cube-outline"
@@ -421,11 +470,16 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
                     ? moneyText(trade.importValueNormalized, trade.currencyCode)
                     : null,
                 },
-                { label: '판 것', value: tradeLines(trade.items ?? [], 'EXPORT') },
-                { label: '산 것', value: tradeLines(trade.items ?? [], 'IMPORT') },
                 { label: '출처', value: trade.sourceName },
               ],
               stories: [{ title: '덧붙임', content: trade.note }],
+              more: (leave) => (
+                <TradeGoods
+                  trade={trade}
+                  onWrite={(saved) => leave(() => setGoods({ trade, saved }))()}
+                />
+              ),
+              editLabel: '금액 고치기',
               onEdit: () => setFigure({ what: 'trade', saved: trade }),
             }),
         }))}
@@ -472,7 +526,8 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
         }))}
       />
       <AddTiles tiles={tiles.slice(0, 3)} />
-      <AddTiles tiles={tiles.slice(3)} />
+      <AddTiles tiles={tiles.slice(3, 6)} />
+      <AddTiles tiles={tiles.slice(6)} />
       {peek ? <RecordPeek peek={peek} onClose={() => setPeek(null)} /> : null}
       {editing ? (
         <NationRecordSheet
@@ -480,6 +535,12 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
           {...editing}
           onClose={() => setEditing(null)}
         />
+      ) : null}
+      {ground ? (
+        <GroundSheet countryId={scope.id} {...ground} onClose={() => setGround(null)} />
+      ) : null}
+      {goods ? (
+        <TradeItemSheet scope={scope} {...goods} onClose={() => setGoods(null)} />
       ) : null}
       {figure?.what === 'people' ? (
         <PopulationSheet

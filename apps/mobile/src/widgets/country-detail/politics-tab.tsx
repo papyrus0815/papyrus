@@ -53,12 +53,14 @@ import {
   ElectionResults,
   PartyElections,
   RecordEvents,
+  type VoteEdit,
 } from './peek-more'
 import { eraNation, NationSection, tenureRow } from './nation-rows'
-import { type PartyResult, PartyResultSheet } from './party-result-sheet'
+import { PartyResultSheet } from './party-result-sheet'
 import { TenureAdder } from './tenure-adder'
 import { type Peek, RecordPeek } from './record-peek'
 import { summarizeLists, useNationList } from './use-nation-list'
+import { BallotSheet, CandidateSheet } from './vote-sheets'
 
 const seatsText = (name?: string | null, seats?: number | null) =>
   name || seats ? [name, seats ? `${seats.toLocaleString()}석` : null].filter(Boolean).join(' ') : null
@@ -85,11 +87,10 @@ export function PoliticsTab({
   } | null>(null)
   const [addingLeader, setAddingLeader] = useState(false)
   const [staffing, setStaffing] = useState<NationCabinet | null>(null)
-  const [result, setResult] = useState<{
-    election: NationElection
-    saved: PartyResult | null
-    takenIds: ReadonlySet<string>
-  } | null>(null)
+  const [vote, setVote] = useState<{ election: NationElection; edit: VoteEdit } | null>(
+    null,
+  )
+  const closeVote = () => setVote(null)
 
   const tenures = useNationList(scope.id, 'tenures', () => nationRecordsApi.tenures(scope))
   const systems = useNationList(scope.id, 'systems', () =>
@@ -183,9 +184,8 @@ export function PoliticsTab({
     more: (leave) => (
       <ElectionResults
         electionId={election.id}
-        onWrite={(saved, takenIds) =>
-          leave(() => setResult({ election, saved, takenIds }))()
-        }
+        electionType={election.electionType}
+        onWrite={(edit) => leave(() => setVote({ election, edit }))()}
       />
     ),
     onEdit: edit('election', electionDraft(election)),
@@ -499,11 +499,31 @@ export function PoliticsTab({
       {staffing ? (
         <CabinetMemberPicker cabinet={staffing} onClose={() => setStaffing(null)} />
       ) : null}
-      {result ? (
+      {vote?.edit.what === 'party' ? (
         <PartyResultSheet
-          {...result}
+          election={vote.election}
+          takenIds={vote.edit.takenIds}
+          saved={vote.edit.saved}
           parties={parties.items}
-          onClose={() => setResult(null)}
+          onClose={closeVote}
+        />
+      ) : null}
+      {vote?.edit.what === 'person' ? (
+        <CandidateSheet
+          election={vote.election}
+          takenIds={vote.edit.takenIds}
+          saved={vote.edit.saved}
+          parties={parties.items}
+          persons={persons}
+          onClose={closeVote}
+        />
+      ) : null}
+      {vote?.edit.what === 'ballot' ? (
+        <BallotSheet
+          election={vote.election}
+          order={vote.edit.order}
+          saved={vote.edit.saved}
+          onClose={closeVote}
         />
       ) : null}
       {addingLeader ? (
