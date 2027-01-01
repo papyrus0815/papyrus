@@ -16,6 +16,8 @@ import { DetailSection } from '@/src/shared/ui/detail-section'
 import { SectionAddButton } from '@/src/shared/ui/section-add-button'
 import { EntityConnectionsCard } from '@/src/widgets/entity-graph/entity-connections-card'
 import { CommentsSection } from './comments-section'
+import { ChildRelationsSection } from './from-children'
+import type { collectChildRelations } from './from-children.lib'
 import { EventLinkPicker } from './event-link-picker'
 import { collectCountries } from './participants.lib'
 import { describeRelation, RELATION_TYPES } from './relation.lib'
@@ -96,12 +98,14 @@ export function ContextTab({
   relations,
   relationsLoading,
   contextLinks,
+  childLinks,
   onFindCauses,
 }: {
   event: EventItem
   relations: readonly EventRelationItem[]
   relationsLoading: boolean
   contextLinks: readonly EventContextLink[]
+  childLinks: ReturnType<typeof collectChildRelations>
   onFindCauses: () => void
 }) {
   const { colors } = useTheme()
@@ -201,6 +205,8 @@ export function ContextTab({
           </View>
         </DetailSection>
       ) : null}
+
+      {childLinks.length > 0 ? <ChildRelationsSection links={childLinks} /> : null}
 
       {event.treaties && event.treaties.length > 0 ? (
         <DetailSection

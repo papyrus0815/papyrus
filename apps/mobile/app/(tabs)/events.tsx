@@ -151,6 +151,25 @@ export default function EventsTabScreen() {
     enabled: prefsReady,
   })
 
+  // 이름으로 찾을 때는 묶음 아래에 든 사건까지 모두 살핀다
+  const isSearching = searchText.trim().length > 0
+  const searchParams = useMemo(
+    () => ({ ...filterParams, includeSubEvents: true }),
+    [filterParams],
+  )
+  const searchPoolQuery = useQuery({
+    queryKey: qk.events.list(searchParams),
+    queryFn: () => eventsApi.getEvery(searchParams),
+    enabled: prefsReady && isSearching,
+  })
+  const listedEvents = useMemo(() => {
+    const listed = eventsQuery.data ?? []
+    if (!isSearching || includeSubEvents || !searchPoolQuery.data) return listed
+    // 낱낱이 받은 목록에는 하위 사건이 딸려 오지 않으므로, 묶음은 본래 것을 쓴다
+    const listedById = new Map(listed.map((item) => [item.id, item]))
+    return searchPoolQuery.data.map((item) => listedById.get(item.id) ?? item)
+  }, [eventsQuery.data, searchPoolQuery.data, isSearching, includeSubEvents])
+
   const countriesQuery = useQuery({
     queryKey: qk.countries.list(),
     queryFn: () => countriesApi.getAll(),
@@ -211,15 +230,15 @@ export default function EventsTabScreen() {
 
   const domainCounts = useMemo(() => {
     const counts: Record<string, number> = {}
-    for (const item of eventsQuery.data ?? []) {
+    for (const item of listedEvents) {
       counts[item.domain] = (counts[item.domain] ?? 0) + 1
     }
     return counts
-  }, [eventsQuery.data])
+  }, [listedEvents])
 
   const centuryBuckets = useMemo(() => {
     const bucketMap = new Map<number, number>()
-    for (const item of eventsQuery.data ?? []) {
+    for (const item of listedEvents) {
       if (selectedDomain && item.domain !== selectedDomain) continue
       if (selectedSubtype && item.type !== selectedSubtype) continue
       if (kindFilter !== 'ALL' && item.kind !== kindFilter) continue
@@ -233,10 +252,10 @@ export default function EventsTabScreen() {
         sortOrder === 'chrono_asc' ? left[0] - right[0] : right[0] - left[0],
       )
       .map(([century, count]) => ({ century, count }))
-  }, [eventsQuery.data, selectedDomain, selectedSubtype, kindFilter, sortOrder])
+  }, [listedEvents, selectedDomain, selectedSubtype, kindFilter, sortOrder])
 
   const filteredAndSortedList = useMemo(() => {
-    const raw = eventsQuery.data ?? []
+    const raw = listedEvents
     const trimmedQ = searchText.trim().toLowerCase()
 
     const filtered = raw.filter((item) => {
@@ -289,7 +308,7 @@ export default function EventsTabScreen() {
       return sortOrder === 'chrono_asc' ? tsLeft - tsRight : tsRight - tsLeft
     })
   }, [
-    eventsQuery.data,
+    listedEvents,
     selectedDomain,
     selectedSubtype,
     kindFilter,
@@ -760,8 +779,16 @@ export default function EventsTabScreen() {
           }
           ListEmptyComponent={
             <EmptyState
-              title="찾는 사건이 없어요"
-              description="필터 조건을 바꾸거나 새로운 사건을 기록해 보세요."
+              title={
+                isSearching && searchPoolQuery.isLoading
+                  ? '하위 사건까지 찾고 있어요'
+                  : '찾는 사건이 없어요'
+              }
+              description={
+                isSearching && searchPoolQuery.isLoading
+                  ? '잠시만 기다려 주세요.'
+                  : '필터 조건을 바꾸거나 새로운 사건을 기록해 보세요.'
+              }
               actionLabel={hasAnyFilter ? '필터 초기화' : '새 사건 등록'}
               onAction={
                 hasAnyFilter ? resetAllFilters : () => nav.toEventCreate()

@@ -87,14 +87,46 @@ export function endsBeforeStart(candidate: SuggestedChildEvent): boolean {
   return false
 }
 
-/** 같은 날로 이미 담긴 하위 사건 — 이름만 다른 같은 일일 수 있다 */
-export function findTwin(
+/** 괄호 속 원어 이름을 빼고 두 글자씩 끊어 얼마나 겹치는지 (0~1) */
+function measureLikeness(left: string, right: string): number {
+  const toPairs = (title: string) => {
+    const letters = title.replace(/\(.*?\)/g, '').replace(/[^\p{L}\p{N}]/gu, '')
+    return new Set(
+      Array.from({ length: Math.max(letters.length - 1, 0) }, (_unused, index) =>
+        letters.slice(index, index + 2),
+      ),
+    )
+  }
+  const leftPairs = toPairs(left)
+  const rightPairs = toPairs(right)
+  const total = leftPairs.size + rightPairs.size
+  if (total === 0) return 0
+  const shared = [...leftPairs].filter((pair) => rightPairs.has(pair)).length
+  return (shared * 2) / total
+}
+
+const ALIKE_ENOUGH = 0.5
+
+export interface SameDayFinding {
+  /** 같은 날로 이미 담긴 하위 사건 가운데 이름이 가장 닮은 것 */
+  title: string
+  count: number
+  /** 같은 일로 보여 처음부터 빼 둘 것인가 */
+  isLikelySame: boolean
+}
+
+/**
+ * 같은 날로 이미 담긴 하위 사건을 찾는다.
+ * 개전일처럼 한 날에 여러 일이 몰리면 날짜만으로는 같은 일이라 할 수 없어,
+ * 이름이 닮았거나 그날 하나뿐인 사건과 종류까지 같을 때만 같은 일로 본다.
+ */
+export function findSameDay(
   candidate: SuggestedChildEvent,
   children: readonly EventItem[],
-): EventItem | null {
+): SameDayFinding | null {
   if (!candidate.startYear || !candidate.startMonth || !candidate.startDay) return null
-  return (
-    children.find((child) => {
+  const sameDay = children
+    .filter((child) => {
       if (child.startDatePrecision && child.startDatePrecision !== 'day') return false
       const start = parseEventIsoDate(child.startDate)
       return (
@@ -103,8 +135,21 @@ export function findTwin(
         start.month === candidate.startMonth &&
         start.day === candidate.startDay
       )
-    }) ?? null
-  )
+    })
+    .map((child) => ({
+      child,
+      likeness: measureLikeness(child.title, candidate.title),
+    }))
+    .sort((left, right) => right.likeness - left.likeness)
+  if (sameDay.length === 0) return null
+  const [{ child, likeness }] = sameDay
+  return {
+    title: child.title,
+    count: sameDay.length,
+    isLikelySame:
+      likeness >= ALIKE_ENOUGH ||
+      (sameDay.length === 1 && child.type === candidate.eventType),
+  }
 }
 
 /** 찾은 것이 걸친 해 — '2024–2026년' */

@@ -23,7 +23,6 @@ import { formatErrorMessage, resolveImageUrl } from '@/src/shared/api/http'
 import {
   formatEventDate,
   formatEventDuration,
-  formatEventPeriod,
 } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
@@ -68,6 +67,11 @@ import {
   type ParentLink,
   ParentLinkSheet,
 } from '@/src/widgets/event-detail/parent-link-sheet'
+import { describeEventSpan } from '@/src/entities/event/event-span'
+import {
+  collectChildOutcomes,
+  collectChildRelations,
+} from '@/src/widgets/event-detail/from-children.lib'
 import { PhaseFinder } from '@/src/widgets/event-detail/phase-finder'
 import { SideFinder } from '@/src/widgets/event-detail/side-finder'
 import { SiblingNav } from '@/src/widgets/event-detail/sibling-nav'
@@ -165,7 +169,11 @@ export default function EventDetailScreen() {
     queryKey: qk.events.overview(id),
     queryFn: () => eventsApi.getOverview(id),
     enabled:
-      Boolean(id) && isCollectionOrHasChildren && activeTab === 'timeline',
+      Boolean(id) &&
+      isCollectionOrHasChildren &&
+      (activeTab === 'timeline' ||
+        activeTab === 'outcome' ||
+        activeTab === 'context'),
   })
 
   const observationsQuery = useQuery({
@@ -348,7 +356,7 @@ export default function EventDetailScreen() {
     )
   }
 
-  const period = formatEventPeriod(event)
+  const { period, latest: latestChildDate } = describeEventSpan(event)
   const domainVisual = getDomainVisual(event.domain)
   const duration = formatEventDuration(event)
 
@@ -974,10 +982,10 @@ export default function EventDetailScreen() {
                   >
                     {keepWords(period)}
                     {event.startDateOriginal ? ` (${event.startDateOriginal})` : ''}
-                    {duration ? (
+                    {duration || latestChildDate ? (
                       <Text style={{ color: colors.text.muted }}>
                         {'  '}
-                        {keepWords(duration)}
+                        {keepWords(duration ?? `최근 기록 ${latestChildDate}`)}
                       </Text>
                     ) : null}
                   </Text>
@@ -1359,6 +1367,7 @@ export default function EventDetailScreen() {
                   territories={territories}
                   weapons={weapons}
                   sideUnits={sideUnitsQuery.data ?? []}
+                  childOutcomes={collectChildOutcomes(overviewQuery.data, sideMembers)}
                   onAskAi={setAiTool}
                 />
               ) : null}
@@ -1369,6 +1378,7 @@ export default function EventDetailScreen() {
                   relations={relations}
                   relationsLoading={relationsQuery.isLoading}
                   contextLinks={contextLinks}
+                  childLinks={collectChildRelations(overviewQuery.data)}
                   onFindCauses={() => setAiTool('causes')}
                 />
               ) : null}

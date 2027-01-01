@@ -18,6 +18,8 @@ import { type AddTile, AddTiles } from '@/src/shared/ui/add-tiles'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { showDialog } from '@/src/shared/ui/dialog'
 import { SectionAddButton } from '@/src/shared/ui/section-add-button'
+import { ChildOutcomesSection } from './from-children'
+import type { ChildOutcomes } from './from-children.lib'
 import { NumberSheet } from './number-sheet'
 import {
   buildSideMetricRows,
@@ -48,6 +50,7 @@ export function OutcomeTab({
   territories,
   weapons,
   sideUnits,
+  childOutcomes,
   onAskAi,
 }: {
   event: EventItem
@@ -56,6 +59,7 @@ export function OutcomeTab({
   territories: readonly TerritoryTransfer[]
   weapons: Record<string, SideWeapon[]>
   sideUnits: readonly EventSideUnitView[]
+  childOutcomes: ChildOutcomes | null
   onAskAi: (kind: OutcomeKind) => void
 }) {
   const { colors } = useTheme()
@@ -166,6 +170,8 @@ export function OutcomeTab({
 
   return (
     <View style={styles.stack}>
+      {childOutcomes ? <ChildOutcomesSection outcomes={childOutcomes} /> : null}
+
       {hasNumbers ? (
         <DetailSection
           icon="stats-chart-outline"

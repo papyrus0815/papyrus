@@ -161,6 +161,7 @@ export function EventTimelineItem({
     getEventTypeLabel(event.type) ?? getDomainVisual(event.domain).label,
     formatCountryLine(event, 2),
     childCount > 0 ? `하위 ${childCount}` : null,
+    event.parentEvent ? `‘${event.parentEvent.title}’의 하위` : null,
   ]
     .filter(Boolean)
     .join(' · ')

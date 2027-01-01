@@ -18,6 +18,7 @@ import {
   endsBeforeStart,
   formatSuggestedOutcome,
   formatSuggestedPeriod,
+  type SameDayFinding,
 } from './child-suggestions.lib'
 
 export interface SuggestionRow {
@@ -31,8 +32,17 @@ export interface SuggestionRow {
   /** 이름·날짜·개요를 고치는 중 */
   editing: boolean
   error: string | null
-  /** 같은 날로 이미 담긴 하위 사건의 이름 */
-  twinTitle: string | null
+  /** 같은 날로 이미 담긴 하위 사건 */
+  sameDay: SameDayFinding | null
+}
+
+function describeSameDay({ title, count, isLikelySame }: SameDayFinding): string {
+  if (isLikelySame) {
+    return `같은 날의 ‘${title}’ 사건이 이미 있어서 빼 두었어요. 다른 일이면 골라 주세요.`
+  }
+  return count > 1
+    ? `같은 날 사건이 이미 ${count}건 있어요. 겹치는 일이 아닌지 봐 주세요.`
+    : `같은 날의 ‘${title}’ 사건이 이미 있어요. 같은 일이면 빼 주세요.`
 }
 
 const toText = (part: number | null) => (part === null ? '' : String(part))
@@ -263,7 +273,7 @@ export function ChildSuggestionRow({
         </View>
       ) : null}
 
-      {row.error || isWrongOrder || row.twinTitle || row.opened || row.editing ? (
+      {row.error || isWrongOrder || row.sameDay || row.opened || row.editing ? (
         <View style={styles.under}>
           {/* 사이를 잇는 줄이 끊기지 않게 */}
           {isLast || row.editing ? null : (
@@ -274,9 +284,9 @@ export function ChildSuggestionRow({
               {row.error ?? '끝난 때가 시작한 때보다 앞서요'}
             </Text>
           ) : null}
-          {row.twinTitle ? (
+          {row.sameDay ? (
             <Text style={[Typography.bodySm, { color: colors.text.secondary }]}>
-              {keepWords(`같은 날의 ‘${row.twinTitle}’ 사건이 이미 있어서 빼 두었어요. 다른 일이면 골라 주세요.`)}
+              {keepWords(describeSameDay(row.sameDay))}
             </Text>
           ) : null}
           {row.opened || row.editing ? (

@@ -5,7 +5,6 @@ import { Ionicons } from '@expo/vector-icons'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
 import { resolveImageUrl } from '@/src/shared/api/http'
 import type { EventItem } from '@/src/shared/api/types'
-import { formatEventPeriodShort } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { useQuickActions } from '@/src/shared/lib/quick-actions-store'
@@ -20,6 +19,7 @@ import {
 } from '@/src/shared/theme/tokens'
 import { RowDivider } from '@/src/shared/ui/list-row'
 import { ChildEventList, EventDomainMark, formatCountryLine } from './event-card'
+import { formatEventSpanShort } from './event-span'
 
 const MARK_SIZE = 36
 
@@ -74,7 +74,7 @@ export function EventListRow({ event }: { event: EventItem }) {
               </>
             ) : null}
             {[
-              formatEventPeriodShort(event),
+              formatEventSpanShort(event),
               getEventTypeLabel(event.type) ?? getDomainVisual(event.domain).label,
             ]
               .filter(Boolean)
@@ -86,6 +86,14 @@ export function EventListRow({ event }: { event: EventItem }) {
               style={[Typography.caption, { color: colors.text.secondary }]}
             >
               {placeLine}
+            </Text>
+          ) : null}
+          {event.parentEvent ? (
+            <Text
+              numberOfLines={1}
+              style={[Typography.caption, { color: colors.text.muted }]}
+            >
+              ‘{event.parentEvent.title}’의 하위 사건
             </Text>
           ) : null}
           {childCount > 0 ? (

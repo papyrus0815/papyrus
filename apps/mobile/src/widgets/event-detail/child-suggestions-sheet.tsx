@@ -27,7 +27,7 @@ import {
   compareSuggestedStart,
   createSuggestedChild,
   endsBeforeStart,
-  findTwin,
+  findSameDay,
   formatSources,
   formatSuggestedPeriod,
   formatYearSpan,
@@ -91,13 +91,13 @@ export function ChildSuggestionsSheet({
         })
         if (requestRef.current !== requestId) return
         const found = response.suggestedChildEvents.map((candidate, index) => {
-          const twin = findTwin(candidate, childrenRef.current)
+          const sameDay = findSameDay(candidate, childrenRef.current)
           return {
             key: `${requestId}-${index}`,
             batch: requestId,
             candidate,
-            picked: !twin,
-            twinTitle: twin?.title ?? null,
+            picked: !sameDay?.isLikelySame,
+            sameDay,
             isGrounded: (response.sources ?? []).length > 0,
             opened: false,
             editing: false,
@@ -146,9 +146,9 @@ export function ChildSuggestionsSheet({
       candidate.startYear === null ||
       endsBeforeStart(candidate),
   )
-  // 이미 담긴 것과 겹치는 것은 '모두'에 넣지 않는다
+  // 이미 담긴 것과 같아 보이는 것은 '모두'에 넣지 않는다
   const allPicked =
-    pickedRows.length > 0 && rows.every((row) => row.picked || row.twinTitle)
+    pickedRows.length > 0 && rows.every((row) => row.picked || row.sameDay?.isLikelySame)
 
   const askRegister = () => {
     if (busy || loadingMore || pickedRows.length === 0 || hasUnfinished) return
@@ -344,7 +344,7 @@ export function ChildSuggestionsSheet({
                       setRows((previous) =>
                         previous.map((row) => ({
                           ...row,
-                          picked: !allPicked && (row.picked || !row.twinTitle),
+                          picked: !allPicked && (row.picked || !row.sameDay?.isLikelySame),
                         })),
                       )
                     }}

@@ -63,10 +63,6 @@ import {
 import { DialogHost, showDialog } from '@/src/shared/ui/dialog'
 import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
 import { useTheme } from '@/src/shared/theme/theme-provider'
-import {
-  EntityPickerModal,
-  type PickerOption,
-} from '@/src/shared/ui/entity-picker-modal'
 import type { HistoricalDateFieldValue } from '@/src/shared/ui/date-line'
 import { LoadingState, ScreenHeader } from '@/src/shared/ui/primitives'
 import { EventDomainMark } from '@/src/entities/event/event-card'
@@ -87,6 +83,8 @@ import {
   SIDE_SLOTS,
   type SideSlotDraft,
 } from '@/src/widgets/event-form/form-draft.types'
+import { type EventFormDraft, useKeptDraft } from '@/src/widgets/event-form/kept-draft'
+import { EventLinkPicker } from '@/src/widgets/event-detail/event-link-picker'
 import { formatSources } from '@/src/widgets/event-detail/child-suggestions.lib'
 import {
   AddMoreButton,
@@ -208,10 +206,6 @@ export default function EventFormScreen() {
   const histCountriesQuery = useQuery({
     queryKey: qk.historicalCountries.list(),
     queryFn: () => historicalCountriesApi.getAll(),
-  })
-  const parentCandidatesQuery = useQuery({
-    queryKey: qk.events.list({ limit: 100 }),
-    queryFn: () => eventsApi.getAll({ limit: 100 }),
   })
   const detailQuery = useQuery({
     queryKey: qk.events.detail(editId ?? ''),
@@ -369,6 +363,96 @@ export default function EventFormScreen() {
       setLoadingLeaders(false)
     }
   }
+
+  // 고른 상위 사건의 이름 — 다른 화면이나 AI가 번호만 넘겨줄 때도 있다
+  const parentQuery = useQuery({
+    queryKey: qk.events.detail(parentEventId ?? ''),
+    queryFn: () => eventsApi.getById(parentEventId!),
+    enabled: parentEventId !== null,
+  })
+  const parentTitle = parentEventId
+    ? (parentQuery.data?.title ??
+      (detailQuery.data?.parentEvent?.id === parentEventId
+        ? detailQuery.data.parentEvent.title
+        : null))
+    : null
+
+  // 새로 쓰는 글은 앱이 꺼져도 남게 휴대폰에 적어 둔다
+  const draftToKeep: EventFormDraft | null =
+    !isEdit && dirty
+      ? {
+          step,
+          coverUrl,
+          title,
+          subtitle,
+          originalTitle,
+          kind,
+          domain,
+          eventType,
+          parentEventId,
+          startField,
+          startDateOriginal,
+          endField,
+          location,
+          locationNote,
+          locationLatitude,
+          locationLongitude,
+          description,
+          background,
+          aftermath,
+          sections,
+          keywords,
+          countryParticipants,
+          personParticipants,
+          sidesDraft,
+          deployedUnits,
+          relatedEventsDraft,
+          treatyDraft,
+          unmatchedCountries,
+          unmatchedPersons,
+          unmatchedUnits,
+          aiFilled: [...aiFilled],
+        }
+      : null
+  const restoreDraft = (draft: EventFormDraft) => {
+    setCoverUrl(draft.coverUrl)
+    setTitle(draft.title)
+    setSubtitle(draft.subtitle)
+    setOriginalTitle(draft.originalTitle)
+    setKind(draft.kind)
+    setDomain(draft.domain)
+    setEventType(draft.eventType)
+    setParentEventId(draft.parentEventId)
+    setStartField(draft.startField)
+    setStartDateOriginal(draft.startDateOriginal)
+    setEndField(draft.endField)
+    setLocation(draft.location)
+    setLocationNote(draft.locationNote)
+    setLocationLatitude(draft.locationLatitude)
+    setLocationLongitude(draft.locationLongitude)
+    setDescription(draft.description)
+    setBackground(draft.background)
+    setAftermath(draft.aftermath)
+    setSections(draft.sections)
+    setKeywords(draft.keywords)
+    setCountryParticipants(draft.countryParticipants)
+    setPersonParticipants(draft.personParticipants)
+    setSidesDraft(draft.sidesDraft)
+    setDeployedUnits(draft.deployedUnits)
+    setRelatedEventsDraft(draft.relatedEventsDraft)
+    setTreatyDraft(draft.treatyDraft)
+    setUnmatchedCountries(draft.unmatchedCountries)
+    setUnmatchedPersons(draft.unmatchedPersons)
+    setUnmatchedUnits(draft.unmatchedUnits)
+    setAiFilled(new Set(draft.aiFilled))
+    setDirty(true)
+    goToStep(draft.step)
+  }
+  const { keepNow, forget } = useKeptDraft({
+    enabled: !isEdit,
+    draft: draftToKeep,
+    onRestore: restoreDraft,
+  })
 
   const personSearchQuery = useQuery({
     queryKey: qk.persons.search(personSearchQ),
@@ -564,11 +648,6 @@ export default function EventFormScreen() {
     setAiLoading(true)
     try {
       const modelToUse = preferredModel || (await getPreferredAiModel())
-      const parentTitle = parentEventId
-        ? parentCandidatesQuery.data?.find(
-            (candEv) => candEv.id === parentEventId,
-          )?.title || detailQuery.data?.parentEvent?.title
-        : null
       const participantHints = countryParticipants
         .map((cp) => cp.name)
         .filter(Boolean)
@@ -1294,6 +1373,7 @@ export default function EventFormScreen() {
           setAiResult(null)
           setAiUndoSnapshot(null)
           setDirty(false)
+          forget()
           goToStep('domain')
           haptics.warning()
         },
@@ -1310,27 +1390,11 @@ export default function EventFormScreen() {
     return rec
   }, [domain, showAllTypes, eventType])
 
-  const parentOptions: PickerOption[] = useMemo(
-    () =>
-      (parentCandidatesQuery.data ?? [])
-        // 하위를 둘 수 있는 건 묶음 사건뿐이다
-        .filter((evRow) => evRow.id !== editId && evRow.kind === 'COLLECTION')
-        .map((evRow) => ({
-          id: evRow.id,
-          label: evRow.title,
-          subtitle: evRow.subtitle,
-          badge: EVENT_DOMAINS[evRow.domain]?.label,
-        })),
-    [parentCandidatesQuery.data, editId],
+  const parentExcludeIds = useMemo(
+    () => new Set([editId, parentEventId].filter((id): id is string => Boolean(id))),
+    [editId, parentEventId],
   )
-
-  const parentLabel = useMemo(() => {
-    if (!parentEventId) return null
-    const found =
-      parentCandidatesQuery.data?.find((evRow) => evRow.id === parentEventId)
-        ?.title || detailQuery.data?.parentEvent?.title
-    return found ?? '선택된 상위 사건'
-  }, [parentEventId, parentCandidatesQuery.data, detailQuery.data])
+  const parentLabel = parentEventId ? (parentTitle ?? '상위 사건 이름을 불러오는 중') : null
 
   const handlePickCover = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync()
@@ -1662,6 +1726,7 @@ export default function EventFormScreen() {
       return { saved, failedParts }
     },
     onSuccess: async ({ saved, failedParts }) => {
+      forget()
       await queryClient.invalidateQueries({ queryKey: qk.events.all })
       haptics.success()
       nav.back()
@@ -1771,10 +1836,35 @@ export default function EventFormScreen() {
       nav.back()
       return
     }
-    showDialog('아직 먹이 안 말랐어요', '저장하지 않고 나가면 적은 내용이 사라져요.', [
-      { text: '계속 쓰기', style: 'cancel' },
-      { text: '나가기', style: 'destructive', onPress: () => nav.back() },
-    ])
+    if (isEdit) {
+      showDialog('아직 먹이 안 말랐어요', '저장하지 않고 나가면 고친 내용이 사라져요.', [
+        { text: '계속 쓰기', style: 'cancel' },
+        { text: '나가기', style: 'destructive', onPress: () => nav.back() },
+      ])
+      return
+    }
+    showDialog(
+      '아직 먹이 안 말랐어요',
+      '쓰던 글은 이 휴대폰에 남겨 둘 수 있어요. 다음에 이어서 쓰면 돼요.',
+      [
+        {
+          text: '남겨 두고 나가기',
+          onPress: () => {
+            keepNow()
+            nav.back()
+          },
+        },
+        {
+          text: '지우고 나가기',
+          style: 'destructive',
+          onPress: () => {
+            forget()
+            nav.back()
+          },
+        },
+        { text: '계속 쓰기', style: 'cancel' },
+      ],
+    )
   }
   useBackPress(handleClose)
 
@@ -2637,17 +2727,19 @@ export default function EventFormScreen() {
         onClose={() => setPickerTarget(null)}
       />
 
-      <EntityPickerModal
-        visible={pickerTarget === 'parentEvent'}
-        title="더 큰 사건 고르기"
-        options={parentOptions}
-        selectedId={parentEventId}
-        onSelect={(opt) => {
-          setParentEventId(opt?.id ?? null)
-          setDirty(true)
-        }}
-        onClose={() => setPickerTarget(null)}
-      />
+      {pickerTarget === 'parentEvent' ? (
+        <EventLinkPicker
+          title="더 큰 사건 고르기"
+          // 하위를 둘 수 있는 건 묶음 사건뿐이다
+          kind="COLLECTION"
+          excludeIds={parentExcludeIds}
+          onPick={(candidate) => {
+            setParentEventId(candidate.id)
+            setDirty(true)
+          }}
+          onClose={() => setPickerTarget(null)}
+        />
+      ) : null}
       <DialogHost />
     </SafeAreaView>
   )

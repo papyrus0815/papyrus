@@ -1,5 +1,31 @@
 [
   {
+    "id": "wl-20270101-014",
+    "date": "2027-01-01",
+    "title": "모바일 앱 — 사건 찾기·쓰기·묶음 보기에서 막히던 것 여섯 가지",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "사건 목록 검색이 하위 사건을 빠뜨리고, 등록할 때 묶음 사건 88개 중 82개를 고를 수 없던 것을 고쳤다. 쓰던 새 사건은 휴대폰에 남고, 묶음 사건의 결과·연관 탭은 하위 사건의 기록을 모아 보여 준다.",
+    "details": [
+      "상위 사건 고르기: 앞의 100건만 받아 고르던 것을 서버 이름 검색으로 바꿨다",
+      "목록 검색: 찾는 동안에는 하위 사건까지 살피고 어느 묶음의 하위인지 적는다",
+      "쓰던 글: 계정마다 따로 남기고, 다시 열면 이어서 쓸지 묻는다",
+      "끝을 적지 않은 묶음은 '부터'를 붙이고 가장 나중 하위 사건의 때를 함께 보여 준다",
+      "결과 탭에 하위 사건의 승패 집계, 연관 탭에 하위 사건을 거쳐 이어진 일",
+      "하위 사건 찾기: 같은 날이라도 이름이 닮았거나 그날 하나뿐인 같은 종류일 때만 빼 둔다"
+    ],
+    "files": [
+      "apps/mobile/app/(tabs)/events.tsx",
+      "apps/mobile/app/event/form.tsx",
+      "apps/mobile/app/event/[id].tsx",
+      "apps/mobile/src/widgets/event-form/kept-draft.ts",
+      "apps/mobile/src/widgets/event-detail/from-children.tsx",
+      "apps/mobile/src/entities/event/event-span.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270101-013",
     "date": "2027-01-01",
     "title": "모바일 앱 — 빠진 하위 사건 찾기를 연표처럼",

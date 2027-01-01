@@ -599,6 +599,7 @@ export interface EventOverviewNode {
     name: string
     color: string | null
     outcome?: string | null
+    parentSideId?: string | null
     deployedUnits?: { id: string; name: string; commanderName?: string | null }[]
     deployedWeapons?: { id: string; assetKind: string; assetName: string; quantity: number | null }[]
   }[]
@@ -607,6 +608,15 @@ export interface EventOverviewNode {
 export interface EventOverviewResponse {
   root: EventOverviewNode
   descendants: EventOverviewNode[]
+  relations: {
+    id: string
+    fromId: string
+    toId: string
+    type: EventRelationType
+    description: string | null
+    /** 한쪽이 이 묶음 밖의 사건일 때 그 사건 */
+    external: { id: string; title: string; startDate: string | null } | null
+  }[]
   truncated: boolean
 }
 
