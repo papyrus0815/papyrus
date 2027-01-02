@@ -44,6 +44,7 @@ import type {
   EventFormAssistTreaty,
   EventFormAssistUnmatchedMilitaryUnit,
   EventFormAssistUnmatchedPerson,
+  EventItem,
 } from '@/src/shared/api/types'
 import {
   buildEventIsoString,
@@ -69,6 +70,7 @@ import { LoadingState, ScreenHeader } from '@/src/shared/ui/primitives'
 import { EventDomainMark } from '@/src/entities/event/event-card'
 import { getPreferredAiModel } from '@/src/widgets/ai-assist/ai-form-assist'
 import { DetailSection } from '@/src/shared/ui/detail-section'
+import { SplitSheet } from '@/src/widgets/event-detail/split-sheet'
 import { DomainStep } from '@/src/widgets/event-form/domain-step'
 import {
   type AiFillResult,
@@ -262,6 +264,10 @@ export default function EventFormScreen() {
   const [subtitle, setSubtitle] = useState('')
   const [originalTitle, setOriginalTitle] = useState('')
   const [kind, setKind] = useState<'SINGLE' | 'COLLECTION'>('SINGLE')
+  const [splitTarget, setSplitTarget] = useState<{
+    saved: EventItem
+    failedParts: string[]
+  } | null>(null)
   const [domain, setDomain] = useState<EventDomainKey>('POLITICS')
   const [eventType, setEventType] = useState<string | null>(null)
   const [showAllTypes, setShowAllTypes] = useState(false)
@@ -1447,12 +1453,45 @@ export default function EventFormScreen() {
       Boolean(section.title.trim() || section.content.trim()),
   )
 
+  // 전개 단락이 있으면 우선 한 사건으로 저장하고, 단락을 나누면서 묶음 사건이 된다
+  const needsSplit = kind === 'COLLECTION' && writtenDevelopments.length > 0
+
+  const finishSave = (saved: EventItem, failedParts: string[], isCollection: boolean) => {
+    nav.back()
+    if (!isEdit) {
+      // 새 묶음 사건은 하위 사건을 채울 자리부터 보여 준다
+      const landingTab = isCollection ? 'timeline' : undefined
+      setTimeout(() => nav.toEventDetail(saved.id, landingTab), 80)
+    }
+    if (failedParts.length > 0) {
+      showDialog(
+        '사건은 저장했어요',
+        `다만 이것은 저장하지 못했어요 — ${failedParts.join(', ')}`,
+      )
+    }
+  }
+
+  const leaveSplit = (isCollection: boolean) => {
+    if (!splitTarget) return
+    const { saved, failedParts } = splitTarget
+    setSplitTarget(null)
+    // iOS는 아래 창이 다 내려간 뒤에야 다음 창을 띄운다
+    setTimeout(() => {
+      finishSave(saved, failedParts, isCollection)
+      if (isCollection || failedParts.length > 0) return
+      showDialog(
+        '아직은 한 사건이에요',
+        '적은 내용은 저장했어요. 묶음으로는 사건 화면의 전개 탭에서 언제든 바꿀 수 있어요.',
+      )
+    }, 320)
+  }
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (!title.trim()) {
         throw new Error('사건 이름을 적어 주세요.')
       }
-      if (kind === 'COLLECTION' && writtenDevelopments.length > 0) {
+      if (detailQuery.data?.kind === 'COLLECTION' && needsSplit) {
         throw new Error(
           '묶음 사건의 전개는 하위 사건으로 등록합니다. 이야기에 적은 전개 단락을 빼거나, 한 사건으로 바꿔 주세요.',
         )
@@ -1522,7 +1561,7 @@ export default function EventFormScreen() {
         title: title.trim(),
         subtitle: subtitle.trim() || null,
         originalTitle: originalTitle.trim() || null,
-        kind,
+        kind: needsSplit ? 'SINGLE' : kind,
         domain,
         type: eventType,
         parentEventId: parentEventId || null,
@@ -1729,18 +1768,11 @@ export default function EventFormScreen() {
       forget()
       await queryClient.invalidateQueries({ queryKey: qk.events.all })
       haptics.success()
-      nav.back()
-      if (!isEdit) {
-        // 새 묶음 사건은 하위 사건을 채울 자리부터 보여 준다
-        const landingTab = kind === 'COLLECTION' ? 'timeline' : undefined
-        setTimeout(() => nav.toEventDetail(saved.id, landingTab), 80)
+      if (needsSplit) {
+        setSplitTarget({ saved, failedParts })
+        return
       }
-      if (failedParts.length > 0) {
-        showDialog(
-          '사건은 저장했어요',
-          `다만 이것은 저장하지 못했어요 — ${failedParts.join(', ')}`,
-        )
-      }
+      finishSave(saved, failedParts, kind === 'COLLECTION')
     },
     onError: (err) => {
       haptics.error()
@@ -2111,6 +2143,14 @@ export default function EventFormScreen() {
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
                       onPress={() => {
+                        const childCount = detailQuery.data?.childEvents?.length ?? 0
+                        if (option.key === 'SINGLE' && childCount > 0) {
+                          showDialog(
+                            '아직 하위 사건을 품고 있어요',
+                            `하위 사건 ${childCount}건을 먼저 떼어 내면 한 사건으로 바꿀 수 있어요.`,
+                          )
+                          return
+                        }
                         haptics.selection()
                         setKind(option.key)
                         setDirty(true)
@@ -2487,15 +2527,12 @@ export default function EventFormScreen() {
                     style={[
                       Typography.bodySm,
                       {
-                        color:
-                          writtenDevelopments.length > 0
-                            ? colors.text.danger
-                            : colors.text.muted,
+                        color: colors.text.muted,
                       },
                     ]}
                   >
                     {writtenDevelopments.length > 0
-                      ? '묶음 사건에는 전개 단락을 둘 수 없어요. 하위 사건으로 옮기고 여기서는 빼 주세요.'
+                      ? '묶음 사건의 전개는 하위 사건이 맡아요. 저장할 때 이 단락들을 어디로 보낼지 여쭤볼게요.'
                       : '묶음 사건의 전개는 등록한 뒤 하위 사건으로 채워요. AI가 찾아 줄 수도 있습니다.'}
                   </Text>
                 ) : (
@@ -2728,6 +2765,14 @@ export default function EventFormScreen() {
             setDirty(true)
           }}
           onClose={() => setPickerTarget(null)}
+        />
+      ) : null}
+
+      {splitTarget ? (
+        <SplitSheet
+          event={splitTarget.saved}
+          onDone={() => leaveSplit(true)}
+          onClose={() => leaveSplit(false)}
         />
       ) : null}
       <DialogHost />

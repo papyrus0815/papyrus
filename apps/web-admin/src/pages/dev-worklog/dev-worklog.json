@@ -1,5 +1,28 @@
 [
   {
+    "id": "wl-20270102-010",
+    "date": "2027-01-02",
+    "title": "모바일 앱 — 단락이 있는 사건을 묶음 사건으로 바꾸기",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "전개 단락이 적힌 사건이 묶음 사건으로 바뀌지 않던 결함을 고치고, 단락마다 갈 곳을 고르는 창을 두었다.",
+    "details": [
+      "원인: 앱이 행선지를 소문자(child)로 보내 서버가 늘 400으로 거절했고, 수정 화면은 단락을 빼라고만 했다",
+      "단락마다 하위 사건·배경·그 뒤·버리기를 고르고, 제목 끝 괄호의 때는 날짜 칸으로 옮겨 둔다",
+      "사건 상세의 전개 탭과 등록·수정 화면의 저장 뒤, 두 곳에서 같은 창을 쓴다",
+      "하위 사건이 있는 묶음을 한 사건으로 바꾸려 하면 누르는 자리에서 까닭을 알려 준다",
+      "기록 정리: 겹친 쾨니히그레츠 전투·크라쿠프 조약을 하나로 합침(지운 쪽은 휴지통)"
+    ],
+    "files": [
+      "apps/mobile/src/widgets/event-detail/split-sheet.tsx",
+      "apps/mobile/src/widgets/event-detail/split.lib.ts",
+      "apps/mobile/app/event/[id].tsx",
+      "apps/mobile/app/event/form.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270102-009",
     "date": "2027-01-02",
     "title": "모바일 앱 — 세 가닥 P 로고",

@@ -74,6 +74,8 @@ import type {
   TerritoryTransferInput,
   WeaponCatalogItem,
   WeaponKind,
+  SplitResult,
+  SplitSectionInput,
 } from './event-extras.types'
 import type {
   AccountMe,
@@ -696,15 +698,9 @@ export const eventsApi = {
     httpRequest<void>(`/events/${encodeURIComponent(id)}/permanent`, {
       method: 'DELETE',
     }),
-  promoteToCollection: (
-    id: string,
-    sections: {
-      sectionId: string
-      to: 'background' | 'aftermath' | 'child'
-      title?: string
-    }[],
-  ) =>
-    httpRequest<EventItem>(`/events/${encodeURIComponent(id)}/split`, {
+  /** 전개 단락을 모두 어디로 보낼지 함께 보낸다. 하나라도 빠지면 서버가 받지 않는다 */
+  promoteToCollection: (id: string, sections: SplitSectionInput[]) =>
+    httpRequest<SplitResult>(`/events/${encodeURIComponent(id)}/split`, {
       method: 'POST',
       body: { sections },
     }),

@@ -75,6 +75,8 @@ import {
 import { PhaseFinder } from '@/src/widgets/event-detail/phase-finder'
 import { SideFinder } from '@/src/widgets/event-detail/side-finder'
 import { SiblingNav } from '@/src/widgets/event-detail/sibling-nav'
+import { isDevelopmentSection } from '@/src/widgets/event-detail/split.lib'
+import { SplitSheet } from '@/src/widgets/event-detail/split-sheet'
 import { StoryTab } from '@/src/widgets/event-detail/story-tab'
 import { TerritoryFinder } from '@/src/widgets/event-detail/territory-finder'
 import { TimelineTab } from '@/src/widgets/event-detail/timeline-tab'
@@ -138,6 +140,7 @@ export default function EventDetailScreen() {
   const [parentLink, setParentLink] = useState<ParentLink | null>(null)
 
   const [agencyPickerOpen, setAgencyPickerOpen] = useState(false)
+  const [splitOpen, setSplitOpen] = useState(false)
   const [agencyTarget, setAgencyTarget] = useState<AgencyTarget | null>(null)
 
   const eventQuery = useQuery({
@@ -240,12 +243,7 @@ export default function EventDetailScreen() {
   const promoteMutation = useMutation({
     mutationFn: async () => {
       if (!event) throw new Error('사건 정보가 없습니다.')
-      const existingSecs = (event.eventSections ?? []).map((sec) => ({
-        sectionId: sec.id,
-        to: 'child' as const,
-        title: sec.title || undefined,
-      }))
-      return eventsApi.promoteToCollection(event.id, existingSecs)
+      return eventsApi.promoteToCollection(event.id, [])
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: qk.events.detail(id) })
@@ -637,19 +635,20 @@ export default function EventDetailScreen() {
       : []),
   ]
 
-  const askPromote = () =>
+  const askPromote = () => {
+    if (event.eventSections?.some(isDevelopmentSection)) {
+      setSplitOpen(true)
+      return
+    }
     showDialog(
       '묶음 사건으로 바꿀까요?',
-      `‘${event.title}’ 아래에 하위 사건을 담을 수 있게 돼요.${
-        (event.eventSections?.length ?? 0) > 0
-          ? ' 지금 적힌 단락은 하나씩 하위 사건이 돼요.'
-          : ''
-      }`,
+      `‘${event.title}’ 아래에 하위 사건을 담을 수 있게 돼요.`,
       [
         { text: '다음에요', style: 'cancel' },
         { text: '바꾸기', onPress: () => promoteMutation.mutate() },
       ],
     )
+  }
 
   return (
     <SafeAreaView
@@ -1494,6 +1493,26 @@ export default function EventDetailScreen() {
         <CausalFinder event={event} onClose={() => setAiTool(null)} />
       ) : null}
 
+      {splitOpen ? (
+        <SplitSheet
+          event={event}
+          onClose={() => setSplitOpen(false)}
+          onDone={(madeCount) => {
+            setSplitOpen(false)
+            // iOS는 아래 창이 다 내려간 뒤에야 다음 창을 띄운다
+            setTimeout(
+              () =>
+                showDialog(
+                  '이제 묶음 사건이에요',
+                  madeCount > 0
+                    ? `하위 사건 ${madeCount}건이 전개에 놓였어요.`
+                    : '이제 이 사건 아래에 하위 사건을 추가할 수 있어요.',
+                ),
+              320,
+            )
+          }}
+        />
+      ) : null}
       {parentPickerOpen ? (
         <EventLinkPicker
           title="어느 묶음에 넣을까요"

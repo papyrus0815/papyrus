@@ -403,3 +403,21 @@ export interface EventWeaponsAssistResponse extends AiAnswerNotice {
     similarName: string | null
   }[]
 }
+
+/** 묶음 사건으로 바꿀 때 전개 단락이 갈 곳 — 서버가 대문자로만 받는다 */
+export type SplitTarget = 'CHILD' | 'BACKGROUND' | 'AFTERMATH' | 'DROP'
+
+export interface SplitSectionInput {
+  sectionId: string
+  to: SplitTarget
+  title?: string
+  startDate?: string
+  startDatePrecision?: 'year' | 'month' | 'day'
+  endDate?: string
+  endDatePrecision?: 'year' | 'month' | 'day'
+}
+
+export interface SplitResult {
+  createdChildIds: string[]
+  movedToExistingChild: number
+}
