@@ -22,9 +22,7 @@ import {
   Radii,
   Space,
   Typography,
-  BrandMark,
 } from '@/src/shared/theme/tokens'
-import { type MarkMood, PapyrusMark } from './papyrus-mark'
 
 /** 전역 메뉴를 여는 단추 */
 export function RailTriggerButton({ onPress }: { onPress: () => void }) {
@@ -399,15 +397,13 @@ export function LoadingState({ label = '두루마리를 펼치고 있어요' }: 
   )
 }
 
-/** 두루마리가 상황을 알려 주는 빈 자리 — 상자 없이 여백만 */
-function MascotState({
-  mood,
+/** 상황을 글로 알려 주는 빈 자리 — 상자 없이 여백만 */
+function NoticeState({
   title,
   description,
   actionLabel,
   onAction,
 }: {
-  mood: MarkMood
   title: string
   description?: string
   actionLabel?: string
@@ -415,16 +411,11 @@ function MascotState({
 }) {
   const { colors } = useTheme()
   return (
-    <View style={styles.mascotState}>
-      <View
-        style={[styles.mascotCircle, { backgroundColor: BrandMark.background }]}
-      >
-        <PapyrusMark size={52} mood={mood} />
-      </View>
+    <View style={styles.noticeState}>
       <Text
         style={[
           Typography.titleMd,
-          styles.mascotText,
+          styles.noticeText,
           { color: colors.text.primary },
         ]}
       >
@@ -434,7 +425,7 @@ function MascotState({
         <Text
           style={[
             Typography.bodyMd,
-            styles.mascotText,
+            styles.noticeText,
             { color: colors.text.muted },
           ]}
         >
@@ -449,7 +440,7 @@ function MascotState({
             onAction()
           }}
           style={({ pressed }) => [
-            styles.mascotAction,
+            styles.noticeAction,
             {
               backgroundColor: colors.brand.primarySoft,
               opacity: pressed ? 0.7 : 1,
@@ -471,7 +462,7 @@ export function EmptyState(props: {
   actionLabel?: string
   onAction?: () => void
 }) {
-  return <MascotState mood="bye" {...props} />
+  return <NoticeState {...props} />
 }
 
 export function ErrorState({
@@ -482,8 +473,7 @@ export function ErrorState({
   onRetry?: () => void
 }) {
   return (
-    <MascotState
-      mood="sorry"
+    <NoticeState
       title="기록을 가져오지 못했어요"
       description={formatErrorMessage(error)}
       actionLabel="다시 해 보기"
@@ -565,22 +555,14 @@ export function FloatingCreateButton({
 }
 
 const styles = StyleSheet.create({
-  mascotState: {
+  noticeState: {
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 28,
+    paddingVertical: 48,
     paddingHorizontal: Space.xl,
   },
-  mascotCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-  },
-  mascotText: { textAlign: 'center', maxWidth: 290 },
-  mascotAction: {
+  noticeText: { textAlign: 'center', maxWidth: 290 },
+  noticeAction: {
     marginTop: 10,
     paddingHorizontal: 20,
     paddingVertical: 11,

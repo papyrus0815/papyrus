@@ -97,7 +97,6 @@ export function useKeptDraft({
           },
           { text: '이어서 쓰기', onPress: () => restoreRef.current(kept) },
         ],
-        'happy',
       )
     })
     return () => {

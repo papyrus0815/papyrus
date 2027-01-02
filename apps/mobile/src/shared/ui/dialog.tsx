@@ -1,11 +1,10 @@
-import React, { useEffect, useId, useState } from 'react'
-import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import React, { useEffect, useId } from 'react'
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { create } from 'zustand'
 import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
-import { BrandMark, Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 import { SheetButton } from '@/src/shared/ui/form-fields'
-import { type MarkMood, PapyrusMark } from '@/src/shared/ui/papyrus-mark'
 
 export interface DialogButton {
   text: string
@@ -19,7 +18,6 @@ interface DialogRequest {
   title: string
   message?: string
   buttons: DialogButton[]
-  mood: MarkMood
 }
 
 interface DialogState {
@@ -33,29 +31,20 @@ const useDialogStore = create<DialogState>(() => ({ queue: [], hosts: [] }))
 
 let nextDialogId = 1
 
-function guessMood(buttons: DialogButton[]): MarkMood {
-  if (buttons.length === 0) return 'sorry'
-  return buttons.some((button) => button.style === 'destructive')
-    ? 'worried'
-    : 'happy'
-}
-
 /**
  * 앱에서 묻고 알리는 창 — 휴대폰 기본 알림창(`Alert`) 대신 쓴다.
- * 단추를 안 주면 '알겠어요' 하나, 표정을 안 주면 단추를 보고 고른다.
+ * 단추를 안 주면 '알겠어요' 하나.
  */
 export function showDialog(
   title: string,
   message?: string,
   buttons: DialogButton[] = [],
-  mood: MarkMood = guessMood(buttons),
 ): void {
   const request: DialogRequest = {
     id: nextDialogId++,
     title,
     message,
     buttons: buttons.length > 0 ? buttons : [{ text: '알겠어요' }],
-    mood,
   }
   useDialogStore.setState((state) => ({ queue: [...state.queue, request] }))
 }
@@ -85,19 +74,7 @@ export function DialogHost({ base = false }: { base?: boolean }) {
 
 function DialogCard({ request }: { request: DialogRequest }) {
   const { colors } = useTheme()
-  const [pop] = useState(() => new Animated.Value(0))
-  const { title, message, buttons, mood } = request
-
-  useEffect(() => {
-    const popping = Animated.spring(pop, {
-      toValue: 1,
-      speed: 16,
-      bounciness: 9,
-      useNativeDriver: true,
-    })
-    popping.start()
-    return () => popping.stop()
-  }, [pop])
+  const { title, message, buttons } = request
 
   const choose = (button?: DialogButton) => {
     // 두 번 눌러도 한 번만
@@ -137,30 +114,6 @@ function DialogCard({ request }: { request: DialogRequest }) {
           onPress={(pressEvent) => pressEvent.stopPropagation()}
           style={[styles.card, { backgroundColor: colors.bg.elevated }]}
         >
-          <Animated.View
-            style={[
-              styles.mark,
-              {
-                borderColor: colors.bg.elevated,
-                transform: [
-                  {
-                    translateY: pop.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [26, 0],
-                    }),
-                  },
-                  {
-                    scale: pop.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [0.7, 1],
-                    }),
-                  },
-                ],
-              },
-            ]}
-          >
-            <PapyrusMark size={76} mood={mood} />
-          </Animated.View>
           <Text
             accessibilityRole="header"
             style={[Typography.titleLg, styles.title, { color: colors.text.primary }]}
@@ -205,8 +158,6 @@ function DialogCard({ request }: { request: DialogRequest }) {
   )
 }
 
-const MARK_BOX = 96
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
@@ -223,21 +174,9 @@ const styles = StyleSheet.create({
     borderRadius: Radii.xl,
     paddingHorizontal: Space.xl,
     paddingBottom: Space.xl,
-    marginTop: MARK_BOX / 2,
+    paddingTop: 28,
   },
-  // 카드 위로 얼굴을 내민다
-  mark: {
-    alignSelf: 'center',
-    width: MARK_BOX,
-    height: MARK_BOX,
-    marginTop: -MARK_BOX / 2,
-    borderRadius: MARK_BOX / 2,
-    borderWidth: 5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: BrandMark.background,
-  },
-  title: { textAlign: 'center', fontWeight: '700', marginTop: 12 },
+  title: { textAlign: 'center', fontWeight: '700' },
   message: { flexGrow: 0, flexShrink: 1, marginTop: 6 },
   actions: { gap: 8, marginTop: 20 },
   actionsRow: { flexDirection: 'row', gap: 10 },

@@ -1,5 +1,30 @@
 [
   {
+    "id": "wl-20270102-006",
+    "date": "2027-01-02",
+    "title": "모바일 앱 — 말려 든 P 로고와 차분한 화면",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "웃는 두루마리 로고를 걷어내고, 파피루스 한 장이 끝에서 말려 들며 P가 되는 한 획 로고로 바꿨다.",
+    "details": [
+      "앱 아이콘·시작 화면·홈·메뉴·로그인의 로고를 같은 한 획으로 통일",
+      "묻는 창·빈 화면·찾는 중 화면에서 얼굴 그림을 빼고 글과 여백만 남김",
+      "showDialog의 표정 인자와 로고의 표정·눈길·깜빡임 코드를 지움",
+      "홈 오늘의 인물에서 생몰년이 줄 끝에서 갈라지지 않게 따로 한 줄을 줌"
+    ],
+    "files": [
+      "apps/mobile/src/shared/ui/papyrus-mark.tsx",
+      "apps/mobile/scripts/make-icons.mjs",
+      "apps/mobile/src/shared/ui/dialog.tsx",
+      "apps/mobile/src/shared/ui/primitives.tsx",
+      "apps/mobile/src/widgets/launch-splash/launch-splash.tsx",
+      "apps/mobile/src/widgets/home/today-card.tsx",
+      "apps/mobile/app/login.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270102-005",
     "date": "2027-01-02",
     "title": "모바일 앱 — 인물에서 사건 잇기와 한눈에 보는 일생",

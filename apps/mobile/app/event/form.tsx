@@ -1058,7 +1058,7 @@ export default function EventFormScreen() {
 
       // 인터넷에서 확인하지 못했다는 말은 결과 창에 적혀 있다
       if (res.fallbackNotice && (!res.webCheck || res.webCheck === 'checked')) {
-        showDialog('다른 AI가 대신 썼어요', res.fallbackNotice, [], 'happy')
+        showDialog('다른 AI가 대신 썼어요', res.fallbackNotice)
       }
     } catch (err) {
       haptics.error()
@@ -1314,8 +1314,6 @@ export default function EventFormScreen() {
       showDialog(
         '나라를 먼저 골라 주세요',
         '부대는 어느 나라 소속인지 알아야 등록할 수 있어요.',
-        [],
-        'worried',
       )
       return
     }
@@ -1772,7 +1770,7 @@ export default function EventFormScreen() {
   const handleSubmitPress = () => {
     if (!title.trim()) {
       goToStep('basic')
-      showDialog('사건 이름이 비어 있어요', '이름만 적으면 등록할 수 있어요.', [], 'worried')
+      showDialog('사건 이름이 비어 있어요', '이름만 적으면 등록할 수 있어요.')
       return
     }
     const pendingCount =

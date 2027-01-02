@@ -150,13 +150,13 @@ export default function ProfileTabScreen() {
           void signOut()
         },
       },
-    ], 'bye')
+    ])
   }
 
   const handleSaveDisplayName = async () => {
     const trimmed = displayNameDraft.trim()
     if (!trimmed) {
-      showDialog('이름이 비어 있어요', '어떻게 불러 드릴지 적어 주세요.', [], 'worried')
+      showDialog('이름이 비어 있어요', '어떻게 불러 드릴지 적어 주세요.')
       return
     }
     setSavingName(true)
@@ -186,11 +186,11 @@ export default function ProfileTabScreen() {
 
   const handleSavePassword = async () => {
     if (!currentPassword || !newPassword) {
-      showDialog('비밀번호가 비어 있어요', '지금 비밀번호와 새 비밀번호를 모두 적어 주세요.', [], 'worried')
+      showDialog('비밀번호가 비어 있어요', '지금 비밀번호와 새 비밀번호를 모두 적어 주세요.')
       return
     }
     if (newPassword.length < 4) {
-      showDialog('조금 더 길게요', '새 비밀번호는 네 글자 이상으로 적어 주세요.', [], 'worried')
+      showDialog('조금 더 길게요', '새 비밀번호는 네 글자 이상으로 적어 주세요.')
       return
     }
     setSavingPassword(true)
@@ -203,7 +203,7 @@ export default function ProfileTabScreen() {
       setNewPassword('')
       setEditSheet(null)
       haptics.success()
-      showDialog('비밀번호를 바꿨어요', '다음부터 새 비밀번호로 들어오세요.', [], 'happy')
+      showDialog('비밀번호를 바꿨어요', '다음부터 새 비밀번호로 들어오세요.')
     } catch (err) {
       haptics.error()
       showDialog('비밀번호를 바꾸지 못했어요', formatErrorMessage(err))

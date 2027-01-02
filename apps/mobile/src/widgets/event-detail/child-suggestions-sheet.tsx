@@ -16,10 +16,9 @@ import type { EventItem, SuggestedChildEvent } from '@/src/shared/api/types'
 import { haptics } from '@/src/shared/lib/haptics'
 import { keepWords } from '@/src/shared/lib/text'
 import { DialogHost, showDialog } from '@/src/shared/ui/dialog'
-import { PapyrusMark } from '@/src/shared/ui/papyrus-mark'
 import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
 import { useTheme } from '@/src/shared/theme/theme-provider'
-import { BrandMark, Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 import { getPreferredAiModel } from '@/src/widgets/ai-assist/ai-form-assist'
 import { SheetButton } from '@/src/shared/ui/form-fields'
 import { ChildSuggestionRow, type SuggestionRow } from './child-suggestion-row'
@@ -49,7 +48,7 @@ export function ChildSuggestionsSheet({
   /** 한 건이라도 등록되면 부른다 — 목록을 다시 읽게 */
   onRegistered: () => Promise<void>
 }) {
-  const { colors, scheme } = useTheme()
+  const { colors } = useTheme()
   const [rows, setRows] = useState<(SuggestionRow & { batch: number })[]>([])
   const [loading, setLoading] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -281,13 +280,10 @@ export function ChildSuggestionsSheet({
           {registered ? (
             <>
               <ScrollView contentContainerStyle={styles.done}>
-                <PapyrusMark
-                  size={120}
-                  line={
-                    scheme === 'dark'
-                      ? undefined
-                      : { ink: colors.text.primary, cheek: BrandMark.cheek }
-                  }
+                <Ionicons
+                  name="checkmark-circle"
+                  size={56}
+                  color={colors.brand.primary}
                 />
                 <Text style={[Typography.titleLg, { color: colors.text.primary }]}>
                   하위 사건 {registered.length}건을 등록했어요

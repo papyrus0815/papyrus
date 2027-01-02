@@ -115,8 +115,6 @@ export function AiPicksSheet<Pick extends AiPick>({
       showDialog(
         '몇 가지는 담지 못했어요',
         `${missed.join(', ')} — 나머지는 잘 담았어요.`,
-        [],
-        'sorry',
       )
     } catch (err) {
       haptics.error()

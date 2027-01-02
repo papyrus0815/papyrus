@@ -253,8 +253,6 @@ export default function EventDetailScreen() {
       showDialog(
         '이제 묶음 사건이에요',
         '이제 이 사건 아래에 하위 사건을 추가할 수 있어요.',
-        [],
-        'happy',
       )
     },
     onError: (err) => {

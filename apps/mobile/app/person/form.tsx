@@ -343,13 +343,13 @@ export default function PersonFormScreen() {
   const handleSubmit = () => {
     if (!draft.name.trim()) {
       goToStep('name')
-      showDialog('이름이 비어 있어요', '이름만 적으면 등록할 수 있어요.', [], 'worried')
+      showDialog('이름이 비어 있어요', '이름만 적으면 등록할 수 있어요.')
       return
     }
     const problem = lifeProblem(draft)
     if (problem) {
       goToStep('life')
-      showDialog('날짜를 확인해 주세요', problem, [], 'worried')
+      showDialog('날짜를 확인해 주세요', problem)
       return
     }
     const save = () => saveMutation.mutate(withPendingAlias(draft))

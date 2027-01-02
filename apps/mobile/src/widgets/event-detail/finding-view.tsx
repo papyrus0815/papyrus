@@ -1,41 +1,22 @@
 import React, { useEffect, useState } from 'react'
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
-import { BrandMark, Space, Typography } from '@/src/shared/theme/tokens'
-import { PapyrusMark } from '@/src/shared/ui/papyrus-mark'
+import { Space, Typography } from '@/src/shared/theme/tokens'
 
-/** 오래 걸리는 찾기를 기다리는 화면 — 두루마리가 두리번거리고, 얼마나 지났는지 알려 준다 */
+/** 오래 걸리는 찾기를 기다리는 화면 — 얼마나 지났는지 알려 준다 */
 export function FindingView({ existingCount }: { existingCount: number }) {
-  const { colors, scheme } = useTheme()
-  const [look] = useState(() => new Animated.ValueXY({ x: 0, y: 0 }))
+  const { colors } = useTheme()
   const [seconds, setSeconds] = useState(0)
 
   useEffect(() => {
-    const glance = (x: number, y: number) =>
-      Animated.sequence([
-        Animated.timing(look, {
-          toValue: { x, y },
-          duration: 320,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-        Animated.delay(620),
-      ])
-    const searching = Animated.loop(
-      Animated.sequence([glance(-1, 0.5), glance(1, 0.5), glance(0.4, -0.8), glance(-0.6, -0.4)]),
-    )
-    searching.start()
     const startedAt = Date.now()
     const timer = setInterval(
       () => setSeconds(Math.floor((Date.now() - startedAt) / 1000)),
       1000,
     )
-    return () => {
-      searching.stop()
-      clearInterval(timer)
-    }
-  }, [look])
+    return () => clearInterval(timer)
+  }, [])
 
   const hint =
     seconds < 15
@@ -48,16 +29,7 @@ export function FindingView({ existingCount }: { existingCount: number }) {
 
   return (
     <View style={styles.center}>
-      <PapyrusMark
-        size={150}
-        look={look}
-        // 어두운 바탕에서는 선 대신 본래 색으로 그린다
-        line={
-          scheme === 'dark'
-            ? undefined
-            : { ink: colors.text.primary, cheek: BrandMark.cheek }
-        }
-      />
+      <ActivityIndicator size="large" color={colors.brand.primary} />
       <Text style={[Typography.titleLg, styles.title, { color: colors.text.primary }]}>
         아직 없는 사건을 찾고 있어요
       </Text>
@@ -82,7 +54,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Space.xl,
     paddingBottom: 60,
   },
-  title: { marginTop: 4 },
+  title: { marginTop: 24 },
   // 말이 바뀌어도 아래가 흔들리지 않게 두 줄 자리를 잡아 둔다
   hint: { minHeight: 46, marginTop: 6, textAlign: 'center' },
   time: { fontVariant: ['tabular-nums'] },

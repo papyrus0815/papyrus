@@ -8,7 +8,6 @@ import { nav } from '@/src/shared/lib/nav'
 import { useQuickActions } from '@/src/shared/lib/quick-actions-store'
 import { formatPersonDisplayName, keepWords } from '@/src/shared/lib/text'
 import { BrandMark, Radii, Space, Typography } from '@/src/shared/theme/tokens'
-import { PapyrusMark } from '@/src/shared/ui/papyrus-mark'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
 import { type Anniversary, describeAnniversary } from './anniversary.lib'
 
@@ -71,11 +70,11 @@ export function TodayCard({
     : figure
     ? [
         figure.person.regnalName ? figureName : null,
-        // 생몰년이 줄 끝에서 둘로 갈리지 않게
-        formatPersonLifespan(figure.person).replace(/ /g, '\u00A0'),
+        // 생몰년이 줄 끝에서 둘로 갈리지 않게 한 줄을 따로 준다
+        formatPersonLifespan(figure.person),
       ]
         .filter(Boolean)
-        .join(' · ')
+        .join('\n')
     : loading
       ? ' '
       : '오늘 날짜의 사건을 적으면 여기에 나와요'
@@ -118,9 +117,7 @@ export function TodayCard({
         <View style={styles.face}>
           <AvatarThumb uri={figure.person.profileImageUrl} name={figureName} size={84} />
         </View>
-      ) : (
-        <PapyrusMark size={92} mood={event || figure || loading ? 'happy' : 'bye'} />
-      )}
+      ) : null}
     </Pressable>
   )
 }
@@ -133,19 +130,19 @@ const styles = StyleSheet.create({
     minHeight: 128,
     marginHorizontal: Space.lg,
     paddingLeft: 20,
-    paddingRight: 10,
+    paddingRight: 20,
     paddingVertical: 18,
     borderRadius: Radii.lg,
     backgroundColor: BrandMark.background,
   },
   pressed: { opacity: 0.9 },
   text: { flex: 1, gap: 5 },
-  face: { paddingRight: 8 },
+  face: { paddingLeft: 8 },
   title: {
     fontSize: 21,
     lineHeight: 28,
     fontWeight: '700',
     letterSpacing: -0.5,
-    color: BrandMark.roll,
+    color: BrandMark.ink,
   },
 })

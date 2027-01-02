@@ -67,12 +67,7 @@ export interface ColorPalette {
 /** 로고와 시작 화면의 색 — 밝은·어두운 화면에서 똑같다 */
 export const BrandMark = {
   background: '#2C2C2E',
-  roll: '#FFFFFF',
-  sheet: '#FFF6E0',
-  /** 말린 끝의 단면과 종이에 지는 그늘 */
-  fold: '#E9D9B4',
-  ink: '#2C2C2E',
-  cheek: '#FFB4A2',
+  ink: '#FFFFFF',
   softText: '#C9C9CE',
 } as const
 

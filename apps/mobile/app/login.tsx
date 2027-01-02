@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
-  Animated,
-  Easing,
   Keyboard,
   Pressable,
   ScrollView,
@@ -26,7 +24,7 @@ import {
 import { keepWords } from '@/src/shared/lib/text'
 import { LightPalette, Radii, Space, Typography } from '@/src/shared/theme/tokens'
 import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
-import { type MarkMood, PapyrusMark } from '@/src/shared/ui/papyrus-mark'
+import { PapyrusMark } from '@/src/shared/ui/papyrus-mark'
 import { ServerSheet } from '@/src/widgets/server-sheet/server-sheet'
 
 interface LoginProblem {
@@ -61,10 +59,6 @@ function describeProblem(error: unknown): LoginProblem {
 const INK = LightPalette.brand.primary
 const SOFT = LightPalette.text.muted
 const PAPER = LightPalette.bg.elevated
-const MARK_LINE = { ink: INK, cheek: LightPalette.border.default }
-
-/** 이만큼 적으면 눈길이 오른쪽 끝까지 간다 */
-const LOOK_CHARS = 16
 
 export default function LoginScreen() {
   const signIn = useAuthStore((state) => state.signIn)
@@ -74,12 +68,10 @@ export default function LoginScreen() {
   const [account, setAccount] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [writing, setWriting] = useState<'account' | 'password' | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [problem, setProblem] = useState<LoginProblem | null>(null)
   const [serverOpen, setServerOpen] = useState(false)
   const [keyboardUp, setKeyboardUp] = useState(false)
-  const [look] = useState(() => new Animated.ValueXY({ x: 0, y: 0 }))
   const needsServer = isStandaloneServerUnconfigured()
 
   useEffect(() => {
@@ -98,20 +90,6 @@ export default function LoginScreen() {
       hidden.remove()
     }
   }, [])
-
-  // 적는 글자를 눈으로 따라간다
-  const writtenLength =
-    writing === 'account' ? account.length : writing ? password.length : 0
-  useEffect(() => {
-    Animated.timing(look, {
-      toValue: writing
-        ? { x: Math.min(writtenLength / LOOK_CHARS, 1) * 2 - 1, y: 1 }
-        : { x: 0, y: 0 },
-      duration: 160,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: true,
-    }).start()
-  }, [look, writing, writtenLength])
 
   const handleLogin = async () => {
     if (submitting) return
@@ -154,12 +132,6 @@ export default function LoginScreen() {
     void saveLastVisitor(null)
   }
 
-  // 비밀번호를 치는 동안은 눈을 감고, 보이게 해 두면 같이 본다
-  const mood: MarkMood = problem
-    ? 'sorry'
-    : writing === 'password' && !showPassword
-      ? 'bye'
-      : 'happy'
   const isReturning = visitor !== null && account.trim() === visitor.account
 
   return (
@@ -173,12 +145,7 @@ export default function LoginScreen() {
           <View style={styles.main}>
             <View style={styles.welcome}>
               {/* 글쇠판이 올라오면 단추까지 한눈에 들어오게 줄인다 */}
-              <PapyrusMark
-                size={keyboardUp ? 112 : 188}
-                mood={mood}
-                look={look}
-                line={MARK_LINE}
-              />
+              <PapyrusMark size={keyboardUp ? 92 : 148} color={INK} />
               <Text style={styles.hello}>
                 {keepWords(
                   isReturning ? `${visitor.name}님, 또 만났네요` : '어서 오세요',
@@ -198,8 +165,6 @@ export default function LoginScreen() {
                 setAccount(nextText)
                 setProblem(null)
               }}
-              onFocus={() => setWriting('account')}
-              onBlur={() => setWriting(null)}
               autoComplete="username"
               textContentType="username"
               returnKeyType="next"
@@ -223,8 +188,6 @@ export default function LoginScreen() {
                 setPassword(nextText)
                 setProblem(null)
               }}
-              onFocus={() => setWriting('password')}
-              onBlur={() => setWriting(null)}
               secureTextEntry={!showPassword}
               autoComplete="current-password"
               textContentType="password"
