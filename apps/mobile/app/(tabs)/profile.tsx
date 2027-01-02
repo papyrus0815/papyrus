@@ -319,6 +319,19 @@ export default function ProfileTabScreen() {
           )}
         </DetailSection>
 
+        <DetailSection title="내 기록">
+          <SettingRow
+            first
+            icon="leaf-outline"
+            label="기록 돌보기"
+            note="이상해 보이는 곳과 비어 있는 칸을 모았어요"
+            onPress={() => {
+              haptics.light()
+              nav.toCare()
+            }}
+          />
+        </DetailSection>
+
         <DetailSection title="화면 밝기">
           <View style={[styles.themeRow, { backgroundColor: colors.bg.subtle }]}>
             {THEME_OPTIONS.map((option) => {

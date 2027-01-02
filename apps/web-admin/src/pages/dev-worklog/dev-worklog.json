@@ -1,5 +1,30 @@
 [
   {
+    "id": "wl-20270102-008",
+    "date": "2027-01-02",
+    "title": "모바일 앱 — 기록 돌보기",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "이상해 보이는 기록과 비어 있는 칸을 한 화면에 모아, 누르면 고칠 칸이 바로 열리게 했다.",
+    "details": [
+      "다시 볼 곳: 끝난 날이 시작보다 빠른 사건, 상위 사건 기간을 크게 벗어난 하위 사건, 두 번 적힌 듯한 사건, 수명이나 부모와의 나이 차이가 이상한 인물",
+      "'괜찮아요'로 넘긴 것은 휴대폰에만 기억하고 다시 볼 수 있다. 적힌 값이 바뀌면 다시 묻는다",
+      "비어 있는 칸: 사건 개요·얽힌 나라, 인물 사진·소개를 채운 만큼 막대로 보이고 이름난 기록부터 늘어놓는다",
+      "인물 고치기도 사건처럼 원하는 단계를 바로 열 수 있다"
+    ],
+    "files": [
+      "apps/mobile/app/care/index.tsx",
+      "apps/mobile/app/care/[gap].tsx",
+      "apps/mobile/src/widgets/care/care.lib.ts",
+      "apps/mobile/src/widgets/care/use-care.ts",
+      "apps/mobile/app/person/form.tsx",
+      "apps/mobile/app/(tabs)/profile.tsx",
+      "apps/mobile/src/widgets/nav-drawer/web-rail-drawer.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270102-007",
     "date": "2027-01-02",
     "title": "모바일 앱 — 한 해 펼쳐 보기와 연도로 찾기",

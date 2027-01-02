@@ -37,6 +37,7 @@ const tasks = [
   { label: 'AI에게 묻기', icon: 'sparkles-outline', go: () => nav.toAiCopilot() },
   { label: '새 사건', icon: 'create-outline', go: () => nav.toEventCreate() },
   { label: '새 인물', icon: 'person-add-outline', go: () => nav.toPersonCreate() },
+  { label: '기록 돌보기', icon: 'leaf-outline', go: () => nav.toCare() },
 ] as const
 
 function DrawerRow({

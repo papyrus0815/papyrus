@@ -81,6 +81,7 @@ export default function PersonFormScreen() {
     id?: string
     countryId?: string
     dynastyId?: string
+    step?: string
   }>()
   const editId = params.id
   const isEdit = Boolean(editId)
@@ -112,7 +113,9 @@ export default function PersonFormScreen() {
     enabled: isEdit,
   })
 
-  const [step, setStep] = useState<FormStep>('name')
+  const [step, setStep] = useState<FormStep>(
+    FORM_STEPS.find((item) => item.key === params.step)?.key ?? 'name',
+  )
   const goToStep = (next: FormStep) => {
     setStep(next)
     scrollRef.current?.scrollTo({ y: 0, animated: false })

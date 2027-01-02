@@ -43,6 +43,9 @@ export const nav = {
   toBookmarks: () => pushHref('/bookmarks'),
   /** 한 해 펼쳐 보기 — 기원전은 음수 */
   toYear: (year: number) => pushHref(`/year/${year}`),
+  /** 기록 돌보기 — 이상한 곳과 빈 칸 */
+  toCare: () => pushHref('/care'),
+  toCareGap: (gap: string) => pushHref(`/care/${gap}`),
   toAiCopilot: () => pushHref('/ai-copilot'),
   toRecord: (kind: RecordKind, id: string) =>
     pushHref(`/${RECORD_PATHS[kind]}/${encodeURIComponent(id)}`),
@@ -74,8 +77,10 @@ export const nav = {
     const qs = params.toString()
     pushHref(qs ? `/person/form?${qs}` : '/person/form')
   },
-  toPersonEdit: (id: string) =>
-    pushHref(`/person/form?id=${encodeURIComponent(id)}`),
+  toPersonEdit: (id: string, step?: 'name' | 'life' | 'belong' | 'story') =>
+    pushHref(
+      `/person/form?id=${encodeURIComponent(id)}${step ? `&step=${step}` : ''}`,
+    ),
   toCountryDetail: (id: string) =>
     pushHref(`/country/${encodeURIComponent(id)}`),
   toHistoricalCountryDetail: (id: string) =>
