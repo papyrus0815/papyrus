@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import type { PersonDetail } from '@/src/shared/api/types'
 import { haptics } from '@/src/shared/lib/haptics'
+import { nav } from '@/src/shared/lib/nav'
 import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Typography } from '@/src/shared/theme/tokens'
@@ -49,7 +50,15 @@ export function LifeLine({ person }: { person: PersonDetail }) {
             >
               <View style={styles.when}>
                 {isSameYear ? null : (
-                  <Text style={[styles.year, { color: colors.text.primary }]}>
+                  <Text
+                    accessibilityRole="link"
+                    accessibilityHint="그해에 있었던 일을 펼쳐 봅니다"
+                    onPress={() => {
+                      haptics.light()
+                      nav.toYear(moment.year)
+                    }}
+                    style={[styles.year, { color: colors.text.primary }]}
+                  >
                     {yearLabel(moment.year)}
                   </Text>
                 )}

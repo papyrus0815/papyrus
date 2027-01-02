@@ -41,6 +41,8 @@ export const nav = {
         : '/search',
     ),
   toBookmarks: () => pushHref('/bookmarks'),
+  /** 한 해 펼쳐 보기 — 기원전은 음수 */
+  toYear: (year: number) => pushHref(`/year/${year}`),
   toAiCopilot: () => pushHref('/ai-copilot'),
   toRecord: (kind: RecordKind, id: string) =>
     pushHref(`/${RECORD_PATHS[kind]}/${encodeURIComponent(id)}`),

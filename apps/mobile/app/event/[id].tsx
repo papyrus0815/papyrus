@@ -90,6 +90,7 @@ import {
 } from '@/src/widgets/event-detail/participants.lib'
 import { SideCard } from '@/src/widgets/event-detail/side-card'
 import { SideMatchup } from '@/src/widgets/event-detail/side-matchup'
+import { signedYearOf } from '@/src/widgets/year/year.lib'
 import { getEventMarkDomain, getDomainVisual, Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
 type DetailTab = 'story' | 'actors' | 'timeline' | 'outcome' | 'context'
@@ -357,6 +358,7 @@ export default function EventDetailScreen() {
   const { period, latest: latestChildDate } = describeEventSpan(event)
   const domainVisual = getDomainVisual(event.domain)
   const duration = formatEventDuration(event)
+  const startYear = signedYearOf(event.startDate)
 
   const galleryImages =
     event.eventImages && event.eventImages.length > 0
@@ -966,7 +968,18 @@ export default function EventDetailScreen() {
               </View>
 
               <View style={styles.metaStack}>
-                <View style={styles.metaLine}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityHint="그해에 있었던 일을 펼쳐 봅니다"
+                  disabled={startYear === null}
+                  hitSlop={6}
+                  onPress={() => {
+                    if (startYear === null) return
+                    haptics.light()
+                    nav.toYear(startYear)
+                  }}
+                  style={({ pressed }) => [styles.metaLine, { opacity: pressed ? 0.6 : 1 }]}
+                >
                   <Ionicons
                     name="calendar-outline"
                     size={17}
@@ -984,7 +997,10 @@ export default function EventDetailScreen() {
                       </Text>
                     ) : null}
                   </Text>
-                </View>
+                  {startYear === null ? null : (
+                    <Ionicons name="chevron-forward" size={14} color={colors.text.muted} />
+                  )}
+                </Pressable>
 
                 {hasCoordsOrLocation ? (
                   <View style={styles.metaLine}>

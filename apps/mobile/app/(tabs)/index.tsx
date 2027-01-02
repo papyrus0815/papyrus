@@ -18,6 +18,7 @@ import {
 } from '@/src/entities/event/event-list-row'
 import { useAuthStore } from '@/src/entities/session/auth-store'
 import {
+  ALL_EVENTS_PARAMS,
   countriesApi,
   dynastiesApi,
   eventsApi,
@@ -56,12 +57,6 @@ import {
 } from '@/src/shared/theme/tokens'
 
 const RECENT_EVENTS_PARAMS = { offset: 0, limit: 6, includeSubEvents: true }
-const ALL_EVENTS_PARAMS = {
-  offset: 0,
-  limit: 'all' as const,
-  includeSubEvents: true,
-}
-
 /** 다 받아 세는 통계는 여기까지 내려왔을 때 시작한다 */
 const STATS_LEAD = 500
 
@@ -387,7 +382,7 @@ export default function HomeScreen() {
         >
           <Ionicons name="search" size={17} color={colors.text.muted} />
           <Text style={[Typography.bodyMd, { color: colors.text.muted }]}>
-            누구를, 무엇을 찾으세요?
+            이름이나 연도로 찾아보세요
           </Text>
         </Pressable>
 

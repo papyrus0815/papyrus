@@ -176,8 +176,13 @@ export interface Person {
   governmentTenures?: {
     id: string
     title?: string | null
+    positionType?: string | null
     startDate?: string | null
+    startEra?: string | null
+    startYear?: number | null
     endDate?: string | null
+    endEra?: string | null
+    endYear?: number | null
     positionDefinition?: { id: string; title: string } | null
     country?: { id: string; name: string } | null
     historicalCountry?: { id: string; name: string } | null

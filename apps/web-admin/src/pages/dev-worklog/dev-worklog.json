@@ -1,5 +1,32 @@
 [
   {
+    "id": "wl-20270102-007",
+    "date": "2027-01-02",
+    "title": "모바일 앱 — 한 해 펼쳐 보기와 연도로 찾기",
+    "category": "EVENT",
+    "status": "DONE",
+    "summary": "한 해에 일어난 일, 이어지던 일, 살던 사람과 나이·자리, 있던 나라를 한 화면에 모으고 찾기·사건·일생 연표에서 바로 가게 했다.",
+    "details": [
+      "한 해 화면: 앞뒤 해로 옮기기, 적힌 일이 없으면 가장 가까운 해로 건너가기",
+      "살던 사람은 나라를 이끌던 사람, 자리에 있던 사람, 이름난 사람 차례로 그해의 자리와 나이를 함께 보인다",
+      "찾기에 '1914', '기원전 221'처럼 적으면 그해로 가는 줄이 맨 위에 나온다",
+      "찾는 이름이 없으면 그 이름으로 새 사건을 적을 수 있다",
+      "찾기 결과에서 이름과 같은 왕호를 되풀이하지 않는다",
+      "기원전에 서서 서기에 끝난 나라의 끝 해에 '서기'를 붙인다"
+    ],
+    "files": [
+      "apps/mobile/app/year/[year].tsx",
+      "apps/mobile/src/widgets/year/year.lib.ts",
+      "apps/mobile/app/search.tsx",
+      "apps/mobile/app/event/[id].tsx",
+      "apps/mobile/src/widgets/person-detail/life-line.tsx",
+      "apps/mobile/src/shared/lib/date.ts",
+      "apps/mobile/src/shared/lib/nav.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270102-006",
     "date": "2027-01-02",
     "title": "모바일 앱 — 말려 든 P 로고와 차분한 화면",

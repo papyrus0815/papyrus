@@ -461,6 +461,13 @@ export const tenuresApi = {
 
 const EVENTS_PAGE_LIMIT = 1000
 
+/** 하위 사건까지 모두 — 홈 통계와 한 해 보기가 받은 것을 함께 쓴다 */
+export const ALL_EVENTS_PARAMS = {
+  offset: 0,
+  limit: 'all' as const,
+  includeSubEvents: true,
+}
+
 export const eventsApi = {
   getAll: (params: EventsFilterParams = {}) =>
     httpRequest<EventItem[]>('/events', {

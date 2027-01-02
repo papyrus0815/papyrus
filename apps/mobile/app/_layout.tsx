@@ -115,6 +115,7 @@ function AppScreens({ splashing }: { splashing: boolean }) {
         />
         <Stack.Screen name="ai-copilot" />
         <Stack.Screen name="bookmarks" />
+        <Stack.Screen name="year/[year]" />
       </Stack>
       <RecordQuickActions />
       <DialogHost base />

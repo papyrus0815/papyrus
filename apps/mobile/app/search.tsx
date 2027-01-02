@@ -20,7 +20,7 @@ import { describePerson } from '@/src/shared/lib/date'
 import { nav } from '@/src/shared/lib/nav'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { ChoiceChip } from '@/src/shared/ui/form-fields'
-import { ListRow, RowDivider } from '@/src/shared/ui/list-row'
+import { ListRow, RowDivider, RowIcon } from '@/src/shared/ui/list-row'
 import {
   AvatarThumb,
   EmptyState,
@@ -29,6 +29,9 @@ import {
   SearchBar,
 } from '@/src/shared/ui/primitives'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { parseYearQuery, yearLabel } from '@/src/widgets/year/year.lib'
+
+const YEARS_AGO = [100, 200, 300, 500]
 
 type SearchCategoryFilter = 'all' | 'event' | 'person' | 'polity' | 'dynasty'
 
@@ -90,9 +93,9 @@ export default function GlobalSearchScreen() {
     queryFn: () => personsApi.search(debounced, 50),
     enabled: debounced.length >= 1,
   })
-  const personNotes = useMemo(
+  const personById = useMemo(
     () =>
-      new Map((personsQuery.data ?? []).map((person) => [person.id, describePerson(person)])),
+      new Map((personsQuery.data ?? []).map((person) => [person.id, person])),
     [personsQuery.data],
   )
 
@@ -100,6 +103,9 @@ export default function GlobalSearchScreen() {
     () => searchQuery.data ?? [],
     [searchQuery.data],
   )
+
+  const thisYear = new Date().getFullYear()
+  const askedYear = parseYearQuery(debounced, thisYear)
 
   const categoryCounts = useMemo(() => {
     const counts: Record<SearchCategoryFilter, number> = {
@@ -154,7 +160,7 @@ export default function GlobalSearchScreen() {
         <SearchBar
           value={query}
           onChangeText={setQuery}
-          placeholder="누구를, 무엇을 찾으세요?"
+          placeholder="이름이나 연도를 적어 보세요"
           autoFocus
           onSubmitEditing={() => {
             if (query.trim()) addSearchQuery(query.trim())
@@ -196,12 +202,21 @@ export default function GlobalSearchScreen() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.history}
         >
-          {recentQueries.length === 0 && recentRecords.length === 0 ? (
-            <EmptyState
-              title="무엇이 궁금하세요?"
-              description="사건, 인물, 나라, 가문을 한 번에 찾아 드려요."
-            />
-          ) : null}
+          <View style={styles.historyBlock}>
+            <Text style={[Typography.titleSm, { color: colors.text.secondary }]}>
+              그해엔 무슨 일이 있었을까
+            </Text>
+            <View style={styles.chipGrid}>
+              {YEARS_AGO.map((ago) => (
+                <ChoiceChip
+                  key={ago}
+                  label={`${ago}년 전`}
+                  selected={false}
+                  onPress={() => nav.toYear(thisYear - ago)}
+                />
+              ))}
+            </View>
+          </View>
           {recentQueries.length > 0 ? (
             <View style={styles.historyBlock}>
               <HistoryHeader title="최근에 찾은 말" onClear={clearSearchHistory} />
@@ -265,14 +280,33 @@ export default function GlobalSearchScreen() {
           keyExtractor={(item) => `${item.type}-${item.id}`}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.listContent}
+          ListHeaderComponent={
+            askedYear === null ? null : (
+              <ListRow
+                leading={<RowIcon name="calendar-outline" />}
+                title={`${yearLabel(askedYear)} 한 해 펼쳐 보기`}
+                meta="그해의 사건과 사람, 나라를 한자리에"
+                onPress={() => {
+                  addSearchQuery(debounced)
+                  nav.toYear(askedYear)
+                }}
+              />
+            )
+          }
           ListEmptyComponent={
-            <EmptyState
-              title={`'${debounced}' 기록은 아직 없어요`}
-            />
+            askedYear === null ? (
+              <EmptyState
+                title={`‘${debounced}’ 기록은 아직 없어요`}
+                description="다른 이름으로 찾거나, 새로 적어 둘 수 있어요."
+                actionLabel="새 사건으로 적기"
+                onAction={() => nav.toEventCreateNamed(debounced)}
+              />
+            ) : null
           }
           ItemSeparatorComponent={RowDivider}
           renderItem={({ item }) => {
             const meta = TYPE_META[item.type]
+            const found = item.type === 'person' ? personById.get(item.id) : undefined
             return (
               <ListRow
                 leading={
@@ -290,7 +324,8 @@ export default function GlobalSearchScreen() {
                 titleLines={2}
                 meta={[
                   meta?.label ?? item.type,
-                  (item.type === 'person' && personNotes.get(item.id)) || item.subtitle,
+                  (found && describePerson({ ...found, regnalName: found.regnalName === item.name ? null : found.regnalName })) ||
+                    item.subtitle,
                 ]
                   .filter(Boolean)
                   .join(' · ')}

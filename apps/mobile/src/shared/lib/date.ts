@@ -56,7 +56,9 @@ export function formatEraSpan(period: {
   })
   if (!start && !end) return null
   if (start && !end) return `${start}부터`
-  return start === end ? start : `${start ?? '?'} – ${end}`
+  // 기원전에 서서 서기에 끝났으면 뒤쪽도 기원전으로 읽히지 않게
+  const crossesEra = period.startEra === 'BC' && period.endEra !== 'BC'
+  return start === end ? start : `${start ?? '?'} – ${crossesEra ? '서기 ' : ''}${end}`
 }
 
 /**
