@@ -313,7 +313,6 @@ export default function PersonDetailScreen() {
               <PersonStoryTab person={person}>
               {person.nicknames && person.nicknames.length > 0 ? (
                 <DetailSection
-                  icon="pricetag-outline"
                   title="다른 이름"
                   count={person.nicknames.length}
                 >
@@ -352,7 +351,7 @@ export default function PersonDetailScreen() {
           {shown === 'events' ? (
             <>
               {eventRows.length > 0 ? (
-                <DetailSection icon="book-outline" title="사건" count={eventRows.length}>
+                <DetailSection title="사건" count={eventRows.length}>
                   <RowGroup
                     items={eventRows}
                     keyOf={(row) => row.key}

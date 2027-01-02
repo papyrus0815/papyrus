@@ -1,7 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Modal,
-  Pressable,
   RefreshControl,
   SectionList,
   StyleSheet,
@@ -9,7 +7,6 @@ import {
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Ionicons } from '@expo/vector-icons'
 import { useQuery } from '@tanstack/react-query'
 import { PersonListRow } from '@/src/entities/person/person-card'
 import { personsApi, qk } from '@/src/shared/api/endpoints'
@@ -19,20 +16,31 @@ import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { formatPersonDisplayName } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
+import { BottomSheet } from '@/src/shared/ui/bottom-sheet'
+import { ChoiceChip, SheetButton } from '@/src/shared/ui/form-fields'
 import {
   EmptyState,
   ErrorState,
   FloatingCreateButton,
   LoadingState,
-  RailTriggerButton,
+  TabHeader,
   SearchBar,
 } from '@/src/shared/ui/primitives'
 import { RowDivider } from '@/src/shared/ui/list-row'
+import { SheetGroup } from '@/src/shared/ui/sheet-group'
 import { useHideOnScroll } from '@/src/shared/lib/use-hide-on-scroll'
 import { WebRailDrawer } from '@/src/widgets/nav-drawer/web-rail-drawer'
-import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { Space, Typography } from '@/src/shared/theme/tokens'
 
 type SortKey = 'influence' | 'birth_asc' | 'birth_desc' | 'name' | 'recent'
+
+const SORTS: { key: SortKey; label: string }[] = [
+  { key: 'influence', label: '영향력 큰 순' },
+  { key: 'birth_asc', label: '옛사람부터' },
+  { key: 'birth_desc', label: '요즘 사람부터' },
+  { key: 'recent', label: '최근에 적은 순' },
+  { key: 'name', label: '가나다순' },
+]
 
 export default function PersonsTabScreen() {
   const { colors } = useTheme()
@@ -132,56 +140,22 @@ export default function PersonsTabScreen() {
       edges={['top']}
       style={[styles.root, { backgroundColor: colors.bg.canvas }]}
     >
-      <View style={styles.header}>
-        <View style={styles.headerRow}>
-          <RailTriggerButton onPress={() => setDrawerOpen(true)} />
-          <View style={{ flex: 1, marginLeft: 8 }}>
-            <Text style={[Typography.titleLg, { color: colors.text.primary, fontWeight: '800' }]}>
-              인물
-            </Text>
-            <Text style={[Typography.micro, { color: colors.text.muted, fontWeight: '500' }]}>
-              {personsQuery.data
-                ? `${processedPersons.length.toLocaleString()}명`
-                : '–'}
-              {sortBy === 'influence' ? ' · 영향력순' : ''}
-            </Text>
-          </View>
-
-          <Pressable
-            onPress={() => {
-              haptics.selection()
-              setGroupByCentury((prev) => !prev)
-            }}
-            style={[
-              styles.modeToggle,
-              {
-                backgroundColor: groupByCentury
-                  ? colors.brand.primarySoft
-                  : colors.bg.subtle,
-                borderColor: groupByCentury
-                  ? colors.brand.primaryBorder
-                  : colors.border.default,
-              },
-            ]}
-          >
-            <Ionicons
-              name="layers-outline"
-              size={15}
-              color={groupByCentury ? colors.brand.primary : colors.text.secondary}
-            />
-            <Text
-              style={[
-                Typography.caption,
-                {
-                  color: groupByCentury ? colors.brand.primary : colors.text.secondary,
-                },
-              ]}
-            >
-              세기별 묶음
-            </Text>
-          </Pressable>
-        </View>
-      </View>
+      <TabHeader
+        title="인물"
+        note={[
+          personsQuery.data ? `${processedPersons.length.toLocaleString()}명` : '–',
+          sortBy === 'influence' ? '영향력순' : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        onOpenMenu={() => setDrawerOpen(true)}
+      >
+        <ChoiceChip
+          label="세기별"
+          selected={groupByCentury}
+          onPress={() => setGroupByCentury((prev) => !prev)}
+        />
+      </TabHeader>
 
       <View style={styles.searchWrap}>
         <SearchBar
@@ -260,187 +234,54 @@ export default function PersonsTabScreen() {
         onClose={() => setDrawerOpen(false)}
       />
 
-      {/* 정렬 · 필터 시트 */}
-      <Modal
+      <BottomSheet
         visible={filterSheetVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setFilterSheetVisible(false)}
+        title="어떻게 볼까요?"
+        onClose={() => setFilterSheetVisible(false)}
+        footer={
+          activeFilterCount > 0 ? (
+            <SheetButton
+              tone="quiet"
+              label="처음대로"
+              onPress={() => {
+                haptics.selection()
+                setSortBy('influence')
+                setOnlyMonarchs(false)
+                setOnlyAlive(false)
+              }}
+            />
+          ) : undefined
+        }
       >
-        <Pressable
-          style={[styles.sheetOverlay, { backgroundColor: colors.bg.overlay }]}
-          onPress={() => setFilterSheetVisible(false)}
-        >
-          <Pressable
-            onPress={(e) => e.stopPropagation()}
-            style={[
-              styles.sheetBox,
-              {
-                backgroundColor: colors.bg.elevated,
-                borderColor: colors.border.strong,
-              },
-            ]}
-          >
-            <View style={styles.sheetHeader}>
-              <Text style={[Typography.titleLg, { color: colors.text.primary }]}>
-                정렬 및 필터
-              </Text>
-              <Pressable
-                onPress={() => {
-                  setSortBy('influence')
-                  setOnlyMonarchs(false)
-                  setOnlyAlive(false)
-                }}
-              >
-                <Text style={[Typography.caption, { color: colors.brand.primary }]}>
-                  초기화
-                </Text>
-              </Pressable>
-            </View>
-
-            <Text style={[Typography.caption, { color: colors.text.muted }]}>
-              정렬 기준
-            </Text>
-            <View style={styles.optionWrap}>
-              {(
-                [
-                  { key: 'influence', label: '역사적 영향력순' },
-                  { key: 'birth_asc', label: '출생연도 고대 → 현대' },
-                  { key: 'birth_desc', label: '출생연도 현대 → 고대' },
-                  { key: 'recent', label: '최근 등록순' },
-                  { key: 'name', label: '이름 가나다순' },
-                ] as const
-              ).map((opt) => {
-                const active = sortBy === opt.key
-                return (
-                  <Pressable
-                    key={opt.key}
-                    onPress={() => {
-                      haptics.selection()
-                      setSortBy(opt.key)
-                    }}
-                    style={[
-                      styles.optPill,
-                      {
-                        backgroundColor: active
-                          ? colors.brand.primarySoft
-                          : colors.bg.subtle,
-                        borderColor: active
-                          ? colors.brand.primary
-                          : colors.border.default,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        Typography.caption,
-                        {
-                          color: active ? colors.brand.primary : colors.text.secondary,
-                        },
-                      ]}
-                    >
-                      {opt.label}
-                    </Text>
-                  </Pressable>
-                )
-              })}
-            </View>
-
-            <Text style={[Typography.caption, { color: colors.text.muted, marginTop: Space.sm }]}>
-              조건 필터
-            </Text>
-            <View style={styles.optionWrap}>
-              <Pressable
-                onPress={() => {
-                  haptics.selection()
-                  setOnlyMonarchs((v) => !v)
-                }}
-                style={[
-                  styles.optPill,
-                  {
-                    backgroundColor: onlyMonarchs
-                      ? colors.brand.primarySoft
-                      : colors.bg.subtle,
-                    borderColor: onlyMonarchs
-                      ? colors.brand.primary
-                      : colors.border.default,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    Typography.caption,
-                    { color: onlyMonarchs ? colors.brand.primary : colors.text.secondary },
-                  ]}
-                >
-                  군주·왕호 보유 인물만
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={() => {
-                  haptics.selection()
-                  setOnlyAlive((v) => !v)
-                }}
-                style={[
-                  styles.optPill,
-                  {
-                    backgroundColor: onlyAlive
-                      ? colors.brand.primarySoft
-                      : colors.bg.subtle,
-                    borderColor: onlyAlive
-                      ? colors.brand.primary
-                      : colors.border.default,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    Typography.caption,
-                    { color: onlyAlive ? colors.brand.primary : colors.text.secondary },
-                  ]}
-                >
-                  생존 인물만
-                </Text>
-              </Pressable>
-            </View>
-
-            <Pressable
-              onPress={() => setFilterSheetVisible(false)}
-              style={[styles.doneBtn, { backgroundColor: colors.brand.primary }]}
-            >
-              <Text style={[Typography.titleSm, { color: colors.brand.onPrimary }]}>
-                적용 완료
-              </Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
+        <SheetGroup label="차례">
+          {SORTS.map((option) => (
+            <ChoiceChip
+              key={option.key}
+              label={option.label}
+              selected={sortBy === option.key}
+              onPress={() => setSortBy(option.key)}
+            />
+          ))}
+        </SheetGroup>
+        <SheetGroup label="이런 사람만">
+          <ChoiceChip
+            label="임금"
+            selected={onlyMonarchs}
+            onPress={() => setOnlyMonarchs((prev) => !prev)}
+          />
+          <ChoiceChip
+            label="살아 있는 사람"
+            selected={onlyAlive}
+            onPress={() => setOnlyAlive((prev) => !prev)}
+          />
+        </SheetGroup>
+      </BottomSheet>
     </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: {
-    paddingHorizontal: Space.lg,
-    paddingTop: Space.sm,
-    paddingBottom: Space.sm,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  modeToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: Radii.pill,
-    borderWidth: 1,
-  },
   searchWrap: {
     paddingHorizontal: Space.lg,
     paddingBottom: Space.sm,
@@ -454,40 +295,5 @@ const styles = StyleSheet.create({
     gap: 7,
     paddingHorizontal: Space.lg,
     paddingVertical: 11,
-  },
-  sheetOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  sheetBox: {
-    borderTopLeftRadius: Radii.xl,
-    borderTopRightRadius: Radii.xl,
-    borderTopWidth: 1,
-    padding: Space.xl,
-    paddingBottom: 36,
-    gap: Space.md,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  optionWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Space.sm,
-  },
-  optPill: {
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: Radii.pill,
-    borderWidth: 1,
-  },
-  doneBtn: {
-    marginTop: Space.sm,
-    height: 46,
-    borderRadius: Radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 })

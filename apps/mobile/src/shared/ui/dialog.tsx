@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: BrandMark.background,
   },
-  title: { textAlign: 'center', fontWeight: '800', marginTop: 12 },
+  title: { textAlign: 'center', fontWeight: '700', marginTop: 12 },
   message: { flexGrow: 0, flexShrink: 1, marginTop: 6 },
   actions: { gap: 8, marginTop: 20 },
   actionsRow: { flexDirection: 'row', gap: 10 },

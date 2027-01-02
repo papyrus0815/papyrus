@@ -32,7 +32,7 @@ function SideColumn({ members }: { members: SideMembers }) {
             style={[
               styles.markRing,
               {
-                backgroundColor: colors.bg.elevated,
+                backgroundColor: colors.bg.subtle,
                 marginLeft: markIndex > 0 ? -10 : 0,
               },
             ]}
@@ -104,8 +104,8 @@ export function SideMatchup({
       style={({ pressed }) => [
         styles.card,
         {
-          backgroundColor: pressed ? colors.bg.cardHover : colors.bg.elevated,
-          borderColor: colors.border.default,
+          backgroundColor: colors.bg.subtle,
+          opacity: pressed ? 0.6 : 1,
         },
       ]}
     >
@@ -129,7 +129,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     rowGap: 18,
     borderRadius: Radii.lg,
-    borderWidth: 1,
     paddingVertical: Space.lg,
     paddingHorizontal: Space.sm,
   },

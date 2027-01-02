@@ -22,7 +22,7 @@ import {
   stripHtmlToPlain,
 } from '@/src/shared/lib/text'
 import { DateLine } from '@/src/shared/ui/date-line'
-import { DashedSlot, LineField } from '@/src/shared/ui/form-fields'
+import { EmptySlot, LineField } from '@/src/shared/ui/form-fields'
 import { PickRow } from '@/src/shared/ui/pick-row'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
 import { SheetSubject } from '@/src/shared/ui/sheet-group'
@@ -180,7 +180,7 @@ export function DynastySheet({
         />
       ) : (
         <>
-          <DashedSlot
+          <EmptySlot
             icon="person-outline"
             label="맨 처음 사람 고르기"
             hint="인물로 올라 있으면 골라 이어 주세요"
@@ -350,7 +350,7 @@ export function RuleSheet({
           onPress={() => setPicking(true)}
         />
       ) : (
-        <DashedSlot
+        <EmptySlot
           icon="flag-outline"
           label="어느 나라를 다스렸나요"
           onPress={() => setPicking(true)}

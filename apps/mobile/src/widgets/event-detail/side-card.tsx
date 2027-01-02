@@ -5,7 +5,7 @@ import type { EventSideUnitView } from '@/src/shared/api/types'
 import { haptics } from '@/src/shared/lib/haptics'
 import { keepWords, splitNameNote } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
-import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { Typography } from '@/src/shared/theme/tokens'
 import { CountryRow, PersonRow } from './participant-rows'
 import { DOCTRINE_FIELDS, SIDE_OUTCOME_LABELS, type SideMembers } from './participants.lib'
 
@@ -36,18 +36,10 @@ export function SideCard({
   const dividerStyle = [styles.group, { borderTopColor: colors.border.hairline }]
 
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: colors.bg.elevated,
-          borderColor: colors.border.default,
-        },
-      ]}
-    >
+    <View style={styles.side}>
       <View style={styles.header}>
         <View style={[styles.colorDot, { backgroundColor: color }]} />
-        <Text style={[Typography.titleLg, styles.title, { color: colors.text.primary }]}>
+        <Text style={[styles.name, { color: colors.text.primary }]}>
           {keepWords(sideName.main)}
           {sideName.note ? (
             <Text style={[Typography.caption, { color: colors.text.muted }]}>
@@ -206,22 +198,24 @@ export function SideCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: Radii.lg,
-    borderWidth: 1,
-    padding: Space.lg,
-    gap: 10,
+  name: {
+    flex: 1,
+    fontSize: 19,
+    lineHeight: 26,
+    fontWeight: '700',
+    letterSpacing: -0.4,
   },
+  side: { paddingVertical: 14, gap: 12 },
   header: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 9,
   },
   colorDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    marginTop: 5,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    marginTop: 8,
   },
   title: {
     flex: 1,

@@ -53,7 +53,6 @@ export function AliasSection({
 
   return (
     <DetailSection
-      icon="chatbubble-ellipses-outline"
       title="또 이렇게 불렸어요"
       count={aliases.length}
     >

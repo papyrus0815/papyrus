@@ -9,7 +9,7 @@ import {
 import { Ionicons } from '@expo/vector-icons'
 import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
-import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { Typography } from '@/src/shared/theme/tokens'
 import {
   ChoiceChip,
   FieldLabel,
@@ -56,15 +56,7 @@ export function NameCard({
 }) {
   const { colors } = useTheme()
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: colors.bg.elevated,
-          borderColor: colors.border.default,
-        },
-      ]}
-    >
+    <View style={styles.names}>
       <View style={styles.identity}>
         <Pressable
           accessibilityRole="button"
@@ -83,7 +75,7 @@ export function NameCard({
               styles.camera,
               {
                 backgroundColor: colors.brand.primary,
-                borderColor: colors.bg.elevated,
+                borderColor: colors.bg.canvas,
               },
             ]}
           >
@@ -188,15 +180,10 @@ export function NameCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: Radii.lg,
-    borderWidth: 1,
-    padding: Space.lg,
-    gap: 16,
-  },
+  names: { paddingTop: 8, paddingBottom: 14, gap: 20 },
   identity: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   identityText: { flex: 1, gap: 3 },
-  displayName: { fontSize: 23, lineHeight: 30, fontWeight: '800' },
+  displayName: { fontSize: 23, lineHeight: 30, fontWeight: '700' },
   camera: {
     position: 'absolute',
     right: -3,

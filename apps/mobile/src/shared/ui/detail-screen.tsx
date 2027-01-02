@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     lineHeight: 32,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.6,
   },
   metaStack: { gap: 8 },

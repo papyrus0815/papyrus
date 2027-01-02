@@ -42,10 +42,7 @@ export function RecentStrip({
             }}
             style={({ pressed }) => [
               styles.card,
-              {
-                borderColor: colors.border.default,
-                backgroundColor: pressed ? colors.bg.subtle : colors.bg.elevated,
-              },
+              { backgroundColor: colors.bg.subtle, opacity: pressed ? 0.6 : 1 },
             ]}
           >
             <RecordThumb {...item} size={38} />
@@ -74,7 +71,7 @@ export function RecentStrip({
 
 const styles = StyleSheet.create({
   stack: { gap: 10 },
-  title: { paddingHorizontal: Space.lg },
+  title: { paddingHorizontal: Space.lg, fontSize: 19, lineHeight: 26, fontWeight: '700' },
   row: { gap: 8, paddingHorizontal: Space.lg },
   card: {
     flexDirection: 'row',
@@ -84,7 +81,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 11,
     borderRadius: Radii.lg,
-    borderWidth: 1,
   },
   text: { flex: 1, gap: 1 },
 })

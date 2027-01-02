@@ -19,7 +19,7 @@ import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Typography } from '@/src/shared/theme/tokens'
 import { DateLine } from '@/src/shared/ui/date-line'
 import { EntityPickerModal } from '@/src/shared/ui/entity-picker-modal'
-import { ChoiceChip, DashedSlot, LineField } from '@/src/shared/ui/form-fields'
+import { ChoiceChip, EmptySlot, LineField } from '@/src/shared/ui/form-fields'
 import { RowIcon } from '@/src/shared/ui/list-row'
 import { PickRow } from '@/src/shared/ui/pick-row'
 import { SheetGroup } from '@/src/shared/ui/sheet-group'
@@ -152,7 +152,7 @@ export function EducationSheet({
           onPress={() => setPicking(true)}
         />
       ) : (
-        <DashedSlot
+        <EmptySlot
           icon="school-outline"
           label="학교"
           hint="대학, 사관학교, 서원, 수도원 학교…"

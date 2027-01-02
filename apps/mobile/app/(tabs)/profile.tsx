@@ -38,7 +38,7 @@ import {
 } from '@/src/shared/ui/entity-picker-modal'
 import {
   AvatarThumb,
-  RailTriggerButton,
+  TabHeader,
 } from '@/src/shared/ui/primitives'
 import { showDialog } from '@/src/shared/ui/dialog'
 import { BottomSheet } from '@/src/shared/ui/bottom-sheet'
@@ -241,17 +241,7 @@ export default function ProfileTabScreen() {
       edges={['top']}
       style={[styles.root, { backgroundColor: colors.bg.canvas }]}
     >
-      <View style={styles.header}>
-        <RailTriggerButton onPress={() => setDrawerOpen(true)} />
-        <Text
-          style={[
-            Typography.titleLg,
-            { color: colors.text.primary, fontWeight: '800' },
-          ]}
-        >
-          내 서재
-        </Text>
-      </View>
+      <TabHeader title="내 서재" onOpenMenu={() => setDrawerOpen(true)} />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.owner}>
@@ -293,7 +283,6 @@ export default function ProfileTabScreen() {
         </View>
 
         <DetailSection
-          icon="bookmark-outline"
           title="모아 둔 기록"
           count={bookmarks.length}
           rightAction={
@@ -330,7 +319,7 @@ export default function ProfileTabScreen() {
           )}
         </DetailSection>
 
-        <DetailSection icon="color-palette-outline" title="화면 밝기">
+        <DetailSection title="화면 밝기">
           <View style={[styles.themeRow, { backgroundColor: colors.bg.subtle }]}>
             {THEME_OPTIONS.map((option) => {
               const active = mode === option.key
@@ -345,13 +334,7 @@ export default function ProfileTabScreen() {
                   }}
                   style={[
                     styles.themeOption,
-                    active && {
-                      // 어두운 화면에서는 바탕보다 밝아야 고른 것으로 보인다
-                      backgroundColor:
-                        colors.scheme === 'dark'
-                          ? colors.border.strong
-                          : colors.bg.elevated,
-                    },
+                    active && { backgroundColor: colors.bg.picked },
                   ]}
                 >
                   <Ionicons
@@ -373,7 +356,7 @@ export default function ProfileTabScreen() {
           </View>
         </DetailSection>
 
-        <DetailSection icon="person-circle-outline" title="내 정보">
+        <DetailSection title="내 정보">
           <View>
             <SettingRow
               first
@@ -397,7 +380,7 @@ export default function ProfileTabScreen() {
           </View>
         </DetailSection>
 
-        <DetailSection icon="phone-portrait-outline" title="앱">
+        <DetailSection title="앱">
           <View>
             {Platform.OS !== 'web' ? (
               <SettingRow
@@ -610,13 +593,6 @@ function SettingRow({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Space.sm,
-    paddingHorizontal: Space.lg,
-    paddingVertical: Space.sm,
-  },
   scrollContent: {
     paddingHorizontal: Space.lg,
     paddingBottom: 40,
@@ -634,7 +610,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ownerName: { fontSize: 22, lineHeight: 30, fontWeight: '800', marginTop: 8 },
+  ownerName: { fontSize: 22, lineHeight: 30, fontWeight: '700', marginTop: 8 },
   themeRow: { flexDirection: 'row', borderRadius: Radii.md, padding: 4 },
   themeOption: {
     flex: 1,

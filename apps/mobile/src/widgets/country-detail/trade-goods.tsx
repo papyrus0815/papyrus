@@ -14,7 +14,7 @@ import type {
   TradeRecord,
 } from '@/src/shared/api/nation-records.types'
 import { EntityPickerModal } from '@/src/shared/ui/entity-picker-modal'
-import { ChoiceChip, DashedSlot, LineField, TextAddButton } from '@/src/shared/ui/form-fields'
+import { ChoiceChip, EmptySlot, LineField, TextAddButton } from '@/src/shared/ui/form-fields'
 import { RowIcon } from '@/src/shared/ui/list-row'
 import { PickRow } from '@/src/shared/ui/pick-row'
 import { SheetGroup, SheetSubject } from '@/src/shared/ui/sheet-group'
@@ -49,7 +49,7 @@ export function TradeGoods({
   const items = trade.items ?? []
   if (items.length === 0)
     return (
-      <DashedSlot
+      <EmptySlot
         icon="cube-outline"
         label="사고판 물건 적기"
         hint="무엇을 어느 나라와 주고받았는지"
@@ -209,7 +209,7 @@ export function TradeItemSheet({
               onPress={() => setPicking('goods')}
             />
           ) : (
-            <DashedSlot
+            <EmptySlot
               icon="cube-outline"
               label="어떤 물건인가요"
               hint="나라만 적으려면 비워 두세요"
@@ -224,7 +224,7 @@ export function TradeItemSheet({
               onPress={() => setPicking('partner')}
             />
           ) : (
-            <DashedSlot
+            <EmptySlot
               icon="flag-outline"
               label="어느 나라와 주고받았나요"
               hint="모르면 비워 두세요"

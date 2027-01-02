@@ -18,6 +18,8 @@ export interface ColorPalette {
     card: string
     cardHover: string
     subtle: string
+    /** 옅은 바탕 위에서 고른 칸 — 어두운 화면에서도 바탕보다 밝다 */
+    picked: string
     input: string
     overlay: string
     floating: string
@@ -86,8 +88,9 @@ export const DarkPalette: ColorPalette = {
     elevated: '#1C1C1E',
     card: '#1C1C1E',
     cardHover: '#262628',
-    subtle: '#2A2A2D',
-    input: '#19191B',
+    subtle: '#242427',
+    picked: '#48484C',
+    input: '#242427',
     overlay: 'rgba(0, 0, 0, 0.66)',
     floating: 'rgba(28, 28, 30, 0.96)',
   },
@@ -134,19 +137,20 @@ export const LightPalette: ColorPalette = {
   scheme: 'light',
   bg: {
     rail: '#F4F4F5',
-    canvas: '#F7F7F8',
+    canvas: '#FFFFFF',
     elevated: '#FFFFFF',
     card: '#FFFFFF',
     cardHover: '#F4F4F5',
-    subtle: '#EFEFF1',
-    input: '#FFFFFF',
+    subtle: '#F4F4F5',
+    picked: '#FFFFFF',
+    input: '#F4F4F5',
     overlay: 'rgba(20, 20, 22, 0.40)',
     floating: 'rgba(255, 255, 255, 0.96)',
   },
   border: {
-    hairline: '#F1F1F2',
-    default: '#E6E6E8',
-    glass: '#E6E6E8',
+    hairline: '#EFEFF1',
+    default: '#E8E8EB',
+    glass: '#E8E8EB',
     strong: '#D4D4D7',
     accent: 'rgba(44, 44, 46, 0.30)',
     focus: '#2C2C2E',
@@ -154,7 +158,7 @@ export const LightPalette: ColorPalette = {
   text: {
     primary: '#1C1C1E',
     secondary: '#55555A',
-    muted: '#8A8A90',
+    muted: '#85858B',
     inverse: '#FFFFFF',
     accent: '#2C2C2E',
     danger: '#E11D48',
@@ -165,7 +169,7 @@ export const LightPalette: ColorPalette = {
     hover: '#1C1C1E',
     secondary: '#48484A',
     cyan: '#0EA5E9',
-    primarySoft: '#EFEFF1',
+    primarySoft: '#F4F4F5',
     primaryBorder: '#D0D0D4',
     onPrimary: '#FFFFFF',
     onTone: '#FFFFFF',
@@ -196,10 +200,10 @@ export const Space = {
 
 export const Radii = {
   xs: 8,
-  sm: 12,
-  md: 16,
-  lg: 20,
-  xl: 24,
+  sm: 10,
+  md: 14,
+  lg: 16,
+  xl: 20,
   pill: 9999,
 } as const
 
@@ -211,16 +215,16 @@ export const Typography = {
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'] as FontVariant[],
   },
-  hero: { fontSize: 28, lineHeight: 34, fontWeight: '800' as const, letterSpacing: -0.6 },
-  titleXl: { fontSize: 20, lineHeight: 26, fontWeight: '700' as const, letterSpacing: -0.3 },
-  titleLg: { fontSize: 16, lineHeight: 22, fontWeight: '600' as const, letterSpacing: -0.2 },
-  titleMd: { fontSize: 14.5, lineHeight: 20, fontWeight: '600' as const, letterSpacing: -0.1 },
-  titleSm: { fontSize: 13, lineHeight: 18, fontWeight: '600' as const },
-  bodyLg: { fontSize: 15, lineHeight: 24, fontWeight: '400' as const },
-  bodyMd: { fontSize: 13.5, lineHeight: 20, fontWeight: '400' as const },
-  bodySm: { fontSize: 12.5, lineHeight: 18, fontWeight: '400' as const },
-  caption: { fontSize: 12, lineHeight: 16, fontWeight: '500' as const },
-  micro: { fontSize: 11, lineHeight: 14, fontWeight: '600' as const },
+  hero: { fontSize: 28, lineHeight: 34, fontWeight: '700' as const, letterSpacing: -0.6 },
+  titleXl: { fontSize: 22, lineHeight: 30, fontWeight: '700' as const, letterSpacing: -0.3 },
+  titleLg: { fontSize: 17, lineHeight: 24, fontWeight: '600' as const, letterSpacing: -0.2 },
+  titleMd: { fontSize: 15.5, lineHeight: 21, fontWeight: '600' as const, letterSpacing: -0.1 },
+  titleSm: { fontSize: 14, lineHeight: 19, fontWeight: '600' as const },
+  bodyLg: { fontSize: 16, lineHeight: 26, fontWeight: '400' as const },
+  bodyMd: { fontSize: 14.5, lineHeight: 22, fontWeight: '400' as const },
+  bodySm: { fontSize: 13.5, lineHeight: 19, fontWeight: '400' as const },
+  caption: { fontSize: 13, lineHeight: 18, fontWeight: '500' as const },
+  micro: { fontSize: 11.5, lineHeight: 15, fontWeight: '600' as const },
 } as const
 
 /**

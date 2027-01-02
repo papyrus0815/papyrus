@@ -30,7 +30,7 @@ import { showDialog } from '@/src/shared/ui/dialog'
 import { EntityPickerModal } from '@/src/shared/ui/entity-picker-modal'
 import {
   ChoiceChip,
-  DashedSlot,
+  EmptySlot,
   LineField,
   SheetButton,
 } from '@/src/shared/ui/form-fields'
@@ -333,7 +333,7 @@ export function TenureSheet({
           onPress={() => setPicking('nation')}
         />
       ) : (
-        <DashedSlot
+        <EmptySlot
           icon="flag-outline"
           label="나라"
           hint="그 자리가 있던 나라"
@@ -348,7 +348,7 @@ export function TenureSheet({
           onPress={() => setPicking('position')}
         />
       ) : (
-        <DashedSlot
+        <EmptySlot
           icon="briefcase-outline"
           label="자리"
           hint={nation ? '왕, 총리, 대사, 사령관…' : '나라를 먼저 골라 주세요'}

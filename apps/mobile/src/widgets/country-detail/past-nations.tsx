@@ -34,7 +34,7 @@ export function PastNations({ linked }: { linked: readonly LinkedCountry[] }) {
   const items = isSorted && group ? group.items : linked
 
   return (
-    <DetailSection icon="hourglass-outline" title="걸어온 나라" count={linked.length}>
+    <DetailSection title="걸어온 나라" count={linked.length}>
       {isSorted && groups.length > 1 ? (
         <SideScroll contentContainerStyle={styles.chips}>
           {groups.map((item) => (

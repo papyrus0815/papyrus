@@ -1,32 +1,19 @@
 import React from 'react'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { Tabs } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { haptics } from '@/src/shared/lib/haptics'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 
-function TabPillIcon({
+function TabIcon({
   name,
   color,
-  focused,
-  activeBg,
 }: {
   name: keyof typeof Ionicons.glyphMap
   color: string
-  focused: boolean
-  activeBg: string
 }) {
-  return (
-    <View
-      style={[
-        styles.iconPill,
-        focused && { backgroundColor: activeBg },
-      ]}
-    >
-      <Ionicons name={name} size={19} color={color} />
-    </View>
-  )
+  return <Ionicons name={name} size={24} color={color} />
 }
 
 export default function TabsLayout() {
@@ -46,10 +33,10 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.brand.primary,
         tabBarInactiveTintColor: colors.text.muted,
         tabBarStyle: {
-          backgroundColor: colors.bg.elevated,
+          backgroundColor: colors.bg.canvas,
           borderTopColor: colors.border.default,
           borderTopWidth: StyleSheet.hairlineWidth,
-          height: 62 + bottomPad,
+          height: 58 + bottomPad,
           paddingTop: 6,
           paddingBottom: bottomPad,
         },
@@ -65,11 +52,9 @@ export default function TabsLayout() {
         options={{
           title: '홈',
           tabBarIcon: ({ color, focused }) => (
-            <TabPillIcon
+            <TabIcon
               name={focused ? 'home' : 'home-outline'}
               color={color}
-              focused={focused}
-              activeBg={colors.brand.primarySoft}
             />
           ),
         }}
@@ -79,11 +64,9 @@ export default function TabsLayout() {
         options={{
           title: '국가',
           tabBarIcon: ({ color, focused }) => (
-            <TabPillIcon
+            <TabIcon
               name={focused ? 'globe' : 'globe-outline'}
               color={color}
-              focused={focused}
-              activeBg={colors.brand.primarySoft}
             />
           ),
         }}
@@ -93,11 +76,9 @@ export default function TabsLayout() {
         options={{
           title: '인물',
           tabBarIcon: ({ color, focused }) => (
-            <TabPillIcon
+            <TabIcon
               name={focused ? 'people' : 'people-outline'}
               color={color}
-              focused={focused}
-              activeBg={colors.brand.primarySoft}
             />
           ),
         }}
@@ -107,11 +88,9 @@ export default function TabsLayout() {
         options={{
           title: '사건',
           tabBarIcon: ({ color, focused }) => (
-            <TabPillIcon
+            <TabIcon
               name={focused ? 'book' : 'book-outline'}
               color={color}
-              focused={focused}
-              activeBg={colors.brand.primarySoft}
             />
           ),
         }}
@@ -121,11 +100,9 @@ export default function TabsLayout() {
         options={{
           title: '내 서재',
           tabBarIcon: ({ color, focused }) => (
-            <TabPillIcon
+            <TabIcon
               name={focused ? 'person-circle' : 'person-circle-outline'}
               color={color}
-              focused={focused}
-              activeBg={colors.brand.primarySoft}
             />
           ),
         }}
@@ -133,13 +110,3 @@ export default function TabsLayout() {
     </Tabs>
   )
 }
-
-const styles = StyleSheet.create({
-  iconPill: {
-    width: 42,
-    height: 26,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-})

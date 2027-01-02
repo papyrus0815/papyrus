@@ -59,7 +59,7 @@ export function ListRow({
       }
       style={({ pressed }) => [
         styles.row,
-        { backgroundColor: pressed ? colors.bg.cardHover : colors.bg.elevated },
+        pressed && { backgroundColor: colors.bg.cardHover },
       ]}
     >
       {leading}
@@ -110,7 +110,7 @@ export function RowDivider({ indent = LEADING_SIZE + GAP }: { indent?: number })
     <View
       style={[
         styles.divider,
-        { backgroundColor: colors.bg.elevated, paddingLeft: Space.lg + indent },
+        { paddingLeft: Space.lg + indent },
       ]}
     >
       <View style={[styles.dividerLine, { backgroundColor: colors.border.hairline }]} />
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     gap: 5,
     height: 46,
   },
-  moreText: { fontSize: 13.5, fontWeight: '600' },
+  moreText: { fontSize: 14, fontWeight: '600' },
   rowIcon: {
     width: LEADING_SIZE,
     height: LEADING_SIZE,
@@ -199,13 +199,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: GAP,
     paddingHorizontal: Space.lg,
-    paddingVertical: 11,
+    paddingVertical: 12,
   },
   body: { flex: 1, gap: 2 },
   title: {
-    fontSize: 15.5,
-    lineHeight: 21,
-    fontWeight: '700',
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
     letterSpacing: -0.3,
   },
   meta: { fontVariant: ['tabular-nums'] },

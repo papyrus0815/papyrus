@@ -7,7 +7,7 @@ import type {
 } from '@/src/shared/api/nation-records.types'
 import { preserveRichHtmlIfUnchanged, stripHtmlToPlain } from '@/src/shared/lib/text'
 import { EntityPickerModal } from '@/src/shared/ui/entity-picker-modal'
-import { ChoiceChip, DashedSlot, LineField } from '@/src/shared/ui/form-fields'
+import { ChoiceChip, EmptySlot, LineField } from '@/src/shared/ui/form-fields'
 import { RowIcon } from '@/src/shared/ui/list-row'
 import { PickRow } from '@/src/shared/ui/pick-row'
 import { SheetGroup, SheetSubject } from '@/src/shared/ui/sheet-group'
@@ -115,7 +115,7 @@ export function CabinetPartySheet({
           onPress={() => setPicking(true)}
         />
       ) : (
-        <DashedSlot
+        <EmptySlot
           icon="megaphone-outline"
           label="어느 정당인가요"
           hint={

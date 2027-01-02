@@ -7,7 +7,7 @@ import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Typography } from '@/src/shared/theme/tokens'
 import { DetailSection } from '@/src/shared/ui/detail-section'
-import { ChoiceChip, DashedSlot } from '@/src/shared/ui/form-fields'
+import { ChoiceChip, EmptySlot } from '@/src/shared/ui/form-fields'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
 import { CountryMark } from '@/src/widgets/event-detail/participant-rows'
 import type { ParentDraft, PersonDraft } from './person-draft'
@@ -46,7 +46,7 @@ export function BelongStep({
   return (
     <>
       {nation ? (
-        <DetailSection icon="flag-outline" title="나라">
+        <DetailSection title="나라">
           <PickedRow
             mark={<CountryMark country={nation} size={44} />}
             name={nation.name}
@@ -57,7 +57,7 @@ export function BelongStep({
           />
         </DetailSection>
       ) : (
-        <DashedSlot
+        <EmptySlot
           card
           icon="flag-outline"
           label="나라"
@@ -67,7 +67,7 @@ export function BelongStep({
         />
       )}
 
-      <DetailSection icon="people-outline" title="부모">
+      <DetailSection title="부모">
         <View style={styles.parents}>
           <ParentSlot
             label="아버지"
@@ -87,7 +87,7 @@ export function BelongStep({
       </DetailSection>
 
       {draft.dynastyId ? (
-        <DetailSection icon="shield-outline" title="가문">
+        <DetailSection title="가문">
           <PickedRow
             mark={
               <AvatarThumb
@@ -106,7 +106,7 @@ export function BelongStep({
         </DetailSection>
       ) : (
         <>
-          <DashedSlot
+          <EmptySlot
             card
             icon="shield-outline"
             label="가문"
@@ -206,8 +206,7 @@ function ParentSlot({
         style={({ pressed }) => [
           styles.parent,
           {
-            borderColor: parent ? colors.border.default : colors.border.strong,
-            borderStyle: parent ? 'solid' : 'dashed',
+            backgroundColor: colors.bg.subtle,
             opacity: pressed ? 0.6 : 1,
           },
         ]}
@@ -220,7 +219,7 @@ function ParentSlot({
           />
         ) : (
           <View
-            style={[styles.emptyFace, { backgroundColor: colors.bg.subtle }]}
+            style={[styles.emptyFace, { backgroundColor: colors.bg.elevated }]}
           >
             <Ionicons name="add" size={24} color={colors.text.secondary} />
           </View>
@@ -272,8 +271,7 @@ const styles = StyleSheet.create({
     minHeight: 168,
     paddingVertical: 14,
     paddingHorizontal: 8,
-    borderRadius: Radii.md,
-    borderWidth: 1,
+    borderRadius: Radii.lg,
   },
   parentName: {
     fontSize: 14,

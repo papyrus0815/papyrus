@@ -129,7 +129,6 @@ export function TimelineTab({
     <View style={styles.stack}>
       {isCollection || childEvents.length > 0 || phases.length > 0 ? (
         <DetailSection
-          icon="git-branch-outline"
           title={phases.length > 0 ? '국면과 하위 사건' : '하위 사건'}
           count={childEvents.length}
           rightAction={
@@ -221,7 +220,6 @@ export function TimelineTab({
 
       {extraChildren.length > 0 ? (
         <DetailSection
-          icon="git-network-outline"
           title="함께 묶인 사건"
           count={extraChildren.length}
         >

@@ -79,10 +79,7 @@ export function SidesBoard({
                 }}
                 style={[
                   styles.outcome,
-                  {
-                    backgroundColor: colors.bg.elevated,
-                    borderColor: colors.border.default,
-                  },
+                  { backgroundColor: colors.bg.picked },
                 ]}
               >
                 <Text
@@ -191,7 +188,6 @@ const styles = StyleSheet.create({
     height: 30,
     paddingHorizontal: 11,
     borderRadius: Radii.pill,
-    borderWidth: 1,
   },
   addSide: {
     alignSelf: 'center',

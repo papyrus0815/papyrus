@@ -78,7 +78,6 @@ export function ChildOutcomesSection({ outcomes }: { outcomes: ChildOutcomes }) 
   const { colors } = useTheme()
   return (
     <DetailSection
-      icon="trophy-outline"
       title="하위 사건의 승패"
       count={outcomes.rows.length}
     >
@@ -124,7 +123,6 @@ export function ChildRelationsSection({
 }) {
   return (
     <DetailSection
-      icon="git-network-outline"
       title="하위 사건에서 이어진 일"
       count={links.length}
     >

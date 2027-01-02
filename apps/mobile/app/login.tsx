@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
   hello: {
     fontSize: 27,
     lineHeight: 37,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.7,
     textAlign: 'center',
     color: INK,
@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
     borderRadius: Radii.pill,
     backgroundColor: INK,
   },
-  enterText: { fontSize: 17, fontWeight: '800', color: PAPER },
+  enterText: { fontSize: 17, fontWeight: '700', color: PAPER },
   dimmed: { opacity: 0.8 },
   server: { alignSelf: 'center', paddingVertical: 10 },
   serverUrgent: { color: INK, textDecorationLine: 'underline' },

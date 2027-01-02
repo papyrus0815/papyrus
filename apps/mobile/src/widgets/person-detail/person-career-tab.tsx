@@ -156,7 +156,6 @@ export function PersonCareerTab({ person }: { person: PersonDetail }) {
     <>
       {officeRows.length > 0 ? (
         <DetailSection
-          icon="ribbon-outline"
           title="지낸 자리"
           count={officeRows.length}
           rightAction={
@@ -194,7 +193,6 @@ export function PersonCareerTab({ person }: { person: PersonDetail }) {
 
       {educations.length > 0 ? (
         <DetailSection
-          icon="school-outline"
           title="배운 곳"
           count={educations.length}
           rightAction={
@@ -222,7 +220,6 @@ export function PersonCareerTab({ person }: { person: PersonDetail }) {
 
       {awards.length > 0 ? (
         <DetailSection
-          icon="medal-outline"
           title="받은 상과 훈장"
           count={awards.length}
           rightAction={
@@ -250,7 +247,6 @@ export function PersonCareerTab({ person }: { person: PersonDetail }) {
 
       {successionRows.length > 0 ? (
         <DetailSection
-          icon="swap-vertical-outline"
           title="앞사람과 뒷사람"
           count={successionRows.length}
         >
@@ -298,7 +294,6 @@ export function PersonCareerTab({ person }: { person: PersonDetail }) {
 
       {person.countryAffiliations && person.countryAffiliations.length > 0 ? (
         <DetailSection
-          icon="flag-outline"
           title="속한 나라"
           count={person.countryAffiliations.length}
         >
@@ -340,7 +335,6 @@ export function PersonCareerTab({ person }: { person: PersonDetail }) {
         <LoadingState label="같은 때의 통치자를 찾고 있어요" />
       ) : rulers.length > 0 ? (
         <DetailSection
-          icon="earth-outline"
           title="같은 때 다른 나라의 통치자"
           count={rulers.length}
         >

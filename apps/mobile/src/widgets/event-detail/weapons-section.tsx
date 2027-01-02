@@ -31,7 +31,6 @@ export function WeaponsSection({
   const divider = { borderTopColor: colors.border.hairline }
   return (
     <DetailSection
-      icon="construct-outline"
       title="쓰인 병기"
       count={armed.reduce((total, side) => total + side.rows.length, 0)}
       rightAction={<SectionAddButton label="병기 추가" onPress={onAdd} />}

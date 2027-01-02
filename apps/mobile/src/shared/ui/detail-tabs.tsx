@@ -80,7 +80,7 @@ export function DetailTabs<Key extends string>({
   })
   const barStyle = {
     backgroundColor: colors.bg.canvas,
-    borderBottomColor: colors.border.default,
+    borderBottomColor: colors.border.hairline,
   }
   return scrolls ? (
     <ScrollView

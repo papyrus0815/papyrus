@@ -7,7 +7,7 @@ import { nav } from '@/src/shared/lib/nav'
 import { formatPersonDisplayName, keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Typography } from '@/src/shared/theme/tokens'
-import { DashedSlot, TextAddButton } from '@/src/shared/ui/form-fields'
+import { EmptySlot, TextAddButton } from '@/src/shared/ui/form-fields'
 import { ListRow, RowGroup, RowIcon } from '@/src/shared/ui/list-row'
 import { ErrorState, LoadingState } from '@/src/shared/ui/primitives'
 import { RichContent } from '@/src/shared/ui/rich-content'
@@ -154,7 +154,7 @@ export function ElectionResults({
   )
   const partySlot =
     !isBallot && parties.length === 0 ? (
-      <DashedSlot
+      <EmptySlot
         key="party"
         icon="bar-chart-outline"
         label="정당 결과 적기"
@@ -164,7 +164,7 @@ export function ElectionResults({
     ) : null
   const personSlot =
     !isBallot && people.length === 0 ? (
-      <DashedSlot
+      <EmptySlot
         key="person"
         icon="person-add-outline"
         label="후보 적기"
@@ -230,7 +230,7 @@ export function ElectionResults({
           <TextAddButton label="답 더 적기" onPress={editBallot(null)} />
         </View>
       ) : isBallot ? (
-        <DashedSlot
+        <EmptySlot
           icon="checkbox-outline"
           label="답 적기"
           hint="찬성과 반대가 얼마나 나왔는지"
@@ -334,7 +334,7 @@ export function CabinetMembers({
           />
         </View>
       ) : (
-        <DashedSlot
+        <EmptySlot
           icon="megaphone-outline"
           label="함께한 정당 적기"
           hint="어느 정당이 이끌고 누가 손잡았는지"
@@ -359,7 +359,7 @@ export function CabinetMembers({
         </View>
       ) : null}
       {people.length <= 1 ? (
-        <DashedSlot
+        <EmptySlot
           icon="people-outline"
           label="각료 고르기"
           hint="그때 자리에 있던 사람 가운데 골라요"

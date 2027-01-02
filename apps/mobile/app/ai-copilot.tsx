@@ -198,8 +198,7 @@ export default function AiCopilotScreen() {
                     style={({ pressed }) => [
                       styles.sample,
                       {
-                        backgroundColor: colors.bg.elevated,
-                        borderColor: colors.border.default,
+                        backgroundColor: colors.bg.subtle,
                         opacity: pressed ? 0.7 : 1,
                       },
                     ]}
@@ -388,15 +387,7 @@ function Answer({ response }: { response: RagQueryResponse }) {
   const { colors } = useTheme()
   const citations = response.citations ?? []
   return (
-    <View
-      style={[
-        styles.answer,
-        {
-          backgroundColor: colors.bg.elevated,
-          borderColor: colors.border.default,
-        },
-      ]}
-    >
+    <View style={styles.answer}>
       <RichContent content={response.answer} maxBlocksBeforeFold={14} />
       {response.fallbackNotice ? (
         <Text style={[Typography.bodySm, { color: colors.text.muted }]}>
@@ -482,7 +473,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderRadius: Radii.lg,
-    borderWidth: 1,
   },
   turn: { gap: 12 },
   bubble: {
@@ -495,12 +485,7 @@ const styles = StyleSheet.create({
   },
   waiting: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   failed: { gap: 8 },
-  answer: {
-    borderRadius: Radii.lg,
-    borderWidth: 1,
-    padding: Space.lg,
-    gap: 16,
-  },
+  answer: { gap: 16 },
   citation: {
     flexDirection: 'row',
     alignItems: 'center',

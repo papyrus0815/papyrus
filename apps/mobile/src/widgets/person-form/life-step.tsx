@@ -25,7 +25,7 @@ export function LifeStep({
   const lived = livedYears(draft)
   return (
     <>
-      <DetailSection icon="sunny-outline" title="태어남">
+      <DetailSection title="태어남">
         <DateLine
           hideLabel
           label="태어난 날"
@@ -48,7 +48,7 @@ export function LifeStep({
         />
       </DetailSection>
 
-      <DetailSection icon="moon-outline" title="세상을 떠남">
+      <DetailSection title="세상을 떠남">
         <DateLine
           hideLabel
           label="떠난 날"

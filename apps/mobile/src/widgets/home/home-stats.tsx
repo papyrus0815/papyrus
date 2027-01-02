@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: Space.lg,
   },
-  title: { flex: 1, fontWeight: '800' },
+  title: { flex: 1, fontSize: 19, lineHeight: 26, fontWeight: '700' },
   note: { paddingHorizontal: Space.lg },
   axes: { flexDirection: 'row', gap: 14 },
   centuries: {

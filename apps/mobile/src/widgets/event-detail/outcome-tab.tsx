@@ -174,7 +174,6 @@ export function OutcomeTab({
 
       {hasNumbers ? (
         <DetailSection
-          icon="stats-chart-outline"
           title="병력과 피해"
           rightAction={
             <SectionAddButton
@@ -218,7 +217,6 @@ export function OutcomeTab({
 
       {territories.length > 0 ? (
         <DetailSection
-          icon="map-outline"
           title="넘어간 땅"
           count={territories.length}
           rightAction={
@@ -242,7 +240,7 @@ export function OutcomeTab({
       ) : null}
 
       {statehood.length > 0 ? (
-        <DetailSection icon="flag-outline" title="생기거나 사라진 나라">
+        <DetailSection title="생기거나 사라진 나라">
           <View>
             {statehood.map((country) => (
               <CountryRow
@@ -256,7 +254,6 @@ export function OutcomeTab({
 
       {event.accessions && event.accessions.length > 0 ? (
         <DetailSection
-          icon="ribbon-outline"
           title="이때 시작된 자리"
           count={event.accessions.length}
         >
@@ -299,7 +296,6 @@ export function OutcomeTab({
 
       {event.politicalSystemsFounded && event.politicalSystemsFounded.length > 0 ? (
         <DetailSection
-          icon="library-outline"
           title="새로 선 정치 체제"
           count={event.politicalSystemsFounded.length}
         >
@@ -331,7 +327,6 @@ export function OutcomeTab({
 
       {event.elections && event.elections.length > 0 ? (
         <DetailSection
-          icon="checkbox-outline"
           title="관련 선거"
           count={event.elections.length}
         >

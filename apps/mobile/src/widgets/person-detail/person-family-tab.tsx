@@ -152,7 +152,6 @@ export function PersonFamilyTab({ person }: { person: PersonDetail }) {
       ) : (
         <>
           <DetailSection
-            icon="git-network-outline"
             title="가계도"
             rightAction={
               <Pressable
@@ -183,7 +182,6 @@ export function PersonFamilyTab({ person }: { person: PersonDetail }) {
             />
           </DetailSection>
           <DetailSection
-            icon="people-outline"
             title="가족"
             count={rows.length}
             rightAction={

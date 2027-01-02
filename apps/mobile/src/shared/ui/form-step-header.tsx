@@ -52,7 +52,7 @@ export function FormStepHeader<StepKey extends string>({
               }}
               style={[
                 styles.step,
-                active && { backgroundColor: colors.bg.elevated },
+                active && { backgroundColor: colors.bg.picked },
               ]}
             >
               <Text

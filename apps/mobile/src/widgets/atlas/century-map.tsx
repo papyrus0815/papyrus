@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  count: { fontSize: 11.5, lineHeight: 15, fontWeight: '800' },
+  count: { fontSize: 11.5, lineHeight: 15, fontWeight: '700' },
   back: {
     position: 'absolute',
     top: 10,

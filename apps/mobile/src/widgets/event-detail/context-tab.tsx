@@ -139,7 +139,6 @@ export function ContextTab({
       ) : null}
       {sortedRelations.length > 0 ? (
         <DetailSection
-          icon="git-compare-outline"
           title="앞뒤로 이어진 사건"
           count={relations.length}
           rightAction={
@@ -210,7 +209,6 @@ export function ContextTab({
 
       {event.treaties && event.treaties.length > 0 ? (
         <DetailSection
-          icon="document-text-outline"
           title="관련 조약"
           count={event.treaties.length}
         >
@@ -276,7 +274,6 @@ export function ContextTab({
 
       {warDeclarations.length > 0 ? (
         <DetailSection
-          icon="flag-outline"
           title="선전포고"
           count={warDeclarations.length}
         >
@@ -317,7 +314,6 @@ export function ContextTab({
 
       {contextLinks.length > 0 ? (
         <DetailSection
-          icon="layers-outline"
           title="법령과 환경"
           count={contextLinks.length}
         >

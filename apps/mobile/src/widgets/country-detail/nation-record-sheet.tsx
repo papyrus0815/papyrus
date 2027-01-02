@@ -19,7 +19,7 @@ import {
 } from '@/src/shared/lib/date-field'
 import { preserveRichHtmlIfUnchanged, stripHtmlToPlain } from '@/src/shared/lib/text'
 import { DateLine, type HistoricalDateFieldValue } from '@/src/shared/ui/date-line'
-import { ChoiceChip, DashedSlot, LineField } from '@/src/shared/ui/form-fields'
+import { ChoiceChip, EmptySlot, LineField } from '@/src/shared/ui/form-fields'
 import { PickRow } from '@/src/shared/ui/pick-row'
 import { SheetGroup } from '@/src/shared/ui/sheet-group'
 import { CountryMark } from '@/src/widgets/event-detail/participant-rows'
@@ -199,7 +199,7 @@ export function NationRecordSheet({
             />
           ))}
           {partners.length === 0 ? (
-            <DashedSlot
+            <EmptySlot
               icon="flag-outline"
               label="함께 서명한 나라"
               hint="이 나라는 이미 들어가 있어요. 상대 나라를 골라 주세요"

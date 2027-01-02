@@ -28,13 +28,12 @@ export function SectionAddButton({
         styles.pill,
         {
           backgroundColor: colors.brand.primarySoft,
-          borderColor: colors.brand.primaryBorder,
           opacity: pressed ? 0.6 : 1,
         },
       ]}
     >
-      <Ionicons name="add" size={13} color={colors.brand.primary} />
-      <Text style={[Typography.micro, { color: colors.brand.primary }]}>추가</Text>
+      <Ionicons name="add" size={16} color={colors.brand.primary} />
+      <Text style={[Typography.titleSm, { color: colors.brand.primary }]}>추가</Text>
     </Pressable>
   )
 }
@@ -44,9 +43,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    height: 32,
+    paddingLeft: 9,
+    paddingRight: 12,
     borderRadius: Radii.pill,
-    borderWidth: 1,
   },
 })

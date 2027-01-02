@@ -47,7 +47,7 @@ export function EventListRow({
   const placeLine = formatCountryLine(event, 3) ?? event.location
 
   return (
-    <View style={{ backgroundColor: colors.bg.elevated }}>
+    <View>
       <Pressable
         accessibilityHint="길게 누르면 책갈피·수정·공유"
         onPress={() => {
@@ -200,9 +200,9 @@ const styles = StyleSheet.create({
   },
   body: { flex: 1, gap: 2 },
   title: {
-    fontSize: 15.5,
-    lineHeight: 21,
-    fontWeight: '700',
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
     letterSpacing: -0.3,
   },
   meta: { fontVariant: ['tabular-nums'] },

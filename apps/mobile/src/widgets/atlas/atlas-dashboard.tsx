@@ -9,7 +9,7 @@ import { haptics } from '@/src/shared/lib/haptics'
 import { nav, type RecordKind } from '@/src/shared/lib/nav'
 import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
-import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { Space, Typography } from '@/src/shared/theme/tokens'
 import { ColumnChart } from '@/src/shared/ui/column-chart'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { ListRow, RowGroup } from '@/src/shared/ui/list-row'
@@ -138,7 +138,7 @@ function ThenNations({
     .map(({ nation }) => nation)
 
   return (
-    <DetailSection icon="earth-outline" title="그때 어떤 나라가 있었나">
+    <DetailSection title="그때 어떤 나라가 있었나">
       <ColumnChart
         columns={centuries.map(({ century, nations: then }) => ({
           key: String(century),
@@ -313,10 +313,7 @@ export function AtlasDashboard({
             }}
             style={({ pressed }) => [
               styles.total,
-              {
-                borderColor: colors.border.default,
-                backgroundColor: pressed ? colors.bg.subtle : colors.bg.elevated,
-              },
+              { opacity: pressed ? 0.5 : 1 },
             ]}
           >
             <Text style={[styles.totalCount, { color: colors.text.primary }]}>
@@ -329,7 +326,7 @@ export function AtlasDashboard({
       <RecentStrip title="방금 본 나라" kinds={NATION_KINDS} />
       <View style={styles.cards}>
         <ThenNations nations={states} onOpenCentury={onOpenCentury} />
-        <DetailSection icon="bar-chart-outline" title="사건이 많은 나라">
+        <DetailSection title="사건이 많은 나라">
           {busiest.length > 0 ? (
             <RankRows rows={busiest} />
           ) : (
@@ -345,7 +342,7 @@ export function AtlasDashboard({
           )}
         </DetailSection>
         {longest.length > 1 ? (
-          <DetailSection icon="infinite-outline" title="가장 오래 이어진 나라">
+          <DetailSection title="가장 오래 이어진 나라">
             <RankRows rows={longest} />
           </DetailSection>
         ) : null}
@@ -362,10 +359,7 @@ const styles = StyleSheet.create({
   totals: { flexDirection: 'row', gap: 8, paddingHorizontal: Space.lg },
   total: {
     flex: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: Radii.lg,
-    borderWidth: 1,
+    paddingVertical: 4,
   },
   totalCount: {
     fontSize: 22,

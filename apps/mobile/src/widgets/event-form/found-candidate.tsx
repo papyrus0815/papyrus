@@ -29,8 +29,8 @@ export function FoundCandidate({
 }) {
   const { colors } = useTheme()
   return (
-    <View style={[styles.card, { borderColor: colors.border.strong }]}>
-      <View style={[styles.mark, { backgroundColor: colors.brand.primarySoft }]}>
+    <View style={[styles.card, { backgroundColor: colors.bg.subtle }]}>
+      <View style={[styles.mark, { backgroundColor: colors.bg.elevated }]}>
         <Ionicons name={icon} size={17} color={colors.brand.primary} />
       </View>
       <View style={styles.body}>
@@ -101,8 +101,6 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 12,
     borderRadius: Radii.md,
-    borderWidth: 1,
-    borderStyle: 'dashed',
   },
   mark: {
     width: 36,

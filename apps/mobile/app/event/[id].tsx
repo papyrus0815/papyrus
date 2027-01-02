@@ -797,10 +797,7 @@ export default function EventDetailScreen() {
             <View
               style={[
                 styles.seriesCard,
-                {
-                  backgroundColor: colors.bg.elevated,
-                  borderColor: colors.border.default,
-                },
+                { backgroundColor: colors.bg.subtle },
               ]}
             >
               <View style={styles.seriesTop}>
@@ -1116,7 +1113,6 @@ export default function EventDetailScreen() {
 
                   {looseCountries.length > 0 || countrySwitches.length > 0 ? (
                     <DetailSection
-                      icon="flag-outline"
                       title={sides.length > 0 ? '그 밖의 나라' : '참여 국가'}
                       count={looseCountries.length}
                     >
@@ -1163,7 +1159,6 @@ export default function EventDetailScreen() {
 
                   {loosePersons.length > 0 ? (
                     <DetailSection
-                      icon="people-outline"
                       title={sides.length > 0 ? '그 밖의 인물' : '참여 인물'}
                       count={loosePersons.length}
                     >
@@ -1177,7 +1172,6 @@ export default function EventDetailScreen() {
 
                   {event.politicalParties && event.politicalParties.length > 0 ? (
                     <DetailSection
-                      icon="megaphone-outline"
                       title="관련 정당"
                       count={event.politicalParties.length}
                     >
@@ -1231,7 +1225,6 @@ export default function EventDetailScreen() {
 
                   {event.organizations && event.organizations.length > 0 ? (
                     <DetailSection
-                      icon="business-outline"
                       title="기구와 기업"
                       count={event.organizations.length}
                     >
@@ -1547,7 +1540,6 @@ const styles = StyleSheet.create({
   },
   seriesCard: {
     borderRadius: Radii.lg,
-    borderWidth: 1,
     padding: 13,
     gap: 8,
   },
@@ -1619,7 +1611,7 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: 24,
     lineHeight: 32,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.6,
   },
   metaStack: {

@@ -91,7 +91,7 @@ import {
   AddMoreButton,
   AddTextRow,
   ChoiceChip,
-  DashedSlot,
+  EmptySlot,
   GrowingInput,
   LineField,
   SheetButton,
@@ -2027,15 +2027,7 @@ export default function EventFormScreen() {
 
           {step === 'basic' ? (
             <>
-              <View
-                style={[
-                  styles.titleCard,
-                  {
-                    backgroundColor: colors.bg.elevated,
-                    borderColor: colors.border.default,
-                  },
-                ]}
-              >
+              <View style={styles.names}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="분야 바꾸기"
@@ -2127,10 +2119,10 @@ export default function EventFormScreen() {
                       style={[
                         styles.kindCard,
                         {
-                          backgroundColor: colors.bg.elevated,
+                          backgroundColor: colors.bg.subtle,
                           borderColor: selected
                             ? colors.brand.primary
-                            : colors.border.default,
+                            : 'transparent',
                         },
                       ]}
                     >
@@ -2158,7 +2150,7 @@ export default function EventFormScreen() {
                 })}
               </View>
 
-              <DetailSection icon="calendar-outline" title="언제">
+              <DetailSection title="언제">
                 <PeriodField
                   start={startField}
                   end={endField}
@@ -2173,7 +2165,7 @@ export default function EventFormScreen() {
                 />
               </DetailSection>
 
-              <DetailSection icon="location-outline" title="어디서">
+              <DetailSection title="어디서">
                 <View>
                   <LineField
                     first
@@ -2194,7 +2186,7 @@ export default function EventFormScreen() {
               </DetailSection>
 
               {parentLabel ? (
-                <DetailSection icon="git-merge-outline" title="상위 사건">
+                <DetailSection title="상위 사건">
                     <View style={styles.pickedParent}>
                       <Pressable
                         accessibilityRole="button"
@@ -2222,7 +2214,7 @@ export default function EventFormScreen() {
                     </View>
                 </DetailSection>
               ) : (
-                <DashedSlot
+                <EmptySlot
                   card
                   icon="git-merge-outline"
                   label="상위 사건"
@@ -2285,7 +2277,7 @@ export default function EventFormScreen() {
               ) : null}
 
               {sidesDraft.length === 0 ? (
-                <DashedSlot
+                <EmptySlot
                   card
                   icon="flag-outline"
                   label="맞선 편"
@@ -2300,7 +2292,7 @@ export default function EventFormScreen() {
                   }}
                 />
               ) : (
-                <DetailSection icon="flag-outline" title="맞선 편">
+                <DetailSection title="맞선 편">
                   <SidesBoard
                     sides={sidesDraft}
                     memberCounts={memberCounts}
@@ -2325,7 +2317,7 @@ export default function EventFormScreen() {
               )}
 
               {countryParticipants.length + unmatchedCountries.length === 0 ? (
-                <DashedSlot
+                <EmptySlot
                   card
                   icon="earth-outline"
                   label="나라"
@@ -2335,7 +2327,6 @@ export default function EventFormScreen() {
                 />
               ) : (
                 <DetailSection
-                  icon="earth-outline"
                   title="나라"
                   count={countryParticipants.length}
                   rightAction={
@@ -2377,7 +2368,7 @@ export default function EventFormScreen() {
               )}
 
               {personParticipants.length + unmatchedPersons.length === 0 ? (
-                <DashedSlot
+                <EmptySlot
                   card
                   icon="people-outline"
                   label="인물"
@@ -2387,7 +2378,6 @@ export default function EventFormScreen() {
                 />
               ) : (
                 <DetailSection
-                  icon="people-outline"
                   title="인물"
                   count={personParticipants.length}
                   rightAction={
@@ -2424,7 +2414,6 @@ export default function EventFormScreen() {
 
               {deployedUnits.length + unmatchedUnits.length > 0 ? (
                 <DetailSection
-                  icon="shield-outline"
                   title="부대"
                   count={deployedUnits.length}
                 >
@@ -2456,7 +2445,7 @@ export default function EventFormScreen() {
 
           {step === 'story' ? (
             <>
-              <DetailSection icon="book-outline" title="이야기">
+              <DetailSection title="이야기">
                 <StoryBlock
                   first
                   label="개요"
@@ -2527,7 +2516,7 @@ export default function EventFormScreen() {
 
               {!isEdit &&
               (relatedEventsDraft.length > 0 || treatyDraft.mode !== 'none') ? (
-                <DetailSection icon="link-outline" title="함께 이어질 기록">
+                <DetailSection title="함께 이어질 기록">
                   {treatyDraft.mode !== 'none' ? (
                     <LinkedRow
                       name={
@@ -2562,7 +2551,7 @@ export default function EventFormScreen() {
               ) : null}
 
               {resolvedCover ? (
-                <DetailSection icon="image-outline" title="대표 사진">
+                <DetailSection title="대표 사진">
                       <Image
                         source={{ uri: resolvedCover }}
                         style={styles.cover}
@@ -2585,7 +2574,7 @@ export default function EventFormScreen() {
                       </View>
                 </DetailSection>
               ) : (
-                <DashedSlot
+                <EmptySlot
                   card
                   icon="image-outline"
                   label="대표 사진"
@@ -2597,7 +2586,6 @@ export default function EventFormScreen() {
               )}
 
               <DetailSection
-                icon="pricetag-outline"
                 title="키워드"
                 count={keywords.length}
               >
@@ -2789,19 +2777,14 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
     gap: Space.md,
   },
-  titleCard: {
-    borderRadius: Radii.lg,
-    borderWidth: 1,
-    padding: Space.lg,
-    gap: 8,
-  },
+  names: { paddingTop: 8, paddingBottom: 10, gap: 10 },
   domainLine: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 7,
   },
-  titleInput: { fontSize: 23, lineHeight: 32, fontWeight: '800' },
+  titleInput: { fontSize: 23, lineHeight: 32, fontWeight: '700' },
   kindRow: { flexDirection: 'row', gap: 10 },
   kindCard: {
     flex: 1,

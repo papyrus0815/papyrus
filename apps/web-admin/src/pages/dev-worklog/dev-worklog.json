@@ -1,5 +1,35 @@
 [
   {
+    "id": "wl-20270102-001",
+    "date": "2027-01-02",
+    "title": "모바일 앱 — 전체 디자인 단장(상자·테두리 걷어내기)",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "카드·단추·칩·검색칸마다 둘러 있던 테두리와 회색 바탕을 걷어내고, 흰 바탕 위에 여백과 글자 크기로만 나누도록 공통 부품을 바꿨다.",
+    "details": [
+      "묶음(DetailSection)·편·이야기·이름 적는 자리의 상자와 제목 앞 그림을 없애고 제목을 19로 키웠다",
+      "보조 글자를 한 단계씩 키우고 가장 굵은 글씨(800)를 700으로 낮춰 강약을 만들었다",
+      "아래 탭 화면의 머리를 TabHeader 하나로 모아 큰 이름은 왼쪽, 단추와 메뉴는 오른쪽에 두고, 메뉴도 오른쪽에서 나온다",
+      "제각각 그리던 칩을 ChoiceChip으로 모으고 점선 칸을 옅은 칸(EmptySlot)으로 바꿨다",
+      "어두운 화면에서 고른 칸이 바탕보다 어둡던 것을 bg.picked 색으로 고쳤다",
+      "인물 정렬·조건 창을 공용 아래 창으로 바꿨다"
+    ],
+    "files": [
+      "apps/mobile/src/shared/theme/tokens.ts",
+      "apps/mobile/src/shared/ui/detail-section.tsx",
+      "apps/mobile/src/shared/ui/primitives.tsx",
+      "apps/mobile/src/shared/ui/form-fields.tsx",
+      "apps/mobile/src/shared/ui/list-row.tsx",
+      "apps/mobile/app/(tabs)/_layout.tsx",
+      "apps/mobile/app/(tabs)/persons.tsx",
+      "apps/mobile/src/widgets/event-detail/side-card.tsx",
+      "apps/mobile/src/widgets/person-form/name-step.tsx",
+      "apps/mobile/CLAUDE.md"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270101-019",
     "date": "2027-01-01",
     "title": "모바일 앱 — 가문 대시보드와 가문·내각 정당·나이별 인구 적기",

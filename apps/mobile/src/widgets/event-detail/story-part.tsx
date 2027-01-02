@@ -5,7 +5,7 @@ import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { keepWords, parseRichTextBlocks } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
-import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { Typography } from '@/src/shared/theme/tokens'
 import { RichContent } from '@/src/shared/ui/rich-content'
 
 /** 휴대폰 한 줄에 들어가는 한글 수(어림) */
@@ -130,17 +130,8 @@ export interface StoryPartItem {
 
 /** 여러 글을 한 장에 이어 담는다 — 여럿이면 뒤로 갈수록 짧게 접어 둔다 */
 export function StorySheet({ parts }: { parts: readonly StoryPartItem[] }) {
-  const { colors } = useTheme()
   return (
-    <View
-      style={[
-        styles.sheet,
-        {
-          backgroundColor: colors.bg.elevated,
-          borderColor: colors.border.default,
-        },
-      ]}
-    >
+    <View>
       {parts.map((part, partIndex) => (
         <StoryPart
           key={part.key}
@@ -159,18 +150,13 @@ export function StorySheet({ parts }: { parts: readonly StoryPartItem[] }) {
 }
 
 const styles = StyleSheet.create({
-  sheet: {
-    borderRadius: Radii.lg,
-    borderWidth: 1,
-    paddingHorizontal: Space.lg,
-  },
   part: { paddingVertical: 20, gap: 10 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   titleBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: {
     flex: 1,
-    fontSize: 17,
-    lineHeight: 24,
+    fontSize: 19,
+    lineHeight: 26,
     fontWeight: '700',
     letterSpacing: -0.3,
   },

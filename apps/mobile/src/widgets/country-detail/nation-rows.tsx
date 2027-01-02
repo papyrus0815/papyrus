@@ -40,7 +40,6 @@ export function NationSection({
   if (rows.length === 0) return null
   return (
     <DetailSection
-      icon={icon}
       title={title}
       count={rows.length}
       rightAction={

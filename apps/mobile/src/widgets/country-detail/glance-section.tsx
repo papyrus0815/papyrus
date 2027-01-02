@@ -143,7 +143,7 @@ function LatestElection({
       : []),
   ]
   return (
-    <DetailSection icon="checkbox-outline" title="가장 최근 선거">
+    <DetailSection title="가장 최근 선거">
       <Pressable
         accessibilityRole="button"
         accessibilityHint="정치 탭에서 자세히 보기"
@@ -293,7 +293,7 @@ export function GlanceSection({
         rows={current.map((tenure) => tenureRow(tenure, false))}
       />
       {counts.length > 0 || system ? (
-        <DetailSection icon="albums-outline" title="적힌 기록">
+        <DetailSection title="적힌 기록">
           {system?.governmentForm ? (
             <FactLines
               facts={[
@@ -333,7 +333,7 @@ export function GlanceSection({
         </DetailSection>
       ) : null}
       {centuries.length > 1 ? (
-        <DetailSection icon="bar-chart-outline" title="언제 일이 많았나">
+        <DetailSection title="언제 일이 많았나">
           <ColumnChart
             columns={centuries.map(([century, count]) => ({
               key: String(century),
@@ -347,7 +347,7 @@ export function GlanceSection({
         </DetailSection>
       ) : null}
       {keyEvents.length > 1 ? (
-        <DetailSection icon="flag-outline" title="굵직한 사건">
+        <DetailSection title="굵직한 사건">
           <RowGroup
             items={keyEvents}
             keyOf={(eventItem) => eventItem.id}
@@ -367,7 +367,7 @@ export function GlanceSection({
         />
       ) : null}
       {peopleYears.length > 1 || trade ? (
-        <DetailSection icon="wallet-outline" title="살림 형편">
+        <DetailSection title="살림 형편">
           {peopleYears.length > 1 ? (
             <View style={styles.people}>
               <Text style={[Typography.titleSm, { color: colors.text.muted }]}>

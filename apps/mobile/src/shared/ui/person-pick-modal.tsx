@@ -13,7 +13,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { haptics } from '@/src/shared/lib/haptics'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Space, Typography } from '@/src/shared/theme/tokens'
-import { DashedSlot, SheetButton } from './form-fields'
+import { EmptySlot, SheetButton } from './form-fields'
 import { AvatarThumb, EmptyState, SearchBar } from './primitives'
 
 export interface PersonPickOption {
@@ -115,7 +115,7 @@ export function PersonPickModal<Option extends PersonPickOption>({
           ListFooterComponent={
             canCreate ? (
               <View style={styles.create}>
-                <DashedSlot
+                <EmptySlot
                   icon="person-add-outline"
                   label={`‘${typedName}’ 새로 올리기`}
                   hint="목록에 없으면 이 이름으로 만들어요"

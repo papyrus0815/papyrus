@@ -6,9 +6,9 @@ import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { formatPersonDisplayName, keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
-import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { Space, Typography } from '@/src/shared/theme/tokens'
 import { DetailSection } from '@/src/shared/ui/detail-section'
-import { DashedSlot } from '@/src/shared/ui/form-fields'
+import { EmptySlot } from '@/src/shared/ui/form-fields'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
 import { SectionAddButton } from '@/src/shared/ui/section-add-button'
 import { SideScroll } from '@/src/shared/ui/side-scroll'
@@ -30,7 +30,7 @@ export function RuleSection({
 }) {
   if (rules.length === 0)
     return (
-      <DashedSlot
+      <EmptySlot
         card
         icon="flag-outline"
         label="다스린 나라 적기"
@@ -40,7 +40,6 @@ export function RuleSection({
     )
   return (
     <DetailSection
-      icon="flag-outline"
       title="다스린 나라"
       count={rules.length}
       rightAction={<SectionAddButton label="다스린 나라 추가" onPress={onAdd} />}
@@ -75,7 +74,7 @@ function Faces({ persons, onOpenAll }: { persons: readonly Person[]; onOpenAll: 
     .slice(0, FACES)
     .sort((left, right) => birthOf(left) - birthOf(right))
   return (
-    <DetailSection icon="people-outline" title="가문 사람들" count={persons.length}>
+    <DetailSection title="가문 사람들" count={persons.length}>
       <SideScroll contentContainerStyle={styles.faces}>
         {shown.map((person) => {
           const name = formatPersonDisplayName(person)
@@ -177,10 +176,7 @@ export function DynastyDashboard({
             }}
             style={({ pressed }) => [
               styles.count,
-              {
-                borderColor: colors.border.default,
-                backgroundColor: pressed ? colors.bg.subtle : colors.bg.elevated,
-              },
+              { opacity: pressed ? 0.5 : 1 },
             ]}
           >
             <Text style={[styles.countText, { color: colors.text.primary }]}>{text}</Text>
@@ -195,7 +191,7 @@ export function DynastyDashboard({
       {parts.length > 0 ? (
         <StorySheet parts={parts} />
       ) : (
-        <DashedSlot
+        <EmptySlot
           card
           icon="create-outline"
           label="가문 이야기 적기"
@@ -211,10 +207,7 @@ const styles = StyleSheet.create({
   counts: { flexDirection: 'row', gap: 8 },
   count: {
     flex: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: Radii.lg,
-    borderWidth: 1,
+    paddingVertical: 4,
   },
   countText: {
     fontSize: 22,

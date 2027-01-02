@@ -93,7 +93,6 @@ export function PopulationSection({
 
   return (
     <DetailSection
-      icon="people-outline"
       title="인구"
       rightAction={<SectionAddButton label="다른 해 인구 추가" onPress={() => onWrite(null)} />}
     >
@@ -194,7 +193,6 @@ export function BondSection({
   const most = Math.max(0.01, ...known.map((bond) => bond.yieldRate!))
   return (
     <DetailSection
-      icon="trending-up-outline"
       title="국채 금리"
       rightAction={<SectionAddButton label="금리 추가" onPress={() => onWrite(null)} />}
     >

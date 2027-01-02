@@ -7,7 +7,7 @@ import type {
 } from '@/src/shared/api/nation-records.types'
 import { formatPersonDisplayName } from '@/src/shared/lib/text'
 import { EntityPickerModal } from '@/src/shared/ui/entity-picker-modal'
-import { ChoiceChip, DashedSlot, LineField } from '@/src/shared/ui/form-fields'
+import { ChoiceChip, EmptySlot, LineField } from '@/src/shared/ui/form-fields'
 import { RowIcon } from '@/src/shared/ui/list-row'
 import { PickRow } from '@/src/shared/ui/pick-row'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
@@ -127,7 +127,7 @@ export function CandidateSheet({
           onPress={() => setPicking('person')}
         />
       ) : (
-        <DashedSlot
+        <EmptySlot
           icon="person-add-outline"
           label="누가 나왔나요"
           hint="후보로 나온 사람을 골라요"
@@ -142,7 +142,7 @@ export function CandidateSheet({
           onPress={() => setPicking('party')}
         />
       ) : parties.length > 0 ? (
-        <DashedSlot
+        <EmptySlot
           icon="megaphone-outline"
           label="어느 정당인가요"
           hint="정당 없이 나왔다면 비워 두세요"

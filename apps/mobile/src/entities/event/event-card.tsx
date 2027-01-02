@@ -30,8 +30,7 @@ export function EventDomainMark({
   domain?: string | null
   size?: number
 }) {
-  const { scheme } = useTheme()
-  const visual = getDomainVisual(domain)
+  const { colors, scheme } = useTheme()
   return (
     <View
       style={{
@@ -40,7 +39,7 @@ export function EventDomainMark({
         borderRadius: size / 2,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: scheme === 'dark' ? visual.darkBg : visual.lightBg,
+        backgroundColor: colors.bg.subtle,
       }}
     >
       <Ionicons

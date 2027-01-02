@@ -13,7 +13,7 @@ import { haptics } from '@/src/shared/lib/haptics'
 import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
-import { DashedSlot } from './form-fields'
+import { EmptySlot } from './form-fields'
 import { AvatarThumb, EmptyState, SearchBar } from './primitives'
 
 export interface PickerOption {
@@ -153,7 +153,7 @@ export function EntityPickerModal({
             }
             ListFooterComponent={
               canCreate ? (
-                <DashedSlot
+                <EmptySlot
                   icon="add"
                   label={`‘${typedName}’ 새로 올리기`}
                   hint="목록에 없으면 이 이름으로 만들어요"
@@ -175,15 +175,7 @@ export function EntityPickerModal({
                   }}
                   style={({ pressed }) => [
                     styles.optionRow,
-                    {
-                      backgroundColor: isSelected
-                        ? colors.brand.primarySoft
-                        : colors.bg.card,
-                      borderColor: isSelected
-                        ? colors.brand.primaryBorder
-                        : colors.border.hairline,
-                      opacity: pressed ? 0.8 : 1,
-                    },
+                    (isSelected || pressed) && { backgroundColor: colors.bg.subtle },
                   ]}
                 >
                   {item.leading ?? (
@@ -191,13 +183,13 @@ export function EntityPickerModal({
                       uri={item.imageUrl}
                       emoji={item.emoji}
                       name={item.label}
-                      size={38}
+                      size={42}
                     />
                   )}
                   <View style={styles.optionTextWrap}>
                     <Text
                       numberOfLines={1}
-                      style={[Typography.titleSm, { color: colors.text.primary }]}
+                      style={[Typography.titleMd, { color: colors.text.primary }]}
                     >
                       {item.label}
                     </Text>
@@ -269,16 +261,15 @@ const styles = StyleSheet.create({
     paddingVertical: Space.md,
   },
   listContent: {
-    paddingHorizontal: Space.lg,
+    paddingHorizontal: Space.sm,
     paddingBottom: 32,
-    gap: Space.xs,
   },
   optionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Space.md,
+    paddingHorizontal: Space.sm,
+    paddingVertical: 10,
     borderRadius: Radii.md,
-    borderWidth: 1,
     gap: Space.md,
   },
   optionTextWrap: {

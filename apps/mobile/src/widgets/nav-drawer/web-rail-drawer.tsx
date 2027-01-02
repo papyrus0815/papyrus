@@ -117,7 +117,6 @@ export function WebRailDrawer({
             styles.drawerPanel,
             {
               backgroundColor: colors.bg.elevated,
-              borderRightColor: colors.border.default,
               paddingTop: Math.max(insets.top + 12, 24),
               paddingBottom: Math.max(insets.bottom + 14, 22),
             },
@@ -133,7 +132,7 @@ export function WebRailDrawer({
               <Text
                 style={[
                   Typography.titleXl,
-                  { color: colors.text.primary, fontWeight: '800' },
+                  { color: colors.text.primary, fontWeight: '700' },
                 ]}
               >
                 파피루스
@@ -186,7 +185,7 @@ export function WebRailDrawer({
             accessibilityRole="button"
             style={[
               styles.accountPanel,
-              { borderTopColor: colors.border.default },
+              { borderTopColor: colors.border.hairline },
             ]}
           >
             <AvatarThumb
@@ -222,6 +221,7 @@ const styles = StyleSheet.create({
   backdropWrap: {
     flex: 1,
     flexDirection: 'row',
+    justifyContent: 'flex-end',
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
@@ -229,11 +229,10 @@ const styles = StyleSheet.create({
   drawerPanel: {
     width: 282,
     height: '100%',
-    borderRightWidth: 1,
     paddingHorizontal: Space.lg,
     justifyContent: 'space-between',
-    borderTopRightRadius: Radii.xl,
-    borderBottomRightRadius: Radii.xl,
+    borderTopLeftRadius: Radii.xl,
+    borderBottomLeftRadius: Radii.xl,
   },
   flex: { flex: 1 },
   topRow: {

@@ -5,7 +5,7 @@ import type {
   NationElection,
   NationParty,
 } from '@/src/shared/api/nation-records.types'
-import { DashedSlot, LineField } from '@/src/shared/ui/form-fields'
+import { EmptySlot, LineField } from '@/src/shared/ui/form-fields'
 import { EntityPickerModal } from '@/src/shared/ui/entity-picker-modal'
 import { RowIcon } from '@/src/shared/ui/list-row'
 import { PickRow } from '@/src/shared/ui/pick-row'
@@ -76,7 +76,7 @@ export function PartyResultSheet({
           onPress={() => setPicking(true)}
         />
       ) : (
-        <DashedSlot
+        <EmptySlot
           icon="megaphone-outline"
           label="정당"
           hint={

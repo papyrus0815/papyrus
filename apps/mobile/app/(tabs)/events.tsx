@@ -44,6 +44,7 @@ import { useHideOnScroll } from '@/src/shared/lib/use-hide-on-scroll'
 import { stripHtmlToPlain } from '@/src/shared/lib/text'
 import { DialogHost, showDialog } from '@/src/shared/ui/dialog'
 import { useTheme } from '@/src/shared/theme/theme-provider'
+import { ChoiceChip } from '@/src/shared/ui/form-fields'
 import {
   EntityPickerModal,
   type PickerOption,
@@ -54,7 +55,7 @@ import {
   ErrorState,
   FloatingCreateButton,
   LoadingState,
-  RailTriggerButton,
+  TabHeader,
   SearchBar,
 } from '@/src/shared/ui/primitives'
 import {
@@ -67,7 +68,6 @@ import {
   EVENT_DOMAINS,
   EVENT_DOMAIN_ORDER,
   EVENT_TYPE_LABELS,
-  getDomainBarColor,
   Radii,
   Space,
   Typography,
@@ -84,7 +84,7 @@ function eventSortTimestamp(eventItem: EventItem): number | null {
 }
 
 export default function EventsTabScreen() {
-  const { colors, scheme } = useTheme()
+  const { colors } = useTheme()
   const queryClient = useQueryClient()
 
   // 보기·정렬·필터는 휴대폰에 남아 다음에 들어와도 그대로다
@@ -469,31 +469,16 @@ export default function EventsTabScreen() {
       edges={['top']}
       style={[styles.root, { backgroundColor: colors.bg.canvas }]}
     >
-      <View style={styles.header}>
-        <View style={styles.headerBar}>
-          <RailTriggerButton onPress={() => setDrawerOpen(true)} />
-          <View style={styles.flex}>
-            <Text
-              style={[
-                Typography.titleLg,
-                { color: colors.text.primary, fontWeight: '800' },
-              ]}
-            >
-              사건
-            </Text>
-            <Text
-              style={[
-                Typography.micro,
-                { color: colors.text.muted, fontWeight: '500' },
-              ]}
-            >
-              {eventsQuery.data
-                ? `${filteredAndSortedList.length.toLocaleString()}건`
-                : '–'}
-              {selectedPolity ? ` · ${selectedPolity.label}` : ''}
-            </Text>
-          </View>
-
+      <TabHeader
+        title="사건"
+        note={[
+          eventsQuery.data ? `${filteredAndSortedList.length.toLocaleString()}건` : '–',
+          selectedPolity?.label,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        onOpenMenu={() => setDrawerOpen(true)}
+      >
           {/* 카드 / 연표 뷰 스위치 */}
           <View
             style={[
@@ -521,7 +506,7 @@ export default function EventsTabScreen() {
                   accessibilityState={{ selected: active }}
                   style={[
                     styles.viewSwitchBtn,
-                    active && { backgroundColor: colors.bg.elevated },
+                    active && { backgroundColor: colors.bg.picked },
                   ]}
                 >
                   <Ionicons
@@ -533,9 +518,7 @@ export default function EventsTabScreen() {
               )
             })}
           </View>
-
-        </View>
-      </View>
+      </TabHeader>
 
       <View style={styles.controlsWrap}>
         <View style={styles.searchWrap}>
@@ -554,80 +537,25 @@ export default function EventsTabScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.chipsScroll}
         >
-          <Pressable
-            onPress={() => {
-              haptics.selection()
-              changePrefs({ domain: null, subtype: null })
-            }}
-            style={[
-              styles.chip,
-              {
-                backgroundColor: !selectedDomain
-                  ? colors.brand.primary
-                  : colors.bg.elevated,
-                borderColor: !selectedDomain
-                  ? colors.brand.primary
-                  : colors.border.default,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                Typography.caption,
-                {
-                  color: !selectedDomain
-                    ? colors.brand.onPrimary
-                    : colors.text.secondary,
-                  fontWeight: !selectedDomain ? '700' : '600',
-                },
-              ]}
-            >
-              전체
-            </Text>
-          </Pressable>
-
+          <ChoiceChip
+            label="전체"
+            selected={!selectedDomain}
+            onPress={() => changePrefs({ domain: null, subtype: null })}
+          />
           {EVENT_DOMAIN_ORDER.map((domKey) => {
-            const def = EVENT_DOMAINS[domKey]
-            const barColor = getDomainBarColor(domKey, scheme)
             const active = selectedDomain === domKey
             const count = domainCounts[domKey] ?? 0
             return (
-              <Pressable
+              <ChoiceChip
                 key={domKey}
-                onPress={() => {
-                  haptics.selection()
+                label={[EVENT_DOMAINS[domKey].label, count || null]
+                  .filter(Boolean)
+                  .join(' ')}
+                selected={active}
+                onPress={() =>
                   changePrefs({ domain: active ? null : domKey, subtype: null })
-                }}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: active
-                      ? scheme === 'dark'
-                        ? def.darkBg
-                        : def.lightBg
-                      : colors.bg.elevated,
-                    borderColor: active ? barColor : colors.border.default,
-                  },
-                ]}
-              >
-                <View style={[styles.domainDot, { backgroundColor: barColor }]} />
-                <Text
-                  style={[
-                    Typography.caption,
-                    {
-                      color: active ? colors.text.primary : colors.text.secondary,
-                      fontWeight: active ? '700' : '500',
-                    },
-                  ]}
-                >
-                  {def.label}
-                </Text>
-                {count > 0 ? (
-                  <Text style={[Typography.micro, { color: colors.text.muted }]}>
-                    {count}
-                  </Text>
-                ) : null}
-              </Pressable>
+                }
+              />
             )
           })}
         </ScrollView>
@@ -642,37 +570,12 @@ export default function EventsTabScreen() {
             {recommendedSubtypes.map((subtypeKey) => {
               const active = selectedSubtype === subtypeKey
               return (
-                <Pressable
+                <ChoiceChip
                   key={subtypeKey}
-                  onPress={() => {
-                    haptics.selection()
-                    changePrefs({ subtype: active ? null : subtypeKey })
-                  }}
-                  style={[
-                    styles.subtypeChip,
-                    {
-                      backgroundColor: active
-                        ? colors.brand.primarySoft
-                        : colors.bg.subtle,
-                      borderColor: active
-                        ? colors.brand.primaryBorder
-                        : 'transparent',
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      Typography.micro,
-                      {
-                        color: active
-                          ? colors.brand.primary
-                          : colors.text.secondary,
-                      },
-                    ]}
-                  >
-                    {EVENT_TYPE_LABELS[subtypeKey] ?? subtypeKey}
-                  </Text>
-                </Pressable>
+                  label={EVENT_TYPE_LABELS[subtypeKey] ?? subtypeKey}
+                  selected={active}
+                  onPress={() => changePrefs({ subtype: active ? null : subtypeKey })}
+                />
               )
             })}
           </ScrollView>
@@ -916,7 +819,7 @@ export default function EventsTabScreen() {
             <Text
               style={[
                 Typography.titleLg,
-                { color: colors.text.primary, fontWeight: '800' },
+                { color: colors.text.primary, fontWeight: '700' },
               ]}
             >
               사건 휴지통
@@ -949,10 +852,7 @@ export default function EventsTabScreen() {
                 <View
                   style={[
                     styles.trashRow,
-                    {
-                      backgroundColor: colors.bg.elevated,
-                      borderColor: colors.border.default,
-                    },
+                    { backgroundColor: colors.bg.subtle },
                   ]}
                 >
                   <View style={styles.flex}>
@@ -1039,16 +939,6 @@ export default function EventsTabScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
-  header: {
-    paddingHorizontal: Space.lg,
-    paddingTop: 8,
-    paddingBottom: 6,
-  },
-  headerBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Space.sm,
-  },
   viewSwitch: {
     flexDirection: 'row',
     borderRadius: Radii.pill,
@@ -1073,29 +963,9 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: Space.lg,
   },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    height: 32,
-    paddingHorizontal: 11,
-    borderRadius: Radii.pill,
-    borderWidth: 1,
-  },
-  domainDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
   subChipsScroll: {
     gap: 6,
     paddingHorizontal: Space.lg,
-  },
-  subtypeChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: Radii.pill,
-    borderWidth: 1,
   },
   eraStripScroll: {
     gap: 6,
@@ -1156,7 +1026,6 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 14,
     borderRadius: Radii.lg,
-    borderWidth: 1,
   },
   restoreBtn: {
     flexDirection: 'row',

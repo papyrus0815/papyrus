@@ -127,8 +127,7 @@ export function ChoiceChip({
       style={[
         styles.chip,
         {
-          backgroundColor: selected ? colors.text.primary : colors.bg.elevated,
-          borderColor: selected ? colors.text.primary : colors.border.default,
+          backgroundColor: selected ? colors.text.primary : colors.bg.subtle,
         },
       ]}
     >
@@ -147,8 +146,8 @@ export function ChoiceChip({
   )
 }
 
-/** 비어 있는 자리 — 점선 칸을 눌러 채운다 */
-export function DashedSlot({
+/** 비어 있는 자리 — 옅은 칸을 눌러 채운다 */
+export function EmptySlot({
   icon,
   label,
   hint,
@@ -179,21 +178,18 @@ export function DashedSlot({
         onPress()
       }}
       style={({ pressed }) => [
-        styles.dashed,
-        card && styles.dashedCard,
+        styles.empty,
+        card && styles.emptyCard,
         {
-          borderColor: colors.border.strong,
-          opacity: disabled ? 0.5 : 1,
-          backgroundColor: pressed ? colors.bg.subtle : 'transparent',
+          opacity: disabled ? 0.5 : pressed ? 0.6 : 1,
+          backgroundColor: colors.bg.subtle,
         },
       ]}
     >
       <View
         style={[
-          styles.dashedIcon,
-          {
-            backgroundColor: card ? colors.brand.primarySoft : colors.bg.subtle,
-          },
+          styles.emptyIcon,
+          { backgroundColor: colors.bg.elevated },
         ]}
       >
         {loading ? (
@@ -206,7 +202,7 @@ export function DashedSlot({
           />
         )}
       </View>
-      <View style={styles.dashedBody}>
+      <View style={styles.emptyBody}>
         <Text style={[Typography.titleMd, { color: colors.text.primary }]}>
           {label}
         </Text>
@@ -398,23 +394,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 34,
-    paddingHorizontal: 13,
+    height: 36,
+    paddingHorizontal: 14,
     borderRadius: Radii.pill,
-    borderWidth: 1,
   },
   chipDot: { width: 8, height: 8, borderRadius: 4 },
-  chipText: { fontSize: 13, fontWeight: '600' },
-  dashed: {
+  chipText: { fontSize: 14, fontWeight: '600' },
+  empty: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     padding: 12,
     borderRadius: Radii.md,
-    borderWidth: 1,
-    borderStyle: 'dashed',
   },
-  dashedCard: {
+  emptyCard: {
     padding: Space.lg,
     borderRadius: Radii.lg,
   },
@@ -434,14 +427,14 @@ const styles = StyleSheet.create({
     gap: 4,
     height: 32,
   },
-  dashedIcon: {
+  emptyIcon: {
     width: 36,
     height: 36,
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dashedBody: { flex: 1, gap: 1 },
+  emptyBody: { flex: 1, gap: 1 },
   addRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -456,8 +449,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 48,
+    height: 52,
     borderRadius: Radii.md,
   },
-  sheetButtonText: { fontSize: 15, fontWeight: '700' },
+  sheetButtonText: { fontSize: 16, fontWeight: '700' },
 })

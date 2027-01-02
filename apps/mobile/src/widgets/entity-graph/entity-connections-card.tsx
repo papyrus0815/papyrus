@@ -1,9 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import {
   ActivityIndicator,
-  Pressable,
   StyleSheet,
-  Text,
   View,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
@@ -13,14 +11,14 @@ import type {
   EntityConnectionEdge,
   EntityConnectionTarget,
 } from '@/src/shared/api/types'
-import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { useTheme } from '@/src/shared/theme/theme-provider'
+import { ChoiceChip } from '@/src/shared/ui/form-fields'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { ListRow, RowGroup } from '@/src/shared/ui/list-row'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
 import { SideScroll } from '@/src/shared/ui/side-scroll'
-import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
+import { Space } from '@/src/shared/theme/tokens'
 
 const FIRST_VISIBLE = 10
 
@@ -187,7 +185,7 @@ export function EntityConnectionsCard({
 
   if (connectionsQuery.isLoading) {
     return (
-      <DetailSection icon="link-outline" title={title}>
+      <DetailSection title={title}>
         <View style={styles.loadingWrap}>
           <ActivityIndicator size="small" color={colors.brand.primary} />
         </View>
@@ -200,46 +198,20 @@ export function EntityConnectionsCard({
   }
 
   return (
-    <DetailSection icon="link-outline" title={title} count={connections.length}>
+    <DetailSection title={title} count={connections.length}>
       <View style={styles.stack}>
         {kindTabs.length > 1 ? (
           <SideScroll
             contentContainerStyle={styles.filterRow}
           >
             {[{ key: 'ALL', label: '전체', count: connections.length }, ...kindTabs].map((tab) => {
-              const active = selectedKind === tab.key
               return (
-                <Pressable
+                <ChoiceChip
                   key={tab.key}
-                  onPress={() => {
-                    haptics.selection()
-                    setSelectedKind(tab.key)
-                      }}
-                  style={[
-                    styles.filterChip,
-                    {
-                      backgroundColor: active
-                        ? colors.text.primary
-                        : colors.bg.elevated,
-                      borderColor: active
-                        ? colors.text.primary
-                        : colors.border.default,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      Typography.micro,
-                      {
-                        color: active
-                          ? colors.bg.elevated
-                          : colors.text.secondary,
-                      },
-                    ]}
-                  >
-                    {tab.label} {tab.count}
-                  </Text>
-                </Pressable>
+                  label={`${tab.label} ${tab.count}`}
+                  selected={selectedKind === tab.key}
+                  onPress={() => setSelectedKind(tab.key)}
+                />
               )
             })}
           </SideScroll>
@@ -291,11 +263,5 @@ const styles = StyleSheet.create({
   filterRow: {
     gap: 6,
     paddingBottom: 2,
-  },
-  filterChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: Radii.pill,
-    borderWidth: 1,
   },
 })

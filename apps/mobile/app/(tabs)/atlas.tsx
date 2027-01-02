@@ -25,8 +25,8 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
-  RailTriggerButton,
   SearchBar,
+  TabHeader,
 } from '@/src/shared/ui/primitives'
 import { ChoiceChip } from '@/src/shared/ui/form-fields'
 import { ListRow, RowDivider } from '@/src/shared/ui/list-row'
@@ -201,49 +201,30 @@ export default function AtlasTabScreen() {
       edges={['top']}
       style={[styles.root, { backgroundColor: colors.bg.canvas }]}
     >
-      <View style={styles.header}>
-        <RailTriggerButton onPress={() => setDrawerOpen(true)} />
-        <View style={styles.headerText}>
-          <Text
-            style={[
-              Typography.titleLg,
-              { color: colors.text.primary, fontWeight: '800' },
-            ]}
-          >
-            국가
-          </Text>
-          <Text
-            style={[
-              Typography.micro,
-              { color: colors.text.muted, fontWeight: '500' },
-            ]}
-          >
-            {segment === 'dashboard'
-              ? '오늘날 나라와 옛 나라, 가문'
-              : !activeQuery.data
-                ? '–'
-                : segment === 'modern'
+      <TabHeader
+        title="국가"
+        note={
+          segment === 'dashboard'
+            ? undefined
+            : !activeQuery.data
+              ? '–'
+              : segment === 'modern'
                 ? `${modernItems.length.toLocaleString()}개국`
                 : segment === 'historical'
                   ? `${historicalItems.length.toLocaleString()}개국`
-                  : `${dynastyItems.length.toLocaleString()}개 가문`}
-          </Text>
-        </View>
+                  : `${dynastyItems.length.toLocaleString()}개 가문`
+        }
+        onOpenMenu={() => setDrawerOpen(true)}
+      >
         {segment === 'dynasty' ? (
           <SectionAddButton label="가문 추가" onPress={() => setAddingDynasty(true)} />
         ) : null}
-      </View>
+      </TabHeader>
 
       <View style={styles.controls}>
         {/* 3단 세그먼트 */}
         <View
-          style={[
-            styles.segmentBar,
-            {
-              backgroundColor: colors.bg.subtle,
-              borderColor: colors.border.default,
-            },
-          ]}
+          style={[styles.segmentBar, { backgroundColor: colors.bg.subtle }]}
         >
           {(
             [
@@ -263,20 +244,13 @@ export default function AtlasTabScreen() {
                 }}
                 style={[
                   styles.segmentBtn,
-                  active && {
-                    backgroundColor: colors.bg.elevated,
-                    borderWidth: 1,
-                    borderColor: colors.border.default,
-                  },
+                  active && { backgroundColor: colors.bg.picked },
                 ]}
               >
                 <Text
                   style={[
-                    Typography.caption,
-                    {
-                      color: active ? colors.brand.primary : colors.text.secondary,
-                      fontWeight: active ? '700' : '600',
-                    },
+                    Typography.titleSm,
+                    { color: active ? colors.text.primary : colors.text.muted },
                   ]}
                 >
                   {seg.label}
@@ -334,35 +308,13 @@ export default function AtlasTabScreen() {
                 { key: 'PERIOD', label: '시대' },
               ] as const
             ).map((opt) => {
-              const active = histKind === opt.key
               return (
-                <Pressable
+                <ChoiceChip
                   key={opt.key ?? 'ALL'}
-                  onPress={() => {
-                    haptics.selection()
-                    setHistKind(opt.key)
-                  }}
-                  style={[
-                    styles.subChip,
-                    {
-                      backgroundColor: active
-                        ? colors.brand.primarySoft
-                        : 'transparent',
-                      borderColor: active
-                        ? colors.brand.primaryBorder
-                        : colors.border.hairline,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      Typography.micro,
-                      { color: active ? colors.brand.primary : colors.text.muted },
-                    ]}
-                  >
-                    {opt.label}
-                  </Text>
-                </Pressable>
+                  label={opt.label}
+                  selected={histKind === opt.key}
+                  onPress={() => setHistKind(opt.key)}
+                />
               )
             })}
           </View>
@@ -589,14 +541,6 @@ export default function AtlasTabScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Space.sm,
-    paddingHorizontal: Space.lg,
-    paddingTop: 8,
-    paddingBottom: Space.sm,
-  },
   controls: {
     paddingHorizontal: Space.lg,
     paddingBottom: Space.sm,
@@ -604,27 +548,19 @@ const styles = StyleSheet.create({
   },
   segmentBar: {
     flexDirection: 'row',
-    borderRadius: Radii.pill,
-    borderWidth: 1,
+    borderRadius: Radii.md,
     padding: 4,
-    gap: 4,
   },
   segmentBtn: {
     flex: 1,
     height: 36,
-    borderRadius: Radii.pill,
+    borderRadius: Radii.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
   subChipRow: {
     flexDirection: 'row',
     gap: 6,
-  },
-  subChip: {
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-    borderRadius: Radii.pill,
-    borderWidth: 1,
   },
   centuryBar: {
     flexDirection: 'row',

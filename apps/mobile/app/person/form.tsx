@@ -518,7 +518,7 @@ export default function PersonFormScreen() {
 
           {step === 'story' ? (
             <>
-              <DetailSection icon="book-outline" title="이야기">
+              <DetailSection title="이야기">
                 <StoryBlock
                   first
                   label="생애"
@@ -556,7 +556,7 @@ export default function PersonFormScreen() {
                   }
                 />
               </DetailSection>
-              <DetailSection icon="trending-up-outline" title="역사에 끼친 영향">
+              <DetailSection title="역사에 끼친 영향">
                 <LineField
                   first
                   label="0부터 100까지"

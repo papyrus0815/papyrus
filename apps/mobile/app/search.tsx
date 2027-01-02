@@ -16,9 +16,9 @@ import { useRecentStore } from '@/src/entities/recent/recent-store'
 import { RecordThumb } from '@/src/entities/recent/record-thumb'
 import { qk, searchApi } from '@/src/shared/api/endpoints'
 import type { EntitySearchItem } from '@/src/shared/api/types'
-import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { useTheme } from '@/src/shared/theme/theme-provider'
+import { ChoiceChip } from '@/src/shared/ui/form-fields'
 import { ListRow, RowDivider } from '@/src/shared/ui/list-row'
 import {
   AvatarThumb,
@@ -165,38 +165,13 @@ export default function GlobalSearchScreen() {
             ).map((tab) => {
               const count = categoryCounts[tab.key]
               if (tab.key !== 'all' && count === 0) return null
-              const active = categoryFilter === tab.key
               return (
-                <Pressable
+                <ChoiceChip
                   key={tab.key}
-                  onPress={() => {
-                    haptics.selection()
-                    setCategoryFilter(tab.key)
-                  }}
-                  style={[
-                    styles.filterChip,
-                    {
-                      backgroundColor: active
-                        ? colors.brand.primary
-                        : colors.bg.elevated,
-                      borderColor: active
-                        ? colors.brand.primary
-                        : colors.border.default,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      Typography.caption,
-                      {
-                        color: active ? colors.brand.onPrimary : colors.text.secondary,
-                        fontWeight: active ? '700' : '500',
-                      },
-                    ]}
-                  >
-                    {tab.label} {count}
-                  </Text>
-                </Pressable>
+                  label={`${tab.label} ${count}`}
+                  selected={categoryFilter === tab.key}
+                  onPress={() => setCategoryFilter(tab.key)}
+                />
               )
             })}
           </ScrollView>
@@ -223,10 +198,7 @@ export default function GlobalSearchScreen() {
                     key={rq}
                     style={[
                       styles.historyChip,
-                      {
-                        backgroundColor: colors.bg.card,
-                        borderColor: colors.border.default,
-                      },
+                      { backgroundColor: colors.bg.subtle },
                     ]}
                   >
                     <Pressable
@@ -343,12 +315,6 @@ const styles = StyleSheet.create({
   filterTabsRow: {
     gap: 6,
   },
-  filterChip: {
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: Radii.pill,
-    borderWidth: 1,
-  },
   history: { paddingTop: Space.md, paddingBottom: 40, gap: Space.xl },
   historyBlock: { paddingHorizontal: Space.lg, paddingBottom: 6, gap: Space.md },
   historyHeader: {
@@ -368,7 +334,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: Radii.pill,
-    borderWidth: 1,
   },
   listContent: {
     paddingTop: Space.xs,

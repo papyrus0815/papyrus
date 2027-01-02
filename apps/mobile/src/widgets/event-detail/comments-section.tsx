@@ -85,7 +85,6 @@ export function CommentsSection({
     <>
       {comments.length === 0 ? null : (
         <DetailSection
-          icon="chatbubble-outline"
           title="한마디"
           count={comments.length}
           rightAction={

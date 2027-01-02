@@ -10,7 +10,6 @@ import {
   type EventDomainKey,
   Radii,
   Typography,
-  getDomainBarColor,
 } from '@/src/shared/theme/tokens'
 import { ChoiceChip } from '@/src/shared/ui/form-fields'
 
@@ -32,7 +31,7 @@ export function DomainStep({
   onType: (next: string | null) => void
   onToggleAllTypes: () => void
 }) {
-  const { colors, scheme } = useTheme()
+  const { colors } = useTheme()
   return (
     <View style={styles.root}>
       <Text style={[Typography.titleXl, { color: colors.text.primary }]}>
@@ -53,14 +52,12 @@ export function DomainStep({
               style={[
                 styles.card,
                 {
-                  backgroundColor: colors.bg.elevated,
-                  borderColor: selected
-                    ? getDomainBarColor(domainKey, scheme)
-                    : colors.border.default,
+                  backgroundColor: colors.bg.subtle,
+                  borderColor: selected ? colors.brand.primary : 'transparent',
                 },
               ]}
             >
-              <EventDomainMark domain={domainKey} size={44} />
+              <EventDomainMark domain={domainKey} size={36} />
               <Text
                 style={[
                   Typography.titleMd,
@@ -116,7 +113,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: 'center',
     gap: 8,
-    paddingVertical: 14,
+    paddingVertical: 12,
     borderRadius: Radii.lg,
     borderWidth: 1.5,
   },

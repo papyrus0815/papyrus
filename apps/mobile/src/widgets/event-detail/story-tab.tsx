@@ -86,10 +86,7 @@ export function StoryTab({
               onPress={() => nav.toSearch(keyword)}
               style={[
                 styles.keyword,
-                {
-                  backgroundColor: colors.bg.elevated,
-                  borderColor: colors.border.default,
-                },
+                { backgroundColor: colors.bg.subtle },
               ]}
             >
               <Text style={[Typography.caption, { color: colors.brand.primary }]}>
@@ -166,6 +163,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: Radii.pill,
-    borderWidth: 1,
   },
 })

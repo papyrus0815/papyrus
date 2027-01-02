@@ -76,7 +76,6 @@ export function AgenciesSection({
 
   return (
     <DetailSection
-      icon="podium-outline"
       title={cabinets.length > 0 ? '기관과 내각' : '기관'}
       count={links.length + cabinets.length}
       rightAction={<SectionAddButton label="기관 추가" onPress={onAdd} />}

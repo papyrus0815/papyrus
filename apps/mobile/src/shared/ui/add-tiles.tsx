@@ -5,7 +5,7 @@ import { haptics } from '@/src/shared/lib/haptics'
 import { keepWords } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Typography } from '@/src/shared/theme/tokens'
-import { DashedSlot } from './form-fields'
+import { EmptySlot } from './form-fields'
 
 export interface AddTile {
   key: string
@@ -23,7 +23,7 @@ export function AddTiles({ tiles }: { tiles: readonly AddTile[] }) {
   if (tiles.length === 0) return null
   if (tiles.length === 1) {
     const { key, ...only } = tiles[0]
-    return <DashedSlot key={key} card {...only} />
+    return <EmptySlot key={key} card {...only} />
   }
   return (
     <View style={styles.row}>
@@ -41,9 +41,8 @@ export function AddTiles({ tiles }: { tiles: readonly AddTile[] }) {
           style={({ pressed }) => [
             styles.tile,
             {
-              borderColor: colors.border.strong,
-              backgroundColor: pressed ? colors.bg.subtle : 'transparent',
-              opacity: tile.loading ? 0.5 : 1,
+              backgroundColor: colors.bg.subtle,
+              opacity: tile.loading ? 0.5 : pressed ? 0.6 : 1,
             },
           ]}
         >
@@ -70,8 +69,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 14,
     borderRadius: Radii.lg,
-    borderWidth: 1,
-    borderStyle: 'dashed',
   },
   label: { textAlign: 'center' },
 })

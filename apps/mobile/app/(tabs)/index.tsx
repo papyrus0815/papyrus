@@ -38,12 +38,14 @@ import {
   LoadingState,
   RailTriggerButton,
 } from '@/src/shared/ui/primitives'
+import { PapyrusMark } from '@/src/shared/ui/papyrus-mark'
 import { HomeStats } from '@/src/widgets/home/home-stats'
 import { NotificationSheet } from '@/src/widgets/home/notification-sheet'
 import { RecentStrip } from '@/src/widgets/home/recent-strip'
 import { TodayCard } from '@/src/widgets/home/today-card'
 import { WebRailDrawer } from '@/src/widgets/nav-drawer/web-rail-drawer'
 import {
+  BrandMark,
   Radii,
   Space,
   Typography,
@@ -273,20 +275,23 @@ export default function HomeScreen() {
   return (
     <SafeAreaView
       edges={['top']}
-      style={[styles.root, { backgroundColor: colors.bg.elevated }]}
+      style={[styles.root, { backgroundColor: colors.bg.canvas }]}
     >
       <View style={styles.topBar}>
-        <RailTriggerButton onPress={() => setDrawerOpen(true)} />
+        <View style={[styles.mark, { backgroundColor: BrandMark.background }]}>
+          <PapyrusMark size={27} />
+        </View>
+        <Text style={[styles.brand, { color: colors.text.primary }]}>파피루스</Text>
         <HeaderIconButton
           icon={
             unreadNotifCount > 0 ? 'notifications' : 'notifications-outline'
           }
-          active={unreadNotifCount > 0}
           label={
             unreadNotifCount > 0 ? `새 소식 ${unreadNotifCount}개` : '소식'
           }
           onPress={() => setNotifSheetOpen(true)}
         />
+        <RailTriggerButton onPress={() => setDrawerOpen(true)} />
       </View>
 
       <ScrollView
@@ -374,7 +379,7 @@ export default function HomeScreen() {
           <View style={styles.section}>
             <Text
               style={[
-                Typography.titleLg,
+                styles.sectionText,
                 styles.sectionTitle,
                 { color: colors.text.primary },
               ]}
@@ -389,9 +394,8 @@ export default function HomeScreen() {
           <View style={styles.sectionHeader}>
             <Text
               style={[
-                Typography.titleLg,
+                styles.sectionText,
                 styles.flex,
-                styles.bold,
                 { color: colors.text.primary },
               ]}
             >
@@ -429,7 +433,7 @@ export default function HomeScreen() {
         <View style={styles.section}>
           <Text
             style={[
-              Typography.titleLg,
+              styles.sectionText,
               styles.sectionTitle,
               { color: colors.text.primary },
             ]}
@@ -502,21 +506,36 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
-  bold: { fontWeight: '800' },
+  sectionText: { fontSize: 19, lineHeight: 26, fontWeight: '700', letterSpacing: -0.4 },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Space.lg,
-    paddingVertical: 8,
+    minHeight: 52,
+    paddingLeft: Space.lg,
+    paddingRight: Space.sm,
+  },
+  mark: {
+    width: 28,
+    height: 28,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brand: {
+    flex: 1,
+    marginLeft: 9,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '700',
+    letterSpacing: -0.4,
   },
   // 줄은 화면 끝까지 닿고, 나머지는 각자 좌우 여백을 둔다
   scrollContent: { paddingTop: 8, paddingBottom: 48, gap: 20 },
   greeting: { gap: 2, paddingHorizontal: Space.lg },
   hello: {
-    fontSize: 26,
-    lineHeight: 35,
-    fontWeight: '800',
+    fontSize: 24,
+    lineHeight: 32,
+    fontWeight: '700',
     letterSpacing: -0.7,
   },
   quickRow: { flexDirection: 'row', paddingHorizontal: Space.sm },
@@ -535,15 +554,15 @@ const styles = StyleSheet.create({
     height: 48,
     marginHorizontal: Space.lg,
     paddingHorizontal: 17,
-    borderRadius: Radii.pill,
+    borderRadius: Radii.md,
   },
-  section: { gap: 6, marginTop: 12 },
+  section: { gap: 8, marginTop: 20 },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: Space.lg,
   },
-  sectionTitle: { fontWeight: '800', paddingHorizontal: Space.lg },
+  sectionTitle: { paddingHorizontal: Space.lg },
   totals: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -555,7 +574,7 @@ const styles = StyleSheet.create({
   totalNumber: {
     fontSize: 22,
     lineHeight: 29,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.4,
     fontVariant: ['tabular-nums'],
   },

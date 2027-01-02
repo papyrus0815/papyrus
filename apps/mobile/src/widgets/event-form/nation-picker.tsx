@@ -194,10 +194,8 @@ export function NationPicker({
                 style={[
                   styles.card,
                   {
-                    backgroundColor: colors.bg.elevated,
-                    borderColor: picked
-                      ? colors.brand.primary
-                      : colors.border.default,
+                    backgroundColor: colors.bg.subtle,
+                    borderColor: picked ? colors.brand.primary : 'transparent',
                   },
                 ]}
               >

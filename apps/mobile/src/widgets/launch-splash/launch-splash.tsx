@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 27,
     lineHeight: 36,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.5,
     color: BrandMark.roll,
   },

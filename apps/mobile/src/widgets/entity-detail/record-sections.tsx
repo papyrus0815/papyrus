@@ -104,7 +104,6 @@ export function RelatedEventsSection({
   }
   return (
     <DetailSection
-      icon="book-outline"
       title="사건"
       count={found.length}
       rightAction={onAdd ? <SectionAddButton label="사건 등록" onPress={onAdd} /> : null}
@@ -211,7 +210,6 @@ export function RelatedPersonsSection({
   }
   return (
     <DetailSection
-      icon="people-outline"
       title="인물"
       count={persons.length}
       rightAction={onAdd ? <SectionAddButton label="인물 등록" onPress={onAdd} /> : null}
@@ -262,7 +260,7 @@ export function StatehoodSection({
   ]
   if (items.length === 0) return null
   return (
-    <DetailSection icon="flag-outline" title="세워지고 사라진 때" count={items.length}>
+    <DetailSection title="세워지고 사라진 때" count={items.length}>
       <RowGroup
         items={items}
         keyOf={(item) => `${item.role}-${item.eventItem.id}`}

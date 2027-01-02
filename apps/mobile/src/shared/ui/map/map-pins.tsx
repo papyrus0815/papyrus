@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
   front: { zIndex: 1 },
   disc: { borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   behind: { position: 'absolute', left: 4, top: -3, borderWidth: 2, opacity: 0.55 },
-  number: { fontSize: 11.5, lineHeight: 15, fontWeight: '800' },
+  number: { fontSize: 11.5, lineHeight: 15, fontWeight: '700' },
   chosenNumber: { fontSize: 15, lineHeight: 19 },
   halo: {
     flex: 1,
