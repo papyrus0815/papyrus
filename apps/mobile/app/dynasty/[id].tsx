@@ -243,6 +243,7 @@ export default function DynastyDetailScreen() {
                 query={{ ...personsQuery, data: members }}
                 searchHint="이 가문의 인물 찾기"
                 startsByBirth
+                inDynasty
               />
             ) : null}
           </>

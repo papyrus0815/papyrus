@@ -10,4 +10,17 @@ export interface PersonSearchItemDto {
   originalName: string | null
   nameDisplayOrder: string | null
   country: { defaultNameDisplayOrder: string | null } | null
+  //--- 이름이 같은 사람을 가려 볼 단서
+  profileImageUrl: string | null
+  /** 가장 최근 재위의 왕호 */
+  regnalName: string | null
+  birthEra: 'BC' | 'AD' | null
+  birthYear: number | null
+  isBirthDateUnknown: boolean
+  isBirthDateApproximate: boolean
+  deathEra: 'BC' | 'AD' | null
+  deathYear: number | null
+  isDeathDateUnknown: boolean
+  isDeathDateApproximate: boolean
+  isAlive: boolean
 }

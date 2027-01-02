@@ -1,6 +1,6 @@
 import React from 'react'
 import type { ContemporaryLeaderCandidate, PersonSearchItem } from '@/src/shared/api/types'
-import { formatPersonLifespan } from '@/src/shared/lib/date'
+import { describePerson } from '@/src/shared/lib/date'
 import { formatPersonDisplayName } from '@/src/shared/lib/text'
 import {
   PersonPickModal,
@@ -61,10 +61,7 @@ export function PersonPicker({
         name: formatPersonDisplayName(person),
         imageUrl: person.profileImageUrl,
         // 검색 결과에는 생몰년이 안 실릴 수 있다 — 그때 '미상'이라고 하면 거짓이 된다
-        caption:
-          person.birthYear || person.deathYear
-            ? formatPersonLifespan(person)
-            : (person.originalName ?? ''),
+        caption: describePerson(person) || (person.originalName ?? ''),
         draft: {
           personId: person.id,
           name: formatPersonDisplayName(person),

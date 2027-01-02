@@ -64,7 +64,7 @@ export function formatPhasePeriod(phase: PhaseSpan): string | null {
   if (!start && !end) return null
   if (!end) return `${start}부터`
   if (!start) return `${end}까지`
-  return start === end ? start : `${start} — ${end}`
+  return start === end ? start : `${start} – ${end}`
 }
 
 /** 끝을 비운 국면은 다음 국면이 시작하기 전까지로 본다 */

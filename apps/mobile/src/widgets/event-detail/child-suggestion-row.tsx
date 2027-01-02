@@ -114,7 +114,7 @@ export function ChildSuggestionRow({
             <Text numberOfLines={1} style={[styles.year, { color: colors.text.primary }]}>
               {candidate.startYear === null
                 ? '미상'
-                : `${candidate.startEra === 'BC' ? 'BC ' : ''}${candidate.startYear}`}
+                : `${candidate.startEra === 'BC' ? '기원전 ' : ''}${candidate.startYear}`}
             </Text>
           ) : null}
           {dayText ? (

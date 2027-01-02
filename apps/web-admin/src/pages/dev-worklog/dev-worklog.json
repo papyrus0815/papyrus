@@ -1,5 +1,35 @@
 [
   {
+    "id": "wl-20270102-003",
+    "date": "2027-01-02",
+    "title": "모바일 앱 — 같은 이름 가려 보기와 화면 정리",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "이름이 같은 인물을 왕호·생몰년·사진으로 가려 보게 하고, 되풀이되는 말과 높은 머리를 줄여 본문이 먼저 보이게 했다.",
+    "details": [
+      "인물 찾기 API(GET /persons/search)가 사진·왕호·생몰년도 보내고, 왕호로도 찾는다(표트르 3세)",
+      "찾기 화면과 인물 고르는 창들이 왕호와 생몰년을 함께 보여 준다",
+      "나라·가문 상세의 사건·인물 탭에서 탭 이름과 같은 제목, 줄마다 같은 나라·가문 이름을 뺐다",
+      "사건 상세의 맞선 편 칸과 나라 상세의 머리를 낮췄다",
+      "시기 막대를 구분선에서 떼어 옅은 바탕 위에 그린다",
+      "생몰년 표기를 '1262년쯤 – 1293년쯤', '기원전'으로 통일했다",
+      "등록의 참여·소속·이야기 걸음도 묻는 말로 시작한다"
+    ],
+    "files": [
+      "apps/api/src/libs/person/infrastructure/person.prisma.repository.ts",
+      "apps/api/src/libs/person/presentation/dto/person-search-item.response.ts",
+      "apps/mobile/app/search.tsx",
+      "apps/mobile/src/shared/lib/date.ts",
+      "apps/mobile/src/shared/ui/list-row.tsx",
+      "apps/mobile/src/shared/ui/span-rows.tsx",
+      "apps/mobile/src/shared/ui/form-step-header.tsx",
+      "apps/mobile/src/widgets/entity-detail/record-sections.tsx",
+      "apps/mobile/src/widgets/event-detail/side-matchup.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270102-002",
     "date": "2027-01-02",
     "title": "모바일 앱 — 지방·선거 연합·기업 내력 적기",

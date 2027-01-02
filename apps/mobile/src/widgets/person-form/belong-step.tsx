@@ -8,6 +8,7 @@ import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Radii, Typography } from '@/src/shared/theme/tokens'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { ChoiceChip, EmptySlot } from '@/src/shared/ui/form-fields'
+import { StepQuestion } from '@/src/shared/ui/form-step-header'
 import { AvatarThumb } from '@/src/shared/ui/primitives'
 import { CountryMark } from '@/src/widgets/event-detail/participant-rows'
 import type { ParentDraft, PersonDraft } from './person-draft'
@@ -45,6 +46,7 @@ export function BelongStep({
 }) {
   return (
     <>
+      <StepQuestion>어디에 속했나요?</StepQuestion>
       {nation ? (
         <DetailSection title="나라">
           <PickedRow
@@ -236,12 +238,14 @@ function ParentSlot({
         >
           {parent ? keepWords(parent.name) : '고르기'}
         </Text>
-        <Text
-          numberOfLines={1}
-          style={[styles.parentYears, { color: colors.text.muted }]}
-        >
-          {parent && person ? formatPersonLifespan(person) : ''}
-        </Text>
+        {parent && person ? (
+          <Text
+            numberOfLines={1}
+            style={[styles.parentYears, { color: colors.text.muted }]}
+          >
+            {formatPersonLifespan(person)}
+          </Text>
+        ) : null}
       </Pressable>
       {parent ? (
         <Pressable
@@ -267,8 +271,9 @@ const styles = StyleSheet.create({
     // 이름이 길어도 두 칸 높이가 같게
     flexGrow: 1,
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
-    minHeight: 168,
+    minHeight: 160,
     paddingVertical: 14,
     paddingHorizontal: 8,
     borderRadius: Radii.lg,

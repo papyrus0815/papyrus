@@ -26,7 +26,7 @@ import { accountApi, personsApi, qk } from '@/src/shared/api/endpoints'
 import {
   formatErrorMessage,
 } from '@/src/shared/api/http'
-import { formatPersonLifespan } from '@/src/shared/lib/date'
+import { describePerson } from '@/src/shared/lib/date'
 import { gradeLabel } from '@/src/shared/lib/grade'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
@@ -131,7 +131,7 @@ export default function ProfileTabScreen() {
       (heroSearchQuery.data ?? []).map((personItem) => ({
         id: personItem.id,
         label: formatPersonDisplayName(personItem),
-        subtitle: formatPersonLifespan(personItem),
+        subtitle: describePerson(personItem),
         imageUrl: personItem.profileImageUrl,
         badge: personItem.countryName,
       })),

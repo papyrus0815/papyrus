@@ -101,6 +101,7 @@ import { FormStepFooter } from '@/src/shared/ui/form-step-footer'
 import {
   FormStepHeader,
   type FormStepItem,
+  StepQuestion,
 } from '@/src/shared/ui/form-step-header'
 import { StoryBlock, StorySection } from '@/src/shared/ui/story-fields'
 import {
@@ -2228,6 +2229,7 @@ export default function EventFormScreen() {
 
           {step === 'participants' ? (
             <>
+              <StepQuestion>누가 함께했나요?</StepQuestion>
               {totalUnmatchedCount > 0 ? (
                 <View
                   style={[
@@ -2445,7 +2447,8 @@ export default function EventFormScreen() {
 
           {step === 'story' ? (
             <>
-              <DetailSection title="이야기">
+              <StepQuestion>어떤 이야기인가요?</StepQuestion>
+              <View>
                 <StoryBlock
                   first
                   label="개요"
@@ -2512,7 +2515,7 @@ export default function EventFormScreen() {
                   onChangeText={change(setAftermath)}
                   placeholder="무엇이 달라졌나요"
                 />
-              </DetailSection>
+              </View>
 
               {!isEdit &&
               (relatedEventsDraft.length > 0 || treatyDraft.mode !== 'none') ? (

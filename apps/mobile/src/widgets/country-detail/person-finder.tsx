@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { personsApi, qk } from '@/src/shared/api/endpoints'
 import type { Person, PersonSearchItem } from '@/src/shared/api/types'
-import { formatPersonLifespan } from '@/src/shared/lib/date'
+import { describePerson } from '@/src/shared/lib/date'
 import { formatPersonDisplayName } from '@/src/shared/lib/text'
 import { PersonPickModal } from '@/src/shared/ui/person-pick-modal'
 
@@ -54,8 +54,7 @@ export function PersonFinder({
         personId: person.id,
         name: formatPersonDisplayName(person),
         imageUrl: person.profileImageUrl,
-        caption:
-          person.birthYear || person.deathYear ? formatPersonLifespan(person) : '',
+        caption: describePerson(person),
       }))}
       pickedIds={NOBODY}
       loading={isSearching && (searchQuery.isFetching || settledQuery !== query.trim())}

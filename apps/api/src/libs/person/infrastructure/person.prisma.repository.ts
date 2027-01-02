@@ -1477,7 +1477,7 @@ export class PersonPrismaRepository implements IPersonRepository {
   async searchByName(query: string, accountId: string | undefined, limit: number) {
     const tokens = query.trim().split(/\s+/).filter(Boolean).slice(0, 5)
     if (tokens.length === 0) return []
-    return this.prisma.person.findMany({
+    const rows = await this.prisma.person.findMany({
       where: {
         ...(accountId != null ? { accountId } : {}),
         AND: tokens.map((token) => ({
@@ -1485,6 +1485,7 @@ export class PersonPrismaRepository implements IPersonRepository {
             { name: { contains: token } },
             { surname: { contains: token } },
             { originalName: { contains: token } },
+            { GovernmentTenures: { some: { regnalName: { contains: token } } } },
           ],
         })),
       },
@@ -1496,10 +1497,32 @@ export class PersonPrismaRepository implements IPersonRepository {
         originalName: true,
         nameDisplayOrder: true,
         country: { select: { defaultNameDisplayOrder: true } },
+        profileImageUrl: true,
+        birthEra: true,
+        birthDate: true,
+        isBirthDateUnknown: true,
+        isBirthDateApproximate: true,
+        deathEra: true,
+        deathDate: true,
+        isDeathDateUnknown: true,
+        isDeathDateApproximate: true,
+        isAlive: true,
+        GovernmentTenures: {
+          where: { regnalName: { not: null } },
+          orderBy: { startDate: 'desc' },
+          take: 1,
+          select: { regnalName: true },
+        },
       },
       orderBy: [{ name: 'asc' }, { surname: 'asc' }],
       take: limit,
     })
+    return rows.map(({ birthDate, deathDate, GovernmentTenures: reigns, ...person }) => ({
+      ...person,
+      birthYear: birthDate?.getUTCFullYear() ?? null,
+      deathYear: deathDate?.getUTCFullYear() ?? null,
+      regnalName: representativeRegnalName(reigns),
+    }))
   }
 
   async findAllForInfographic(

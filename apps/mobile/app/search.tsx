@@ -14,8 +14,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
 import { useRecentStore } from '@/src/entities/recent/recent-store'
 import { RecordThumb } from '@/src/entities/recent/record-thumb'
-import { qk, searchApi } from '@/src/shared/api/endpoints'
+import { personsApi, qk, searchApi } from '@/src/shared/api/endpoints'
 import type { EntitySearchItem } from '@/src/shared/api/types'
+import { describePerson } from '@/src/shared/lib/date'
 import { nav } from '@/src/shared/lib/nav'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { ChoiceChip } from '@/src/shared/ui/form-fields'
@@ -82,6 +83,18 @@ export default function GlobalSearchScreen() {
     queryFn: () => searchApi.global(debounced),
     enabled: debounced.length >= 1,
   })
+
+  // 한꺼번에 찾기는 태어난 해만 알려 줘, 이름이 같은 사람은 왕호와 생몰년을 따로 받아 가려 보인다
+  const personsQuery = useQuery({
+    queryKey: qk.persons.search(debounced),
+    queryFn: () => personsApi.search(debounced, 50),
+    enabled: debounced.length >= 1,
+  })
+  const personNotes = useMemo(
+    () =>
+      new Map((personsQuery.data ?? []).map((person) => [person.id, describePerson(person)])),
+    [personsQuery.data],
+  )
 
   const rawResults = useMemo(
     () => searchQuery.data ?? [],
@@ -275,7 +288,10 @@ export default function GlobalSearchScreen() {
                 }
                 title={item.name}
                 titleLines={2}
-                meta={[meta?.label ?? item.type, item.subtitle]
+                meta={[
+                  meta?.label ?? item.type,
+                  (item.type === 'person' && personNotes.get(item.id)) || item.subtitle,
+                ]
                   .filter(Boolean)
                   .join(' · ')}
                 onPress={meta?.navigable ? () => handleSelectItem(item) : undefined}

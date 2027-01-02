@@ -364,7 +364,7 @@ export default function HistoricalCountryDetailScreen() {
               />
             ) : null}
             {shown === 'persons' ? (
-              <RelatedPersonsSection query={personsQuery} />
+              <RelatedPersonsSection query={personsQuery} nationName={hc.name} />
             ) : null}
           </>
         )}

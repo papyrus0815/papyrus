@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as ImagePicker from 'expo-image-picker'
 import { useLocalSearchParams } from 'expo-router'
@@ -33,6 +33,7 @@ import { FormStepFooter } from '@/src/shared/ui/form-step-footer'
 import {
   FormStepHeader,
   type FormStepItem,
+  StepQuestion,
 } from '@/src/shared/ui/form-step-header'
 import { KeyboardRoom } from '@/src/shared/ui/keyboard-room'
 import { LoadingState, ScreenHeader } from '@/src/shared/ui/primitives'
@@ -518,7 +519,8 @@ export default function PersonFormScreen() {
 
           {step === 'story' ? (
             <>
-              <DetailSection title="이야기">
+              <StepQuestion>어떻게 살았나요?</StepQuestion>
+              <View>
                 <StoryBlock
                   first
                   label="생애"
@@ -555,7 +557,7 @@ export default function PersonFormScreen() {
                     })
                   }
                 />
-              </DetailSection>
+              </View>
               <DetailSection title="역사에 끼친 영향">
                 <LineField
                   first

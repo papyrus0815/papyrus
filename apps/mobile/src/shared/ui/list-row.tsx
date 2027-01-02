@@ -59,6 +59,7 @@ export function ListRow({
       }
       style={({ pressed }) => [
         styles.row,
+        detail ? styles.tall : null,
         pressed && { backgroundColor: colors.bg.cardHover },
       ]}
     >
@@ -94,11 +95,13 @@ export function ListRow({
         ) : null}
       </View>
       {trailing ? (
-        <Text style={[Typography.caption, styles.meta, { color: colors.text.muted }]}>
+        <Text
+          style={[Typography.caption, styles.meta, styles.end, { color: colors.text.muted }]}
+        >
           {trailing}
         </Text>
       ) : null}
-      {action}
+      {action ? <View style={styles.end}>{action}</View> : null}
     </Pressable>
   )
 }
@@ -201,6 +204,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Space.lg,
     paddingVertical: 12,
   },
+  tall: { alignItems: 'flex-start' },
+  end: { alignSelf: 'center' },
   body: { flex: 1, gap: 2 },
   title: {
     fontSize: 16,

@@ -57,14 +57,14 @@ export function SpanRows({
               onPress={row.onPress}
             />
             {comparable && row.start !== null ? (
-              <View style={styles.track}>
+              <View style={[styles.track, { backgroundColor: colors.bg.subtle }]}>
                 <View
                   style={[
                     styles.bar,
                     {
                       marginLeft: percent(row.start - first),
                       width: percent(
-                        Math.max((row.end ?? thisYear) - row.start, width / 100),
+                        Math.max((row.end ?? thisYear) - row.start, width / 50),
                       ),
                       backgroundColor: colors.brand.primary,
                     },
@@ -88,7 +88,14 @@ const styles = StyleSheet.create({
     marginLeft: ROW_INDENT,
     marginBottom: -8,
   },
-  // 줄 사이 금 바로 위에 놓여 그 금이 곧 시간의 축이 된다
-  track: { marginLeft: Space.lg + ROW_INDENT, marginRight: Space.lg },
-  bar: { height: 5, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
+  track: {
+    height: 6,
+    borderRadius: 3,
+    overflow: 'hidden',
+    marginTop: -3,
+    marginBottom: 14,
+    marginLeft: Space.lg + ROW_INDENT,
+    marginRight: Space.lg,
+  },
+  bar: { height: 6, borderRadius: 3 },
 })

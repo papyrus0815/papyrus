@@ -45,6 +45,25 @@ function NothingFound() {
   )
 }
 
+/** 탭 맨 위의 고르개와 '+ 추가' — 탭 이름이 바로 위에 있어 제목은 두지 않는다 */
+function TabTools({
+  addLabel,
+  onAdd,
+  children,
+}: {
+  addLabel: string
+  onAdd?: () => void
+  children: React.ReactNode
+}) {
+  if (!children && !onAdd) return null
+  return (
+    <View style={styles.tools}>
+      <View style={styles.chips}>{children}</View>
+      {onAdd ? <SectionAddButton label={addLabel} onPress={onAdd} /> : null}
+    </View>
+  )
+}
+
 interface ListQuery<Item> {
   data?: Item[]
   isLoading: boolean
@@ -103,19 +122,17 @@ export function RelatedEventsSection({
     )
   }
   return (
-    <DetailSection
-      title="사건"
-      count={found.length}
-      rightAction={onAdd ? <SectionAddButton label="사건 등록" onPress={onAdd} /> : null}
-    >
+    <View style={styles.tab}>
       {total > SEARCH_FROM ? (
-        <>
-          <SearchBar
-            value={searchText}
-            onChangeText={setSearchText}
-            placeholder="이 나라의 사건 찾기"
-          />
-          <View style={styles.chips}>
+        <SearchBar
+          value={searchText}
+          onChangeText={setSearchText}
+          placeholder="이 나라의 사건 찾기"
+        />
+      ) : null}
+      <TabTools addLabel="사건 등록" onAdd={onAdd}>
+        {total > SEARCH_FROM ? (
+          <>
             <ChoiceChip
               label={century === null ? '시대 고르기' : formatCenturyLabel(century)}
               selected={century !== null}
@@ -128,9 +145,9 @@ export function RelatedEventsSection({
                 onPress={() => onPickCentury(null)}
               />
             ) : null}
-          </View>
-        </>
-      ) : null}
+          </>
+        ) : null}
+      </TabTools>
       {found.length === 0 ? <NothingFound /> : null}
       <RowGroup
         key={`${wanted}-${century}`}
@@ -151,7 +168,7 @@ export function RelatedEventsSection({
         onSelect={onPickCentury}
         onClose={() => setPickingCentury(false)}
       />
-    </DetailSection>
+    </View>
   )
 }
 
@@ -160,12 +177,18 @@ export function RelatedPersonsSection({
   query,
   searchHint = '이 나라의 인물 찾기',
   startsByBirth = false,
+  inDynasty = false,
+  nationName,
   onAdd,
 }: {
   query: ListQuery<Person>
   searchHint?: string
   /** 처음에 태어난 차례로 늘어놓는다 */
   startsByBirth?: boolean
+  /** 모두 같은 가문이라 줄마다 가문을 되풀이하지 않는다 */
+  inDynasty?: boolean
+  /** 모두 이 나라 사람이라 줄마다 나라를 되풀이하지 않는다 */
+  nationName?: string
   onAdd?: () => void
 }) {
   const [searchText, setSearchText] = useState('')
@@ -209,19 +232,17 @@ export function RelatedPersonsSection({
     )
   }
   return (
-    <DetailSection
-      title="인물"
-      count={persons.length}
-      rightAction={onAdd ? <SectionAddButton label="인물 등록" onPress={onAdd} /> : null}
-    >
+    <View style={styles.tab}>
       {total > SEARCH_FROM ? (
-        <>
-          <SearchBar
-            value={searchText}
-            onChangeText={setSearchText}
-            placeholder={searchHint}
-          />
-          <View style={styles.chips}>
+        <SearchBar
+          value={searchText}
+          onChangeText={setSearchText}
+          placeholder={searchHint}
+        />
+      ) : null}
+      <TabTools addLabel="인물 등록" onAdd={onAdd}>
+        {total > SEARCH_FROM ? (
+          <>
             <ChoiceChip
               label="이름순"
               selected={!byBirth}
@@ -232,17 +253,19 @@ export function RelatedPersonsSection({
               selected={byBirth}
               onPress={() => setByBirth(true)}
             />
-          </View>
-        </>
-      ) : null}
+          </>
+        ) : null}
+      </TabTools>
       {persons.length === 0 ? <NothingFound /> : null}
       <RowGroup
         key={`${wanted}-${byBirth}`}
         items={persons}
         keyOf={(person) => person.id}
-        renderRow={(person) => <PersonListRow person={person} />}
+        renderRow={(person) => (
+          <PersonListRow person={person} skipDynasty={inDynasty} skipNation={nationName} />
+        )}
       />
-    </DetailSection>
+    </View>
   )
 }
 
@@ -298,6 +321,8 @@ export function StatehoodSection({
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', gap: 6 },
+  tab: { paddingVertical: 14, gap: 14 },
+  tools: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  chips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   nothing: { textAlign: 'center', paddingVertical: 20 },
 })

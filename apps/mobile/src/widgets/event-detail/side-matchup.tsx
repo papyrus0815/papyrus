@@ -33,11 +33,11 @@ function SideColumn({ members }: { members: SideMembers }) {
               styles.markRing,
               {
                 backgroundColor: colors.bg.subtle,
-                marginLeft: markIndex > 0 ? -10 : 0,
+                marginLeft: markIndex > 0 ? -8 : 0,
               },
             ]}
           >
-            <CountryMark country={country} color={color} size={38} />
+            <CountryMark country={country} color={color} size={30} />
           </View>
         ))}
         {hiddenCount > 0 ? (
@@ -129,14 +129,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     rowGap: 18,
     borderRadius: Radii.lg,
-    paddingVertical: Space.lg,
+    paddingVertical: Space.md,
     paddingHorizontal: Space.sm,
   },
   column: {
     flexGrow: 1,
     flexBasis: '40%',
     alignItems: 'center',
-    gap: 6,
+    gap: 3,
     paddingHorizontal: 2,
   },
   marks: {
@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   },
   markRing: {
     padding: 2,
-    borderRadius: 21,
+    borderRadius: 17,
   },
   sideName: {
     fontSize: 13.5,
@@ -159,6 +159,6 @@ const styles = StyleSheet.create({
   versus: {
     fontSize: 14,
     fontWeight: '700',
-    paddingTop: 11,
+    paddingTop: 7,
   },
 })

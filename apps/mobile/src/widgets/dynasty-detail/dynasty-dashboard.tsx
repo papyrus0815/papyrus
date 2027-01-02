@@ -98,8 +98,8 @@ function Faces({ persons, onOpenAll }: { persons: readonly Person[]; onOpenAll: 
               </Text>
               {person.birthYear || person.deathYear ? (
                 <Text
-                  numberOfLines={1}
-                  style={[Typography.micro, { color: colors.text.muted }]}
+                  numberOfLines={2}
+                  style={[Typography.micro, styles.faceName, { color: colors.text.muted }]}
                 >
                   {formatPersonLifespan(person)}
                 </Text>

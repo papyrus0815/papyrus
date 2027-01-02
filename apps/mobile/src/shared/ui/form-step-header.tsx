@@ -3,11 +3,24 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { Ionicons } from '@expo/vector-icons'
 import { haptics } from '@/src/shared/lib/haptics'
 import { useTheme } from '@/src/shared/theme/theme-provider'
-import { Radii, Space } from '@/src/shared/theme/tokens'
+import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
 export interface FormStepItem<StepKey extends string> {
   key: StepKey
   label: string
+}
+
+/** 걸음마다 맨 위에서 무엇을 적을지 묻는 말 */
+export function StepQuestion({ children }: { children: string }) {
+  const { colors } = useTheme()
+  return (
+    <Text
+      accessibilityRole="header"
+      style={[Typography.titleXl, { color: colors.text.primary }]}
+    >
+      {children}
+    </Text>
+  )
 }
 
 /** 닫기 · 가운데 단계 · AI — 양옆 폭이 같아 단계가 늘 한가운데에 있다 */

@@ -148,7 +148,7 @@ export function formatEventPeriod(event: {
   const start = formatEventDate(event.startDate, event.startDatePrecision)
   const end = formatEventDate(event.endDate, event.endDatePrecision)
   if (start && end) {
-    return start === end ? start : `${start} — ${end}`
+    return start === end ? start : `${start} – ${end}`
   }
   if (start) return start
   if (end) return `~ ${end}`
@@ -296,8 +296,7 @@ export function formatPersonLifespan(person: {
     approx?: boolean | null,
   ) => {
     if (!year) return null
-    const p = approx ? 'c. ' : ''
-    return era === 'BC' ? `${p}BC ${year}` : `${p}${year}`
+    return `${era === 'BC' ? '기원전 ' : ''}${year}${approx ? '년쯤' : ''}`
   }
 
   const b = person.isBirthDateUnknown
@@ -311,19 +310,29 @@ export function formatPersonLifespan(person: {
       : formatYearOnly(person.deathEra, person.deathYear, person.isDeathDateApproximate)
 
   if (b || (d && d !== '현재')) {
-    return `${b ?? '?'} — ${d ?? (person.isAlive ? '현재' : '?')}`
+    return `${b ?? '?'} – ${d ?? (person.isAlive ? '현재' : '?')}`
   }
 
   if (person.floruitStartYear || person.floruitEndYear) {
-    const fPrefix = person.floruitEra === 'BC' ? 'BC ' : ''
+    const fPrefix = person.floruitEra === 'BC' ? '기원전 ' : ''
     if (person.floruitStartYear && person.floruitEndYear) {
-      return `활동 ${fPrefix}${person.floruitStartYear}~${person.floruitEndYear}`
+      return `활동 ${fPrefix}${person.floruitStartYear} – ${person.floruitEndYear}`
     }
     return `활동 ${fPrefix}${person.floruitStartYear ?? person.floruitEndYear}`
   }
 
   if (person.isAlive) return '생존'
   return '생몰 미상'
+}
+
+/** 이름이 같은 사람을 가려 볼 한 줄 — 왕호와 생몰년. 아무것도 모르면 빈 글 */
+export function describePerson(
+  person: Parameters<typeof formatPersonLifespan>[0] & { regnalName?: string | null },
+): string {
+  const isDated = person.birthYear || person.deathYear || person.floruitStartYear
+  return [person.regnalName, isDated ? formatPersonLifespan(person) : null]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 /**

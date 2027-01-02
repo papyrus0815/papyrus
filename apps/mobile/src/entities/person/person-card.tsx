@@ -9,14 +9,14 @@ import { AvatarThumb } from '@/src/shared/ui/primitives'
 import { ListRow } from '@/src/shared/ui/list-row'
 import { formatPersonCountry } from './person-country'
 
-function getPrimaryRole(person: Person): string | null {
+function getPrimaryRole(person: Person, skipDynasty: boolean): string | null {
   return (
     person.regnalName ||
     person.sovereignReigns?.[0]?.regnalName ||
     person.sovereignReigns?.[0]?.title ||
     person.governmentTenures?.[0]?.title ||
     person.governmentTenures?.[0]?.positionDefinition?.title ||
-    person.dynasty?.name ||
+    (skipDynasty ? null : person.dynasty?.name) ||
     null
   )
 }
@@ -25,14 +25,20 @@ function getPrimaryRole(person: Person): string | null {
 export function PersonListRow({
   person,
   showInfluence = false,
+  skipDynasty = false,
+  skipNation,
 }: {
   person: Person
   /** 영향력순일 때만 순서의 근거를 오른쪽에 적는다 */
   showInfluence?: boolean
+  /** 모두 같은 가문·나라인 목록에서 줄마다 되풀이하지 않는다 */
+  skipDynasty?: boolean
+  skipNation?: string
 }) {
   const isSaved = useBookmarkStore((state) => state.isBookmarked('person', person.id))
   const openActions = useQuickActions((state) => state.open)
   const displayName = formatPersonDisplayName(person)
+  const nation = formatPersonCountry(person)
   return (
     <ListRow
       leading={
@@ -40,7 +46,7 @@ export function PersonListRow({
       }
       title={displayName}
       meta={formatPersonLifespan(person)}
-      detail={[getPrimaryRole(person), formatPersonCountry(person)]
+      detail={[getPrimaryRole(person, skipDynasty), skipNation && nation?.endsWith(skipNation) ? null : nation]
         .filter(Boolean)
         .join(' · ')}
       trailing={

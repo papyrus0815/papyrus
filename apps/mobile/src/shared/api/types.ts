@@ -290,6 +290,12 @@ export interface PersonSearchItem {
   birthEra?: string | null
   deathYear?: number | null
   deathEra?: string | null
+  regnalName?: string | null
+  isBirthDateUnknown?: boolean
+  isBirthDateApproximate?: boolean
+  isDeathDateUnknown?: boolean
+  isDeathDateApproximate?: boolean
+  isAlive?: boolean
   countryName?: string | null
 }
 

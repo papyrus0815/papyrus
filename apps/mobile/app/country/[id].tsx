@@ -205,7 +205,9 @@ export default function CountryDetailScreen() {
               subtitles={[
                 country.fullName,
                 // 이름과 똑같은 말을 두 번 적지 않는다
-                country.localName === country.name ? null : country.localName,
+                [country.localName === country.name ? null : country.localName, country.isoCode]
+                  .filter(Boolean)
+                  .join(' · '),
               ]}
             />
             <DetailMetaStack>
@@ -231,14 +233,6 @@ export default function CountryDetailScreen() {
                   label="면적"
                   value={`${country.areaSqKm.toLocaleString()} km²`}
                   note="면적"
-                />
-              ) : null}
-              {country.isoCode ? (
-                <DetailMetaLine
-                  icon="flag-outline"
-                  label="국가 코드"
-                  value={country.isoCode}
-                  note="국가 코드"
                 />
               ) : null}
             </DetailMetaStack>
@@ -318,6 +312,7 @@ export default function CountryDetailScreen() {
             ) : null}
             {shown === 'persons' ? (
               <RelatedPersonsSection
+                nationName={country.name}
                 query={personsQuery}
                 onAdd={() => nav.toPersonCreate(country.id)}
               />

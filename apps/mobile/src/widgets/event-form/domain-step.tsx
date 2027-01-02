@@ -12,6 +12,7 @@ import {
   Typography,
 } from '@/src/shared/theme/tokens'
 import { ChoiceChip } from '@/src/shared/ui/form-fields'
+import { StepQuestion } from '@/src/shared/ui/form-step-header'
 
 /** 무슨 일이었는지 그림으로 고르는 첫 단계 */
 export function DomainStep({
@@ -34,9 +35,7 @@ export function DomainStep({
   const { colors } = useTheme()
   return (
     <View style={styles.root}>
-      <Text style={[Typography.titleXl, { color: colors.text.primary }]}>
-        어떤 사건인가요?
-      </Text>
+      <StepQuestion>어떤 사건인가요?</StepQuestion>
       <View style={styles.grid}>
         {EVENT_DOMAIN_ORDER.map((domainKey) => {
           const selected = domainKey === domain
