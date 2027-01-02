@@ -156,17 +156,27 @@ export interface RecordEvent {
 
 export interface NationCompany extends NationRefs {
   id: string
+  name: string
   organizationId: string
   founder: NationTenure['person']
   headquartersCity: NamedRef | null
   websiteUrl: string | null
   foundingBackground?: string | null
-  histories?: {
-    id: string
-    title: string
-    occurredAt: string | null
-    content: string | null
-  }[]
+  histories?: CompanyHistory[]
+}
+
+export interface CompanyHistory {
+  id: string
+  type: string
+  title: string
+  occurredAt: string | null
+  occurredAtPrecision: 'year' | 'month' | 'day' | null
+  content: string | null
+  note: string | null
+  stockPrice: number | null
+  marketCap: number | null
+  currency: string | null
+  order: number | null
 }
 
 export interface NationEthnicity {
@@ -313,10 +323,23 @@ export interface NationCity {
   population?: number | string | null
 }
 
+/** 지방을 부르는 말 — '도', '주' */
+export interface DivisionUnit {
+  id: string
+  schemeId: string | null
+  divisionLevel: number
+  divisionLabel: string
+}
+
 export interface NationDivision {
   id: string
   name: string
   localName?: string | null
+  nameMeaning?: string | null
+  adminDivisionId: string
+  schemeId: string | null
+  establishedDate: string | null
+  abolishedDate: string | null
   children?: NationDivision[]
 }
 

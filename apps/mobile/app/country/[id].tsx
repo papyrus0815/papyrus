@@ -302,7 +302,11 @@ export default function CountryDetailScreen() {
               <DefenseTab scope={scope} nationName={country.name} />
             ) : null}
             {shown === 'living' ? (
-              <LivingTab scope={scope} nationName={country.name} />
+              <LivingTab
+                scope={scope}
+                nationName={country.name}
+                persons={personsQuery.data ?? []}
+              />
             ) : null}
             {shown === 'events' ? (
               <RelatedEventsSection

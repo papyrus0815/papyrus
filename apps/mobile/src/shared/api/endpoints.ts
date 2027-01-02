@@ -11,6 +11,8 @@ import type {
   GroundItem,
   NationCabinet,
   NationCity,
+  CompanyHistory,
+  DivisionUnit,
   NationCompany,
   NationDepartment,
   NationDivision,
@@ -790,6 +792,7 @@ export type NationRecordPath =
   | '/companies'
   | '/natural-features'
   | '/infrastructures'
+  | '/cities/administrative-divisions'
 
 /** 고칠 때 PATCH가 아니라 PUT을 받는 곳. 여기도 보낸 칸만 바뀐다 */
 const PUT_PATHS: ReadonlySet<NationRecordPath> = new Set([
@@ -943,10 +946,16 @@ export const nationRecordsApi = {
     httpRequest<RegionHolding[]>('/region-holdings', { query: { historicalCountryId } }),
   trades: (scope: NationScope) =>
     httpRequest<TradeRecord[]>('/trade/records', { query: scopeQuery(scope) }),
-  divisions: (countryId: string) =>
+  divisions: (scope: NationScope) =>
     httpRequest<NationDivision[]>('/cities/administrative-divisions', {
-      query: { countryId },
+      query: scopeQuery(scope),
     }),
+  divisionUnits: (scope: NationScope) =>
+    httpRequest<DivisionUnit[]>('/cities/admin-division-configs', {
+      query: scopeQuery(scope),
+    }),
+  addDivisionUnit: (body: Record<string, unknown>) =>
+    httpRequest<{ id: string }>('/cities/admin-division-configs', { method: 'POST', body }),
   cities: (countryId: string) =>
     httpRequest<NationCity[]>('/cities', { query: { countryId } }),
   nature: (countryId: string) =>
@@ -1069,6 +1078,61 @@ export const nationRecordsApi = {
       `/elections/${encodeURIComponent(electionId)}/${what}/${encodeURIComponent(id)}`,
       { method: 'DELETE' },
     ),
+  writeAlliance: (electionId: string, id: string | null, body: Record<string, unknown>) =>
+    httpRequest<unknown>(
+      `/elections/${encodeURIComponent(electionId)}/alliances${id ? `/${encodeURIComponent(id)}` : ''}`,
+      { method: id ? 'PATCH' : 'POST', body },
+    ),
+  removeAlliance: (electionId: string, id: string) =>
+    httpRequest<void>(
+      `/elections/${encodeURIComponent(electionId)}/alliances/${encodeURIComponent(id)}`,
+      { method: 'DELETE' },
+    ),
+  /** 서버가 목록을 통째로 바꿔 적으므로, 방금 받은 목록에서 한 줄만 바꿔 모두 보낸다. change가 null이면 지운다 */
+  writeCompanyHistory: async (
+    companyId: string,
+    historyId: string | null,
+    change: Partial<CompanyHistory> | null,
+  ) => {
+    const { histories = [] } = await nationRecordsApi.company(companyId)
+    if (historyId && !histories.some((history) => history.id === historyId))
+      throw new Error('이 대목은 이미 지워졌어요. 화면을 당겨 새로 불러와 주세요.')
+    const kept = histories
+      .filter((history) => change || history.id !== historyId)
+      .map((history) => (history.id === historyId ? { ...history, ...change } : history))
+      .map(
+        ({
+          id,
+          type,
+          title,
+          occurredAt,
+          occurredAtPrecision,
+          content,
+          note,
+          stockPrice,
+          marketCap,
+          currency,
+          order,
+        }) => ({
+          id,
+          type,
+          title,
+          occurredAt,
+          occurredAtPrecision,
+          content,
+          note,
+          stockPrice,
+          marketCap,
+          currency,
+          order,
+        }),
+      )
+    const last = Math.max(-1, ...histories.map((history) => history.order ?? -1))
+    return httpRequest<unknown>(`/companies/${encodeURIComponent(companyId)}`, {
+      method: 'PUT',
+      body: { histories: historyId ? kept : [...kept, { ...change, order: last + 1 }] },
+    })
+  },
   writePartyResult: (
     electionId: string,
     partyId: string,

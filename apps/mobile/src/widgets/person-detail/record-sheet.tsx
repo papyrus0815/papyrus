@@ -15,6 +15,7 @@ import { SheetButton } from '@/src/shared/ui/form-fields'
 export function RecordSheet({
   title,
   savedName,
+  removeNote,
   incomplete,
   problem,
   onSave,
@@ -25,6 +26,8 @@ export function RecordSheet({
   title: string
   /** 고치는 중인 기록의 이름. 새로 적을 때는 없다 */
   savedName: string | null
+  /** 지울 때 함께 사라지거나 그대로 남는 것 */
+  removeNote?: string
   /** 꼭 필요한 것이 비었는지 — 단추만 잠근다 */
   incomplete: boolean
   /** 잘못 적은 것이 있으면 그 까닭 */
@@ -76,7 +79,7 @@ export function RecordSheet({
                   onPress={() =>
                     showDialog(
                       '이 기록을 지울까요?',
-                      `‘${savedName}’에 적어 둔 것이 모두 사라지고 되돌릴 수 없어요.`,
+                      `‘${savedName}’에 적어 둔 것이 모두 사라지고 되돌릴 수 없어요.${removeNote ? ` ${removeNote}` : ''}`,
                       [
                         { text: '그냥 둘래요', style: 'cancel' },
                         {

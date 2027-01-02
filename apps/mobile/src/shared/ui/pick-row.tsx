@@ -12,22 +12,27 @@ export function PickRow({
   label,
   value,
   onPress,
+  onClear,
 }: {
   mark: React.ReactNode
   label: string
   value: string
-  onPress: () => void
+  /** 없으면 보여 주기만 한다 */
+  onPress?: () => void
+  /** 고른 것을 비운다 */
+  onClear?: () => void
 }) {
   const { colors } = useTheme()
-  return (
+  const row = (
     <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${label} ${value}, 눌러서 바꾸기`}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={onPress ? `${label} ${value}, 눌러서 바꾸기` : undefined}
       onPress={() => {
         haptics.selection()
-        onPress()
+        onPress?.()
       }}
-      style={({ pressed }) => [styles.pick, { opacity: pressed ? 0.6 : 1 }]}
+      style={({ pressed }) => [styles.pick, styles.flex, { opacity: pressed ? 0.6 : 1 }]}
     >
       {mark}
       <View style={styles.flex}>
@@ -36,13 +41,35 @@ export function PickRow({
           {keepWords(value)}
         </Text>
       </View>
-      <Text style={[Typography.titleSm, { color: colors.text.muted }]}>바꾸기</Text>
-      <Ionicons name="chevron-forward" size={15} color={colors.text.muted} />
+      {onPress ? (
+        <Text style={[Typography.titleSm, { color: colors.text.muted }]}>바꾸기</Text>
+      ) : null}
+      {onPress && !onClear ? (
+        <Ionicons name="chevron-forward" size={15} color={colors.text.muted} />
+      ) : null}
     </Pressable>
+  )
+  if (!onClear) return <View style={styles.line}>{row}</View>
+  return (
+    <View style={styles.line}>
+      {row}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label} 비우기`}
+        hitSlop={10}
+        onPress={() => {
+          haptics.selection()
+          onClear()
+        }}
+      >
+        <Ionicons name="close" size={18} color={colors.text.muted} />
+      </Pressable>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   pick: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 })

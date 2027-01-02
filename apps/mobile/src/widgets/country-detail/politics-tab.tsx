@@ -57,6 +57,7 @@ import {
   type VoteEdit,
 } from './peek-more'
 import { eraNation, NationSection, tenureRow } from './nation-rows'
+import { AllianceSheet } from './alliance-sheet'
 import { PartyResultSheet } from './party-result-sheet'
 import { TenureAdder } from './tenure-adder'
 import { type Peek, RecordPeek } from './record-peek'
@@ -543,6 +544,15 @@ export function PoliticsTab({
         <BallotSheet
           election={vote.election}
           order={vote.edit.order}
+          saved={vote.edit.saved}
+          onClose={closeVote}
+        />
+      ) : null}
+      {vote?.edit.what === 'alliance' ? (
+        <AllianceSheet
+          election={vote.election}
+          results={vote.edit.results}
+          alliances={vote.edit.alliances}
           saved={vote.edit.saved}
           onClose={closeVote}
         />

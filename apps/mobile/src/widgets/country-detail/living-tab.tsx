@@ -2,8 +2,11 @@ import React, { useState } from 'react'
 import { nationRecordsApi } from '@/src/shared/api/endpoints'
 import type {
   BondYield,
+  CompanyHistory,
   DemographicRow,
   GroundItem,
+  NationCompany,
+  NationDivision,
   NationOrganization,
   NationScope,
   RegionHolding,
@@ -16,8 +19,11 @@ import { RowIcon } from '@/src/shared/ui/list-row'
 import { EmptyState, ErrorState, LoadingState } from '@/src/shared/ui/primitives'
 import { getTerritoryMethodLabel } from '@/src/widgets/event-detail/outcome.lib'
 import { AgeBandsSheet } from './age-bands-sheet'
+import { CompanyHistorySheet, CompanyOriginSheet } from './company-sheets'
+import { DivisionInside, divisionSpan, DivisionSheet } from './division-sheet'
 import { BondSheet, PopulationSheet, TradeSheet } from './figure-sheets'
 import {
+  COMPANY_HISTORY_TYPES,
   countText,
   dateText,
   GROUND_TYPES,
@@ -31,9 +37,10 @@ import {
 } from './nation.lib'
 import { type GroundKind, groundIcon, GroundSheet } from './ground-sheet'
 import { eraNation, NationSection } from './nation-rows'
+import type { NationPerson } from './person-finder'
 import { NationRecordSheet } from './nation-record-sheet'
 import { type NationRecordDraft, organizationDraft } from './nation-records'
-import { CompanyStory } from './peek-more'
+import { CompanyStory, historyDate } from './peek-more'
 import { BondSection, PopulationSection } from './population-section'
 import { type Peek, RecordPeek } from './record-peek'
 import { TradeGoods, TradeItemSheet } from './trade-goods'
@@ -79,7 +86,15 @@ function groupHoldings(holdings: readonly RegionHolding[]) {
 }
 
 /** 땅과 살림살이 — 다스린 땅·지형·시설과 인구·교역·기업 */
-export function LivingTab({ scope, nationName }: { scope: NationScope; nationName: string }) {
+export function LivingTab({
+  scope,
+  nationName,
+  persons,
+}: {
+  scope: NationScope
+  nationName: string
+  persons: readonly NationPerson[]
+}) {
   const [peek, setPeek] = useState<Peek | null>(null)
   const [editing, setEditing] = useState<{
     kind: 'organization' | 'company'
@@ -99,6 +114,15 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
   const [goods, setGoods] = useState<{ trade: TradeRecord; saved: TradeItem | null } | null>(
     null,
   )
+  const [division, setDivision] = useState<{
+    parent: NationDivision | null
+    saved: NationDivision | null
+  } | null>(null)
+  const [origin, setOrigin] = useState<NationCompany | null>(null)
+  const [history, setHistory] = useState<{
+    companyId: string
+    saved: CompanyHistory | null
+  } | null>(null)
   const isModern = !scope.isHistorical
 
   const changes = useNationList(scope.id, 'territory', () =>
@@ -114,13 +138,10 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
     () => nationRecordsApi.holdings(scope.id),
     !isModern,
   )
-  // 아래는 오늘날 나라에만 있는 기록
-  const divisions = useNationList(
-    scope.id,
-    'divisions',
-    () => nationRecordsApi.divisions(scope.id),
-    isModern,
+  const divisions = useNationList(scope.id, 'divisions', () =>
+    nationRecordsApi.divisions(scope),
   )
+  // 아래는 오늘날 나라에만 있는 기록
   const cities = useNationList(
     scope.id,
     'cities',
@@ -180,10 +201,36 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
     (kind: 'organization' | 'company', saved: NationRecordDraft | null) => () =>
       setEditing({ kind, saved })
   const closeFigure = () => setFigure(null)
+  const historyPeek = (companyId: string, saved: CompanyHistory): Peek => ({
+    title: saved.title,
+    facts: [
+      { label: '언제', value: historyDate(saved) },
+      {
+        label: '갈래',
+        value: saved.type !== 'GENERAL' && COMPANY_HISTORY_TYPES[saved.type],
+      },
+    ],
+    stories: [
+      { title: '이야기', content: saved.content },
+      { title: '덧붙임', content: saved.note },
+    ],
+    onEdit: () => setHistory({ companyId, saved }),
+  })
   const companyMore = (organizationId: string): Peek['more'] => {
     const company = companies.items.find((item) => item.organizationId === organizationId)
     return company
-      ? (leave) => <CompanyStory companyId={company.id} leave={leave} />
+      ? (leave) => (
+          <CompanyStory
+            companyId={company.id}
+            leave={leave}
+            onOrigin={setOrigin}
+            onHistory={(saved) =>
+              saved
+                ? setPeek(historyPeek(company.id, saved))
+                : setHistory({ companyId: company.id, saved })
+            }
+          />
+        )
       : undefined
   }
   // 기업은 단체 번호가 아니라 기업 번호로 고친다
@@ -211,6 +258,23 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
     ...(organization.type === 'COMPANY'
       ? { more: companyMore(organization.id), onEdit: companyEdit(organization) }
       : { onEdit: edit('organization', organizationDraft(organization)) }),
+  })
+  const divisionPeek = (place: NationDivision): Peek => ({
+    title: place.name,
+    facts: [
+      { label: '원어 이름', value: place.localName },
+      { label: '언제', value: divisionSpan(place) },
+    ],
+    stories: [{ title: '이름의 뜻', content: place.nameMeaning }],
+    more: (leave) => (
+      <DivisionInside
+        division={place}
+        leave={leave}
+        onOpen={(child) => setPeek(divisionPeek(child))}
+        onAdd={() => setDivision({ parent: place, saved: null })}
+      />
+    ),
+    onEdit: () => setDivision({ parent: null, saved: place }),
   })
   const groundRow = (kind: GroundKind, item: GroundItem) => ({
     key: item.id,
@@ -303,6 +367,14 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
   ]
   const groundTiles: typeof missing = [
     {
+      key: 'division',
+      shown: !divisions.isError && divisions.items.length === 0,
+      icon: 'grid-outline',
+      label: '지방 적기',
+      hint: '도와 주, 그 안의 고을',
+      onPress: () => setDivision({ parent: null, saved: null }),
+    },
+    {
       key: 'nature',
       shown: isModern && !nature.isError && nature.items.length === 0,
       icon: 'leaf-outline',
@@ -389,27 +461,17 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
       <NationSection
         icon="grid-outline"
         title="지방"
-        rows={divisions.items.map((division) => ({
-          key: division.id,
-          title: division.name,
+        addLabel="지방 추가"
+        onAdd={() => setDivision({ parent: null, saved: null })}
+        rows={divisions.items.map((place) => ({
+          key: place.id,
+          title: place.name,
           meta: joinDots(
-            division.localName,
-            division.children?.length ? `안에 ${division.children.length}곳` : null,
+            place.localName,
+            place.children?.length ? `안에 ${place.children.length}곳` : null,
           ),
-          detail: division.children?.map((child) => child.name).join(', '),
-          onPress: division.children?.length
-            ? () =>
-                setPeek({
-                  title: division.name,
-                  facts: [{ label: '원어 이름', value: division.localName }],
-                  links: division.children!.map((child) => ({
-                    key: child.id,
-                    icon: 'location-outline',
-                    title: child.name,
-                    meta: child.localName ?? '',
-                  })),
-                })
-            : undefined,
+          detail: place.children?.map((child) => child.name).join(', '),
+          onPress: () => setPeek(divisionPeek(place)),
         }))}
       />
       <NationSection
@@ -538,6 +600,20 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
           {...editing}
           onClose={() => setEditing(null)}
         />
+      ) : null}
+      {division ? (
+        <DivisionSheet scope={scope} {...division} onClose={() => setDivision(null)} />
+      ) : null}
+      {origin ? (
+        <CompanyOriginSheet
+          company={origin}
+          scope={scope}
+          persons={persons}
+          onClose={() => setOrigin(null)}
+        />
+      ) : null}
+      {history ? (
+        <CompanyHistorySheet {...history} onClose={() => setHistory(null)} />
       ) : null}
       {ground ? (
         <GroundSheet countryId={scope.id} {...ground} onClose={() => setGround(null)} />

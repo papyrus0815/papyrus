@@ -349,7 +349,13 @@ export default function HistoricalCountryDetailScreen() {
               />
             ) : null}
             {shown === 'defense' ? <DefenseTab scope={scope} nationName={hc.name} /> : null}
-            {shown === 'living' ? <LivingTab scope={scope} nationName={hc.name} /> : null}
+            {shown === 'living' ? (
+              <LivingTab
+                scope={scope}
+                nationName={hc.name}
+                persons={personsQuery.data ?? []}
+              />
+            ) : null}
             {shown === 'events' ? (
               <RelatedEventsSection
                 query={eventsQuery}

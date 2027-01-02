@@ -99,13 +99,8 @@ export function EntityPickerModal({
         style={[styles.root, { backgroundColor: colors.bg.canvas }]}
       >
         <KeyboardRoom>
-          <View
-            style={[
-              styles.header,
-              { borderBottomColor: colors.border.hairline },
-            ]}
-          >
-            <Text style={[Typography.titleLg, { color: colors.text.primary }]}>
+          <View style={styles.header}>
+            <Text style={[Typography.titleXl, styles.flex, { color: colors.text.primary }]}>
               {title}
             </Text>
             <View style={styles.headerActions}>
@@ -118,11 +113,11 @@ export function EntityPickerModal({
                   }}
                   style={[
                     styles.clearBtn,
-                    { backgroundColor: colors.status.dangerSoft },
+                    { backgroundColor: colors.bg.subtle },
                   ]}
                 >
-                  <Text style={[Typography.caption, { color: colors.status.danger }]}>
-                    선택 해제
+                  <Text style={[Typography.titleSm, { color: colors.text.secondary }]}>
+                    비우기
                   </Text>
                 </Pressable>
               ) : null}
@@ -243,8 +238,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Space.lg,
-    paddingVertical: Space.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingTop: 20,
+    gap: Space.md,
   },
   headerActions: {
     flexDirection: 'row',
@@ -252,8 +247,8 @@ const styles = StyleSheet.create({
     gap: Space.md,
   },
   clearBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: Radii.pill,
   },
   searchWrap: {

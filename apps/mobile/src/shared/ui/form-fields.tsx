@@ -256,9 +256,11 @@ export function AddMoreButton({
 /** 글 사이에 끼우는 가벼운 더하기 */
 export function TextAddButton({
   label,
+  icon = 'add',
   onPress,
 }: {
   label: string
+  icon?: keyof typeof Ionicons.glyphMap
   onPress: () => void
 }) {
   const { colors } = useTheme()
@@ -272,7 +274,7 @@ export function TextAddButton({
       }}
       style={styles.textAdd}
     >
-      <Ionicons name="add" size={15} color={colors.text.secondary} />
+      <Ionicons name={icon} size={15} color={colors.text.secondary} />
       <Text style={[Typography.titleSm, { color: colors.text.secondary }]}>
         {label}
       </Text>

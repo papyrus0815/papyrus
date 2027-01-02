@@ -167,7 +167,7 @@ export function NationPicker({
           columnWrapperStyle={styles.columns}
           contentContainerStyle={styles.list}
           initialNumToRender={18}
-          extraData={pickedUids}
+          extraData={[pickedUids, needle]}
           ListEmptyComponent={
             <EmptyState
               title="찾는 나라가 없어요"
@@ -206,9 +206,11 @@ export function NationPicker({
                 >
                   {keepWords(nation.name)}
                 </Text>
-                <Text style={[styles.cardCaption, { color: colors.text.muted }]}>
-                  {nation.caption}
-                </Text>
+                {nation.isHistorical || needle ? (
+                  <Text style={[styles.cardCaption, { color: colors.text.muted }]}>
+                    {nation.caption}
+                  </Text>
+                ) : null}
                 {picked ? (
                   <View style={[styles.check, { backgroundColor: colors.brand.primary }]}>
                     <Ionicons
@@ -243,7 +245,8 @@ const styles = StyleSheet.create({
   card: {
     flex: 1,
     maxWidth: '31.5%',
-    minHeight: 128,
+    minHeight: 104,
+    justifyContent: 'center',
     alignItems: 'center',
     gap: 6,
     paddingVertical: 14,
@@ -252,12 +255,12 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   cardName: {
-    fontSize: 12.5,
-    lineHeight: 17,
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: '600',
     textAlign: 'center',
   },
-  cardCaption: { fontSize: 11, lineHeight: 14 },
+  cardCaption: { fontSize: 11.5, lineHeight: 15 },
   check: {
     position: 'absolute',
     top: 8,

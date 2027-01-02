@@ -329,3 +329,21 @@ export const CURRENCIES: Labels = {
   DEM: '마르크',
   FRF: '프랑',
 }
+
+/** 회사가 걸어온 길의 갈래 */
+export const COMPANY_HISTORY_TYPES: Record<string, string> = {
+  GENERAL: '그 밖의 일',
+  MILESTONE: '큰 고비',
+  PRODUCT_LAUNCH: '새 물건',
+  CAPITAL_INVESTMENT: '공장과 투자',
+  PARTNERSHIP: '손잡음',
+  MERGER_ACQUISITION: '합치고 사들임',
+  LEADERSHIP: '이끄는 사람',
+  FINANCIAL: '벌이와 상장',
+  CAPITAL_POLICY: '배당과 주식',
+  RESTRUCTURING: '줄이고 나눔',
+  LEGAL: '다툼과 재판',
+  REGULATORY: '나라의 규제',
+  INCIDENT: '사고',
+  OTHER: '기타',
+}

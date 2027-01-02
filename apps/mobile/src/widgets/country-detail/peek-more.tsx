@@ -2,17 +2,24 @@ import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
 import { nationRecordsApi, qk } from '@/src/shared/api/endpoints'
-import type { NationTenure } from '@/src/shared/api/nation-records.types'
+import type {
+  CompanyHistory,
+  ElectionDetail,
+  NationCompany,
+  NationTenure,
+} from '@/src/shared/api/nation-records.types'
 import { nav } from '@/src/shared/lib/nav'
-import { formatPersonDisplayName, keepWords } from '@/src/shared/lib/text'
+import { formatPersonDisplayName, keepWords, stripHtmlToPlain } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
 import { Typography } from '@/src/shared/theme/tokens'
 import { EmptySlot, TextAddButton } from '@/src/shared/ui/form-fields'
 import { ListRow, RowGroup, RowIcon } from '@/src/shared/ui/list-row'
 import { ErrorState, LoadingState } from '@/src/shared/ui/primitives'
 import { RichContent } from '@/src/shared/ui/rich-content'
-import { CABINET_PARTY_ROLES, dateText, isoParts, joinDots } from './nation.lib'
+import { CABINET_PARTY_ROLES, COMPANY_HISTORY_TYPES, dateText, isoParts, joinDots } from './nation.lib'
+import type { Alliance } from './alliance-sheet'
 import type { CabinetParty } from './cabinet-sheets'
+import { useFounder } from './company-sheets'
 import { tenureRow } from './nation-rows'
 import type { PartyResult } from './party-result-sheet'
 import type { BallotOption, Candidacy } from './vote-sheets'
@@ -101,6 +108,12 @@ export type VoteEdit =
   | { what: 'party'; saved: PartyResult | null; takenIds: ReadonlySet<string> }
   | { what: 'person'; saved: Candidacy | null; takenIds: ReadonlySet<string> }
   | { what: 'ballot'; saved: BallotOption | null; order: number }
+  | {
+      what: 'alliance'
+      saved: Alliance | null
+      results: ElectionDetail['partyResults']
+      alliances: readonly Alliance[]
+    }
 
 /** 선거 결과 — 정당이 얻은 자리, 후보가 얻은 표, 국민투표의 답 */
 export function ElectionResults({
@@ -147,6 +160,8 @@ export function ElectionResults({
     })
   const editBallot = (saved: BallotOption | null) => () =>
     onWrite({ what: 'ballot', saved, order: ballotOptions.length })
+  const editAlliance = (saved: Alliance | null) => () =>
+    onWrite({ what: 'alliance', saved, results: partyResults, alliances })
   const isBallot = electionType === 'REFERENDUM_OR_PLEBISCITE'
   // 사람을 뽑는 선거는 후보부터, 의회 선거는 정당부터 묻는다
   const isAboutPeople = ['PRESIDENTIAL_OR_HEAD', 'BY_ELECTION', 'PRIMARY'].includes(
@@ -238,14 +253,33 @@ export function ElectionResults({
         />
       ) : null}
       {isAboutPeople ? [personSlot, partySlot] : [partySlot, personSlot]}
-      {alliances.map((alliance) =>
-        alliance.notes ? (
-          <View key={alliance.id} style={styles.part}>
-            <PartTitle>{alliance.name}</PartTitle>
-            <RichContent content={alliance.notes} maxBlocksBeforeFold={Infinity} />
-          </View>
-        ) : null,
-      )}
+      {alliances.length > 0 ? (
+        <View style={styles.part}>
+          <PartTitle>손잡은 정당</PartTitle>
+          <RowGroup
+            items={alliances}
+            keyOf={(alliance) => alliance.id}
+            renderRow={(alliance) => (
+              <ListRow
+                leading={<RowIcon name="people-outline" />}
+                title={alliance.name}
+                meta={partyResults
+                  .flatMap((row) =>
+                    row.allianceId === alliance.id && row.party ? [row.party.name] : [],
+                  )
+                  .join(', ')}
+                detail={oneLine(alliance.notes)}
+                detailLines={6}
+                accessibilityHint="연합 고치기"
+                onPress={editAlliance(alliance)}
+              />
+            )}
+          />
+          <TextAddButton label="연합 더 적기" onPress={editAlliance(null)} />
+        </View>
+      ) : partyResults.length > 1 ? (
+        <TextAddButton label="손잡은 정당 적기" onPress={editAlliance(null)} />
+      ) : null}
     </>
   )
 }
@@ -408,11 +442,41 @@ export function RecordEvents({
   )
 }
 
-/** 기업의 세운 사람·본사·내력 */
-export function CompanyStory({ companyId, leave }: { companyId: string; leave: Leave }) {
+/** 목록에서 미리 보는 글 — 빈 줄로 자리를 쓰지 않는다 */
+const oneLine = (html: string | null) => stripHtmlToPlain(html).replace(/\s+/g, ' ')
+
+/** 아는 데까지만 적은 때 */
+export const historyDate = ({ occurredAt, occurredAtPrecision }: CompanyHistory) => {
+  const parts = isoParts(occurredAt)
+  if (!parts || occurredAtPrecision === 'day') return dateText(parts)
+  const { era, year, month } = parts
+  if (occurredAtPrecision === 'year') return dateText({ era, year })
+  return dateText(occurredAtPrecision === 'month' ? { era, year, month: month ?? 1 } : parts)
+}
+
+/** 기업의 세운 사람·본사·걸어온 길 */
+export function CompanyStory({
+  companyId,
+  leave,
+  onOrigin,
+  onHistory,
+}: {
+  companyId: string
+  leave: Leave
+  onOrigin: (company: NationCompany) => void
+  onHistory: (saved: CompanyHistory | null) => void
+}) {
   const query = usePeekData(companyId, 'company', () => nationRecordsApi.company(companyId))
+  const founderPerson = useFounder(query.data?.founder?.id)
   if (!query.data) return waitingFor(query, '회사 내력을 펼치고 있어요')
-  const { founder, headquartersCity, websiteUrl, foundingBackground, histories } = query.data
+  const company = query.data
+  const { headquartersCity, websiteUrl, foundingBackground } = company
+  const founder = founderPerson ?? company.founder
+  const hasOrigin = Boolean(founder || headquartersCity || websiteUrl || foundingBackground)
+  // 옛일부터. 언제인지 모르는 일은 맨 뒤
+  const histories = [...(company.histories ?? [])].sort((left, right) =>
+    (left.occurredAt ?? '9999').localeCompare(right.occurredAt ?? '9999'),
+  )
   return (
     <>
       <FactLines
@@ -428,14 +492,53 @@ export function CompanyStory({ companyId, leave }: { companyId: string; leave: L
           <RichContent content={foundingBackground} maxBlocksBeforeFold={Infinity} />
         </View>
       ) : null}
-      {(histories ?? []).map((history) => (
-        <View key={history.id} style={styles.part}>
-          <PartTitle>
-            {joinDots(dateText(isoParts(history.occurredAt)), history.title)}
-          </PartTitle>
-          {history.content ? <RichContent content={history.content} /> : null}
+      {hasOrigin ? (
+        <TextAddButton
+          icon="create-outline"
+          label="세운 사람과 본사 고치기"
+          onPress={leave(() => onOrigin(company))}
+        />
+      ) : (
+        <EmptySlot
+          icon="person-add-outline"
+          label="누가 어디에 세웠는지 적기"
+          hint="세운 사람과 본사, 세운 까닭"
+          onPress={leave(() => onOrigin(company))}
+        />
+      )}
+      {histories.length > 0 ? (
+        <View style={styles.part}>
+          <PartTitle>{`걸어온 길 ${histories.length}`}</PartTitle>
+          <RowGroup
+            items={histories}
+            keyOf={(history) => history.id}
+            firstVisible={6}
+            renderRow={(history) => (
+              <ListRow
+                leading={<RowIcon name="footsteps-outline" />}
+                title={history.title}
+                titleLines={2}
+                meta={joinDots(
+                  historyDate(history),
+                  history.type === 'GENERAL' ? null : COMPANY_HISTORY_TYPES[history.type],
+                )}
+                detail={oneLine(history.content)}
+                detailLines={3}
+                accessibilityHint="이야기 펼치기"
+                onPress={leave(() => onHistory(history))}
+              />
+            )}
+          />
+          <TextAddButton label="걸어온 길 더 적기" onPress={leave(() => onHistory(null))} />
         </View>
-      ))}
+      ) : (
+        <EmptySlot
+          icon="footsteps-outline"
+          label="걸어온 길 적기"
+          hint="첫 공장, 새 물건, 합친 일"
+          onPress={leave(() => onHistory(null))}
+        />
+      )}
       <RecordEvents path="/companies" id={companyId} leave={leave} />
     </>
   )
