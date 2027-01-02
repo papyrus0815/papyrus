@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 앱 로고(말려 든 P)에서 아이콘 파일을 뽑는다 — rsvg-convert 필요(brew install librsvg)
+ * 앱 로고(세 가닥 P)에서 아이콘 파일을 뽑는다 — rsvg-convert 필요(brew install librsvg)
  *   node ./scripts/make-icons.mjs
  * 도형을 바꾸면 화면에 그리는 src/shared/ui/papyrus-mark.tsx도 같이 바꾼다.
  */
@@ -18,7 +18,7 @@ const BACKGROUND = `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
 <stop offset="0" stop-color="#323234"/><stop offset="1" stop-color="#1A1A1C"/></linearGradient></defs>
 <rect width="1024" height="1024" fill="url(#sky)"/>`
 
-const MARK = `<path d="M306 812 V254 H552 A184 184 0 0 1 552 622 A106 106 0 0 1 552 410" fill="none" stroke="#FFFFFF" stroke-width="104"/>`
+const MARK = `<path d="M284 836V200H536A240 240 0 0 1 536 680H524V626H536A186 186 0 0 0 536 254H338V782ZM364 756V280H536A160 160 0 0 1 536 600H524V546H536A106 106 0 0 0 536 334H418V702ZM444 676V360H536A80 80 0 0 1 536 520H524V466H536A26 26 0 0 0 536 414H498V622Z" fill="#FFFFFF"/>`
 
 /** 안드로이드는 가장자리를 잘라 쓰므로 가운데로 줄인다 */
 const inset = (shape) =>

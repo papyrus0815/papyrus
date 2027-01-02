@@ -1,5 +1,24 @@
 [
   {
+    "id": "wl-20270102-009",
+    "date": "2027-01-02",
+    "title": "모바일 앱 — 세 가닥 P 로고",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "로고를 파피루스 결 세 가닥이 나란히 돌아 P가 되고 끝이 갈대 펜촉처럼 비스듬한 모양으로 다시 그렸다.",
+    "details": [
+      "앱 아이콘·시작 화면·홈·메뉴·로그인이 모두 같은 도형을 쓴다",
+      "기록 바로잡기: 알렉산더 폰 크로바틴이 떠난 해 1993 → 1933, 보오전쟁 쾨니히그레츠 전투 1886 → 1866"
+    ],
+    "files": [
+      "apps/mobile/src/shared/ui/papyrus-mark.tsx",
+      "apps/mobile/scripts/make-icons.mjs",
+      "apps/mobile/assets/images/icon.png"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270102-008",
     "date": "2027-01-02",
     "title": "모바일 앱 — 기록 돌보기",
