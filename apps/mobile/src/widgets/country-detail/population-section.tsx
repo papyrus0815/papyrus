@@ -7,20 +7,8 @@ import { Typography } from '@/src/shared/theme/tokens'
 import { DetailSection } from '@/src/shared/ui/detail-section'
 import { ChoiceChip } from '@/src/shared/ui/form-fields'
 import { SectionAddButton } from '@/src/shared/ui/section-add-button'
-import { byMaturity, countText, maturityLabel } from './nation.lib'
+import { AGE_BANDS, byMaturity, countText, maturityLabel } from './nation.lib'
 import { FactLines } from './record-peek'
-
-const AGE_BANDS = [
-  { key: '80Plus', label: '80세부터' },
-  { key: '70To79', label: '70대' },
-  { key: '60To69', label: '60대' },
-  { key: '50To59', label: '50대' },
-  { key: '40To49', label: '40대' },
-  { key: '30To39', label: '30대' },
-  { key: '20To29', label: '20대' },
-  { key: '10To19', label: '10대' },
-  { key: '0To9', label: '9세까지' },
-] as const
 
 /** 한 줄에 들어가는 만큼만 */
 const YEAR_CHIPS = 4
@@ -63,7 +51,7 @@ function EditLink({ label, onPress }: { label: string; onPress: () => void }) {
       accessibilityRole="button"
       hitSlop={8}
       onPress={onPress}
-      style={({ pressed }) => [styles.edit, { opacity: pressed ? 0.5 : 1 }]}
+      style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
     >
       <Text style={[Typography.titleSm, { color: colors.text.secondary }]}>{label}</Text>
     </Pressable>
@@ -76,10 +64,12 @@ const percent = (value?: number | null) => (value == null ? null : `${value}%`)
 export function PopulationSection({
   rows,
   onWrite,
+  onWriteAges,
 }: {
   rows: readonly DemographicRow[]
   /** 새 해를 적거나(null) 보고 있는 해를 고친다 */
   onWrite: (saved: DemographicRow | null) => void
+  onWriteAges: (saved: DemographicRow) => void
 }) {
   const { colors } = useTheme()
   const known = rows
@@ -175,7 +165,13 @@ export function PopulationSection({
           })}
         </View>
       ) : null}
-      <EditLink label={`${shown.year}년 고치기`} onPress={() => onWrite(shown)} />
+      <View style={styles.edits}>
+        <EditLink
+          label={hasBands ? '나이별 고치기' : '나이별로 적기'}
+          onPress={() => onWriteAges(shown)}
+        />
+        <EditLink label={`${shown.year}년 고치기`} onPress={() => onWrite(shown)} />
+      </View>
     </DetailSection>
   )
 }
@@ -250,7 +246,7 @@ const styles = StyleSheet.create({
   maleHalf: { alignItems: 'flex-end' },
   bandName: { width: 56, textAlign: 'center' },
   bandBar: { height: 12, borderRadius: 3 },
-  edit: { alignSelf: 'flex-end' },
+  edits: { flexDirection: 'row', justifyContent: 'flex-end', gap: 18 },
   bonds: { gap: 1 },
   bond: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 32 },
   bondName: { width: 76, fontVariant: ['tabular-nums'] },

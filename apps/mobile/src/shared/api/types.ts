@@ -1235,6 +1235,13 @@ export interface Dynasty {
   startYear: number | null
   endEra: string | null
   endYear: number | null
+  startMonth?: number | null
+  startDay?: number | null
+  endMonth?: number | null
+  endDay?: number | null
+  /** 예전에 적은 가문은 해가 여기에만 있다 */
+  startDate?: string | null
+  endDate?: string | null
   startReason: string | null
   endReason: string | null
   thumbnailUrl: string | null
@@ -1251,27 +1258,28 @@ export interface Dynasty {
   memberCount: number
 }
 
+/** 가문이 한 나라를 다스린 기록 */
+interface DynastyRuleSpan {
+  id: string
+  startEra: string | null
+  startYear: number | null
+  startMonth?: number | null
+  startDay?: number | null
+  endEra: string | null
+  endYear: number | null
+  endMonth?: number | null
+  endDay?: number | null
+  startReason?: string | null
+  endReason?: string | null
+  notes?: string | null
+}
+
 export interface DynastyDetail extends Dynasty {
-  historicalRules: {
-    id: string
+  historicalRules: (DynastyRuleSpan & {
     historicalCountryId: string
     historicalCountryName: string
-    startEra: string | null
-    startYear: number | null
-    endEra: string | null
-    endYear: number | null
-    startReason: string | null
-    endReason: string | null
-  }[]
-  modernRules: {
-    id: string
-    countryId: string
-    countryName: string
-    startEra: string | null
-    startYear: number | null
-    endEra: string | null
-    endYear: number | null
-  }[]
+  })[]
+  modernRules: (DynastyRuleSpan & { countryId: string; countryName: string })[]
   members: {
     id: string
     name: string

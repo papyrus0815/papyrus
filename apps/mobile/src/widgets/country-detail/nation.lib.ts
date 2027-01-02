@@ -197,6 +197,23 @@ export const GROUND_TYPES: Labels = {
   airport: '공항',
   port: '항구',
 }
+export const CABINET_PARTY_ROLES = [
+  { key: 'LEADING', label: '이끈 정당' },
+  { key: 'COALITION_PARTNER', label: '함께한 정당' },
+  { key: 'SUPPORTING_MINOR', label: '도운 정당' },
+  { key: 'OTHER', label: '그 밖의 정당' },
+]
+export const AGE_BANDS = [
+  { key: '80Plus', label: '80세부터' },
+  { key: '70To79', label: '70대' },
+  { key: '60To69', label: '60대' },
+  { key: '50To59', label: '50대' },
+  { key: '40To49', label: '40대' },
+  { key: '30To39', label: '30대' },
+  { key: '20To29', label: '20대' },
+  { key: '10To19', label: '10대' },
+  { key: '0To9', label: '9세까지' },
+] as const
 export const MATURITY_ORDER = ['M3', 'M6', 'Y1', 'Y2', 'Y3', 'Y5', 'Y7', 'Y10', 'Y20', 'Y30']
 
 export const maturityLabel = (maturity: string) =>

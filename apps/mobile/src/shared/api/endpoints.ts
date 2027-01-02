@@ -1083,6 +1083,29 @@ export const nationRecordsApi = {
       `/elections/${encodeURIComponent(electionId)}/party-results/${encodeURIComponent(partyId)}`,
       { method: 'DELETE' },
     ),
+  writeCabinet: (
+    cabinetId: string,
+    body: { name?: string | null; description?: string | null },
+  ) =>
+    httpRequest<unknown>(`/government-positions/cabinets/${encodeURIComponent(cabinetId)}`, {
+      method: 'PATCH',
+      body,
+    }),
+  /** 내각을 함께 꾸린 정당. linkId가 없으면 새로 잇는다 */
+  writeCabinetParty: (
+    cabinetId: string,
+    linkId: string | null,
+    body: { partyId?: string; role: string },
+  ) =>
+    httpRequest<unknown>(
+      `/government-positions/cabinets/${encodeURIComponent(cabinetId)}/political-parties${linkId ? `/${encodeURIComponent(linkId)}` : ''}`,
+      { method: linkId ? 'PATCH' : 'POST', body },
+    ),
+  removeCabinetParty: (cabinetId: string, linkId: string) =>
+    httpRequest<void>(
+      `/government-positions/cabinets/${encodeURIComponent(cabinetId)}/political-parties/${encodeURIComponent(linkId)}`,
+      { method: 'DELETE' },
+    ),
   /** 내각이 이어진 동안 자리에 있었지만 아직 명단에 없는 사람 */
   suggestedMembers: (cabinetId: string) =>
     httpRequest<NationTenure[]>(
@@ -1184,10 +1207,47 @@ export const treatiesApi = {
     ),
 }
 
+/** 예전에 적은 가문은 해가 날짜 글에만 있어, 그 해를 옮겨 어디서나 보이게 한다 */
+const withYears = <Item extends Dynasty>(dynasty: Item): Item => ({
+  ...dynasty,
+  ...(dynasty.startYear == null && dynasty.startDate
+    ? { startEra: 'AD', startYear: Number(dynasty.startDate.slice(0, 4)) }
+    : {}),
+  ...(dynasty.endYear == null && dynasty.endDate
+    ? { endEra: 'AD', endYear: Number(dynasty.endDate.slice(0, 4)) }
+    : {}),
+})
+
+const rulePath = (dynastyId: string, isHistorical: boolean) =>
+  `/dynasties/${encodeURIComponent(dynastyId)}/${isHistorical ? 'historical' : 'modern'}-rules`
+
 export const dynastiesApi = {
-  getAll: () => httpRequest<Dynasty[]>('/dynasties'),
-  getDetail: (id: string) =>
-    httpRequest<DynastyDetail>(`/dynasties/${encodeURIComponent(id)}/detail`),
+  getAll: async () => (await httpRequest<Dynasty[]>('/dynasties')).map(withYears),
+  getDetail: async (id: string) =>
+    withYears(
+      await httpRequest<DynastyDetail>(`/dynasties/${encodeURIComponent(id)}/detail`),
+    ),
+  /** id가 없으면 새로 올리고, 있으면 보낸 칸만 고친다 */
+  write: (id: string | null, body: Record<string, unknown>) =>
+    httpRequest<{ id: string }>(id ? `/dynasties/${encodeURIComponent(id)}` : '/dynasties', {
+      method: id ? 'PUT' : 'POST',
+      body,
+    }),
+  writeRule: (
+    dynastyId: string,
+    isHistorical: boolean,
+    ruleId: string | null,
+    body: Record<string, unknown>,
+  ) =>
+    httpRequest<unknown>(
+      `${rulePath(dynastyId, isHistorical)}${ruleId ? `/${encodeURIComponent(ruleId)}` : ''}`,
+      { method: ruleId ? 'PATCH' : 'POST', body },
+    ),
+  removeRule: (dynastyId: string, isHistorical: boolean, ruleId: string) =>
+    httpRequest<unknown>(
+      `${rulePath(dynastyId, isHistorical)}/${encodeURIComponent(ruleId)}`,
+      { method: 'DELETE' },
+    ),
 }
 
 export const searchApi = {

@@ -11,7 +11,8 @@ import { DashedSlot, TextAddButton } from '@/src/shared/ui/form-fields'
 import { ListRow, RowGroup, RowIcon } from '@/src/shared/ui/list-row'
 import { ErrorState, LoadingState } from '@/src/shared/ui/primitives'
 import { RichContent } from '@/src/shared/ui/rich-content'
-import { dateText, isoParts, joinDots } from './nation.lib'
+import { CABINET_PARTY_ROLES, dateText, isoParts, joinDots } from './nation.lib'
+import type { CabinetParty } from './cabinet-sheets'
 import { tenureRow } from './nation-rows'
 import type { PartyResult } from './party-result-sheet'
 import type { BallotOption, Candidacy } from './vote-sheets'
@@ -281,24 +282,20 @@ export function PartyElections({ partyId }: { partyId: string }) {
   )
 }
 
-const CABINET_PARTY_ROLES = [
-  { key: 'LEADING', label: '이끈 정당' },
-  { key: 'COALITION_PARTNER', label: '함께한 정당' },
-  { key: 'SUPPORTING_MINOR', label: '도운 정당' },
-  { key: 'OTHER', label: '그 밖의 정당' },
-]
-
 /** 내각을 이룬 정당과 각료 */
 export function CabinetMembers({
   cabinetId,
   head,
   leave,
+  onParty,
   onPick,
 }: {
   cabinetId: string
   /** 내각을 이끈 사람 — 명단 맨 앞에 선다 */
   head: NationTenure | null
   leave: Leave
+  /** 함께한 정당을 새로 적거나(null) 고친다 */
+  onParty: (saved: CabinetParty | null, taken: readonly CabinetParty[]) => void
   /** 함께 일한 사람을 고르러 간다 */
   onPick: () => void
 }) {
@@ -311,15 +308,39 @@ export function CabinetMembers({
   ]
   return (
     <>
-      <FactLines
-        facts={CABINET_PARTY_ROLES.map(({ key, label }) => ({
-          label,
-          value: politicalParties
-            .filter((item) => item.role === key && item.party)
-            .map((item) => item.party!.name)
-            .join(', '),
-        }))}
-      />
+      {politicalParties.length > 0 ? (
+        <View style={styles.part}>
+          <PartTitle>{`함께한 정당 ${politicalParties.length}`}</PartTitle>
+          <RowGroup
+            items={CABINET_PARTY_ROLES.flatMap(({ key, label }) =>
+              politicalParties
+                .filter((item) => item.role === key)
+                .map((item) => ({ item, label })),
+            )}
+            keyOf={({ item }) => item.id}
+            renderRow={({ item, label }) => (
+              <ListRow
+                leading={<RowIcon name="megaphone-outline" />}
+                title={item.party?.name ?? '이름 모를 정당'}
+                meta={label}
+                detail={item.notes}
+                onPress={() => onParty(item, politicalParties)}
+              />
+            )}
+          />
+          <TextAddButton
+            label="정당 더 적기"
+            onPress={() => onParty(null, politicalParties)}
+          />
+        </View>
+      ) : (
+        <DashedSlot
+          icon="megaphone-outline"
+          label="함께한 정당 적기"
+          hint="어느 정당이 이끌고 누가 손잡았는지"
+          onPress={() => onParty(null, politicalParties)}
+        />
+      )}
       {people.length > 0 ? (
         <View style={styles.part}>
           <PartTitle>{`함께 일한 사람 ${people.length}`}</PartTitle>

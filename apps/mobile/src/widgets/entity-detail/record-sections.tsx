@@ -156,16 +156,21 @@ export function RelatedEventsSection({
   )
 }
 
-/** 나라 상세의 '인물' 탭 */
+/** 나라와 가문 상세의 '인물' 탭 */
 export function RelatedPersonsSection({
   query,
+  searchHint = '이 나라의 인물 찾기',
+  startsByBirth = false,
   onAdd,
 }: {
   query: ListQuery<Person>
+  searchHint?: string
+  /** 처음에 태어난 차례로 늘어놓는다 */
+  startsByBirth?: boolean
   onAdd?: () => void
 }) {
   const [searchText, setSearchText] = useState('')
-  const [byBirth, setByBirth] = useState(false)
+  const [byBirth, setByBirth] = useState(startsByBirth)
   const wanted = squeezeText(searchText)
   const persons = useMemo(() => {
     const rows = (query.data ?? []).filter(
@@ -179,7 +184,13 @@ export function RelatedPersonsSection({
           person.dynasty?.name,
         ].some((text) => text && squeezeText(text).includes(wanted)),
     )
-    if (!byBirth) return rows
+    // 서버의 차례는 성을 뺀 이름이라 화면에 보이는 이름과 어긋난다
+    if (!byBirth) {
+      return rows
+        .map((person) => ({ person, name: formatPersonDisplayName(person) }))
+        .sort((left, right) => left.name.localeCompare(right.name, 'ko'))
+        .map(({ person }) => person)
+    }
     const birthOf = (person: Person) =>
       toSignedYear(person.birthEra, person.birthYear) ?? Number.MAX_SAFE_INTEGER
     return [...rows].sort((left, right) => birthOf(left) - birthOf(right))
@@ -210,7 +221,7 @@ export function RelatedPersonsSection({
           <SearchBar
             value={searchText}
             onChangeText={setSearchText}
-            placeholder="이 나라의 인물 찾기"
+            placeholder={searchHint}
           />
           <View style={styles.chips}>
             <ChoiceChip

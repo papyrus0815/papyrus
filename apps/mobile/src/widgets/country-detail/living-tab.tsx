@@ -15,6 +15,7 @@ import { type AddTile, AddTiles } from '@/src/shared/ui/add-tiles'
 import { RowIcon } from '@/src/shared/ui/list-row'
 import { EmptyState, ErrorState, LoadingState } from '@/src/shared/ui/primitives'
 import { getTerritoryMethodLabel } from '@/src/widgets/event-detail/outcome.lib'
+import { AgeBandsSheet } from './age-bands-sheet'
 import { BondSheet, PopulationSheet, TradeSheet } from './figure-sheets'
 import {
   countText,
@@ -86,6 +87,7 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
   } | null>(null)
   const [figure, setFigure] = useState<
     | { what: 'people'; saved: DemographicRow | null }
+    | { what: 'ages'; saved: DemographicRow }
     | { what: 'bond'; saved: BondYield | null }
     | { what: 'trade'; saved: TradeRecord | null }
     | null
@@ -332,6 +334,7 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
       <PopulationSection
         rows={demographics.items}
         onWrite={(saved) => setFigure({ what: 'people', saved })}
+        onWriteAges={(saved) => setFigure({ what: 'ages', saved })}
       />
 
       <NationSection
@@ -549,6 +552,9 @@ export function LivingTab({ scope, nationName }: { scope: NationScope; nationNam
           saved={figure.saved}
           onClose={closeFigure}
         />
+      ) : null}
+      {figure?.what === 'ages' ? (
+        <AgeBandsSheet countryId={scope.id} saved={figure.saved} onClose={closeFigure} />
       ) : null}
       {figure?.what === 'bond' ? (
         <BondSheet

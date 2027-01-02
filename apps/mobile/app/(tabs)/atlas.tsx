@@ -15,8 +15,8 @@ import {
   historicalCountriesApi,
   qk,
 } from '@/src/shared/api/endpoints'
-import type { Country } from '@/src/shared/api/types'
-import { formatEraSpan } from '@/src/shared/lib/date'
+import type { Country, Dynasty } from '@/src/shared/api/types'
+import { formatEraSpan, toSignedYear } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
 import { useTheme } from '@/src/shared/theme/theme-provider'
@@ -30,16 +30,19 @@ import {
 } from '@/src/shared/ui/primitives'
 import { ChoiceChip } from '@/src/shared/ui/form-fields'
 import { ListRow, RowDivider } from '@/src/shared/ui/list-row'
+import { SectionAddButton } from '@/src/shared/ui/section-add-button'
 import { SideScroll } from '@/src/shared/ui/side-scroll'
 import { isNation, wasThereIn } from '@/src/widgets/atlas/atlas.lib'
 import { AtlasDashboard, type AtlasList } from '@/src/widgets/atlas/atlas-dashboard'
 import { countText } from '@/src/widgets/country-detail/nation.lib'
+import { DynastySheet } from '@/src/widgets/dynasty-detail/dynasty-sheets'
 import { formatCenturyLabel } from '@/src/widgets/events-list/century-sheet'
 import { WebRailDrawer } from '@/src/widgets/nav-drawer/web-rail-drawer'
 import { Radii, Space, Typography } from '@/src/shared/theme/tokens'
 
 type AtlasSegment = 'dashboard' | AtlasList
 type ModernOrder = 'name' | 'people' | 'area' | 'past'
+type DynastyOrder = 'name' | 'members' | 'oldest' | 'longest'
 
 const ENTITY_KIND_LABELS: Record<string, string> = {
   STATE: '주권국',
@@ -54,6 +57,22 @@ const MODERN_ORDERS: { key: ModernOrder; label: string }[] = [
   { key: 'area', label: '넓은 순' },
   { key: 'past', label: '옛 나라 많은 순' },
 ]
+
+const DYNASTY_ORDERS: { key: DynastyOrder; label: string }[] = [
+  { key: 'name', label: '가나다순' },
+  { key: 'members', label: '사람 많은 순' },
+  { key: 'oldest', label: '오래된 순' },
+  { key: 'longest', label: '오래 이어진 순' },
+]
+
+/** 작을수록 앞에 선다. 모르는 가문은 맨 뒤 */
+const dynastyRank = (dynasty: Dynasty, order: DynastyOrder) => {
+  if (order === 'members') return -dynasty.memberCount
+  const start = toSignedYear(dynasty.startEra, dynasty.startYear)
+  const end = toSignedYear(dynasty.endEra, dynasty.endYear)
+  if (order === 'oldest') return start ?? Number.MAX_SAFE_INTEGER
+  return start !== null && end !== null ? start - end : Number.MAX_SAFE_INTEGER
+}
 
 const orderValue = (country: Country, order: ModernOrder) =>
   order === 'people'
@@ -94,6 +113,8 @@ export default function AtlasTabScreen() {
   const [query, setQuery] = useState('')
   const [histKind, setHistKind] = useState<string | undefined>(undefined)
   const [order, setOrder] = useState<ModernOrder>('name')
+  const [dynastyOrder, setDynastyOrder] = useState<DynastyOrder>('name')
+  const [addingDynasty, setAddingDynasty] = useState(false)
   const [century, setCentury] = useState<number | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
@@ -151,7 +172,14 @@ export default function AtlasTabScreen() {
   }, [century, historicalQuery.data, q, segment])
 
   const dynastyItems = useMemo(() => {
-    const raw = dynastiesQuery.data ?? []
+    const all = dynastiesQuery.data ?? []
+    const raw =
+      dynastyOrder === 'name'
+        ? all
+        : [...all].sort(
+            (left, right) =>
+              dynastyRank(left, dynastyOrder) - dynastyRank(right, dynastyOrder),
+          )
     if (!q) return raw
     return nameFirst(raw.filter(
       (d) =>
@@ -159,7 +187,7 @@ export default function AtlasTabScreen() {
         (d.originPlace ?? '').toLowerCase().includes(q) ||
         (d.motto ?? '').toLowerCase().includes(q),
     ), q)
-  }, [dynastiesQuery.data, q])
+  }, [dynastiesQuery.data, dynastyOrder, q])
 
   const activeQuery =
     segment === 'modern' || segment === 'dashboard'
@@ -201,6 +229,9 @@ export default function AtlasTabScreen() {
                   : `${dynastyItems.length.toLocaleString()}개 가문`}
           </Text>
         </View>
+        {segment === 'dynasty' ? (
+          <SectionAddButton label="가문 추가" onPress={() => setAddingDynasty(true)} />
+        ) : null}
       </View>
 
       <View style={styles.controls}>
@@ -277,6 +308,18 @@ export default function AtlasTabScreen() {
                 label={item.label}
                 selected={order === item.key}
                 onPress={() => setOrder(item.key)}
+              />
+            ))}
+          </SideScroll>
+        ) : null}
+        {segment === 'dynasty' ? (
+          <SideScroll contentContainerStyle={styles.subChipRow}>
+            {DYNASTY_ORDERS.map((item) => (
+              <ChoiceChip
+                key={item.key}
+                label={item.label}
+                selected={dynastyOrder === item.key}
+                onPress={() => setDynastyOrder(item.key)}
               />
             ))}
           </SideScroll>
@@ -521,7 +564,7 @@ export default function AtlasTabScreen() {
                 title={item.name}
                 meta={[
                   formatEraSpan(item),
-                  `인물 ${item.memberCount}명`,
+                  item.memberCount > 0 && `인물 ${item.memberCount}명`,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -532,6 +575,9 @@ export default function AtlasTabScreen() {
           }}
         />
       )}
+      {addingDynasty ? (
+        <DynastySheet saved={null} persons={[]} onClose={() => setAddingDynasty(false)} />
+      ) : null}
       <WebRailDrawer
         visible={drawerOpen}
         activeRoute="atlas"

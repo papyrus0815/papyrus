@@ -34,6 +34,7 @@ import {
   WAR_POWERS,
 } from './nation.lib'
 import { CabinetMemberPicker } from './cabinet-member-picker'
+import { type CabinetParty, CabinetPartySheet, CabinetSheet } from './cabinet-sheets'
 import { NationRecordSheet } from './nation-record-sheet'
 import {
   departmentDraft,
@@ -87,6 +88,14 @@ export function PoliticsTab({
   } | null>(null)
   const [addingLeader, setAddingLeader] = useState(false)
   const [staffing, setStaffing] = useState<NationCabinet | null>(null)
+  const [renaming, setRenaming] = useState<{ cabinet: NationCabinet; title: string } | null>(
+    null,
+  )
+  const [ally, setAlly] = useState<{
+    cabinetId: string
+    saved: CabinetParty | null
+    taken: readonly CabinetParty[]
+  } | null>(null)
   const [vote, setVote] = useState<{ election: NationElection; edit: VoteEdit } | null>(
     null,
   )
@@ -210,9 +219,13 @@ export function PoliticsTab({
         cabinetId={cabinet.id}
         head={cabinet.headTenure}
         leave={leave}
+        onParty={(saved, taken) =>
+          leave(() => setAlly({ cabinetId: cabinet.id, saved, taken }))()
+        }
         onPick={leave(() => setStaffing(cabinet))}
       />
     ),
+    onEdit: () => setRenaming({ cabinet, title }),
   })
   const lawPeek = (law: NationLaw): Peek => ({
     title: law.name,
@@ -498,6 +511,14 @@ export function PoliticsTab({
       ) : null}
       {staffing ? (
         <CabinetMemberPicker cabinet={staffing} onClose={() => setStaffing(null)} />
+      ) : null}
+      {renaming ? <CabinetSheet {...renaming} onClose={() => setRenaming(null)} /> : null}
+      {ally ? (
+        <CabinetPartySheet
+          {...ally}
+          parties={parties.items}
+          onClose={() => setAlly(null)}
+        />
       ) : null}
       {vote?.edit.what === 'party' ? (
         <PartyResultSheet

@@ -1,5 +1,37 @@
 [
   {
+    "id": "wl-20270101-019",
+    "date": "2027-01-01",
+    "title": "모바일 앱 — 가문 대시보드와 가문·내각 정당·나이별 인구 적기",
+    "category": "POLITY",
+    "status": "DONE",
+    "summary": "글 하나뿐이던 가문 상세를 대시보드로 바꾸고, 웹에서만 되던 가문, 다스린 나라, 내각 이야기와 정당, 나이별 인구 적기를 앱에 넣었다.",
+    "details": [
+      "가문 상세 첫 탭에 이어진 해·다스린 나라·인물 수, 얼굴 줄, 다스린 나라 시간 막대, 이야기를 둔다",
+      "예전에 적은 가문은 해가 startDate에만 있어 기간이 안 보였다 — 받을 때 해를 옮겨 읽는다",
+      "가문과 다스린 나라를 적고 고친다(손댄 칸만 보낸다). 다스린 기록은 지울 수도 있다",
+      "가문 목록에 네 가지 차례와 추가 단추",
+      "내각 이름·이야기·함께한 정당과 그 몫을 적는다",
+      "나이별 인구를 남녀로 나눠 적고, 더한 수를 그해 전체와 견준다",
+      "인물 이름순이 서버 차례라 보이는 이름과 어긋나던 것을 고쳤다",
+      "시간 막대 목록을 SpanRows로 모아 걸어온 나라와 함께 쓴다"
+    ],
+    "files": [
+      "apps/mobile/app/dynasty/[id].tsx",
+      "apps/mobile/app/(tabs)/atlas.tsx",
+      "apps/mobile/src/widgets/dynasty-detail/dynasty-dashboard.tsx",
+      "apps/mobile/src/widgets/dynasty-detail/dynasty-sheets.tsx",
+      "apps/mobile/src/shared/ui/span-rows.tsx",
+      "apps/mobile/src/widgets/country-detail/cabinet-sheets.tsx",
+      "apps/mobile/src/widgets/country-detail/age-bands-sheet.tsx",
+      "apps/mobile/src/widgets/country-detail/peek-more.tsx",
+      "apps/mobile/src/widgets/entity-detail/record-sections.tsx",
+      "apps/mobile/src/shared/api/endpoints.ts"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270101-018",
     "date": "2027-01-01",
     "title": "모바일 앱 — 산과 강·길과 항구·선거 후보·교역 물건 적기",
