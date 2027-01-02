@@ -278,6 +278,22 @@ export interface PersonDetail extends Person {
   }[]
 }
 
+/** 인물에게 이을 만한 사건 한 줄 */
+export interface PersonEventCandidate {
+  id: string
+  title: string
+  startEra: Era | null
+  startYear: number | null
+  startMonth: number | null
+  startDay: number | null
+  startDate: string | null
+  countryNames: string[]
+  linked: boolean
+  role: string | null
+  /** 이 인물이 어느 자리에 있던 동안의 사건인지 */
+  duringOffice?: boolean
+}
+
 export interface PersonSearchItem {
   id: string
   name: string

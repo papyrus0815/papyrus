@@ -42,6 +42,8 @@ export interface PersonEventCandidateDto {
   linked: boolean
   /** 연결돼 있으면 그 역할 */
   role: string | null
+  /** 이 인물이 어느 자리에 있던 동안의 사건인지 — 추천에서 앞에 세운다 */
+  duringOffice: boolean
 }
 
 export interface PersonEventCandidatesDto {
@@ -81,6 +83,8 @@ export interface PersonEventLinkDto {
 
 const SEARCH_LIMIT = 40
 const SUGGEST_LIMIT = 40
+/** 이보다 어릴 때의 사건은 자리에 있던 때(어린 군주)만 추천한다 */
+const SUGGEST_MIN_AGE = 10
 /** 후보 계산에 읽는 사건 상한 — 계정당 사건 수가 이보다 크면 최근 것부터 */
 const SCAN_LIMIT = 3000
 
@@ -179,7 +183,7 @@ export class PersonEventLinkService {
     const person = await this.assertPersonWritable(personId, accountId)
     const query = (rawQuery ?? '').trim()
 
-    const [events, links] = await Promise.all([
+    const [events, links, offices] = await Promise.all([
       this.prisma.event.findMany({
         where: {
           createdById: accountId,
@@ -212,7 +216,29 @@ export class PersonEventLinkService {
         where: { personId },
         select: { eventId: true, role: true },
       }),
+      this.prisma.governmentPositionTenure.findMany({
+        where: { personId },
+        select: {
+          startEra: true,
+          startYear: true,
+          startMonth: true,
+          startDay: true,
+          startDate: true,
+          endEra: true,
+          endYear: true,
+          endMonth: true,
+          endDay: true,
+          endDate: true,
+        },
+      }),
     ])
+    const officeYears = offices.flatMap((office) => {
+      const from = partsOf(office.startEra, office.startYear, office.startMonth, office.startDay, office.startDate).year
+      const to = partsOf(office.endEra, office.endYear, office.endMonth, office.endDay, office.endDate).year
+      return from == null ? [] : [{ from, to: to ?? Number.MAX_SAFE_INTEGER }]
+    })
+    const isDuringOffice = (year: number | null) =>
+      year != null && officeYears.some((office) => year >= office.from && year <= office.to)
     const roleByEvent = new Map(links.map((link) => [link.eventId, link.role]))
 
     const toDto = (event: EventRow): PersonEventCandidateDto => ({
@@ -230,6 +256,7 @@ export class PersonEventLinkService {
         .slice(0, 3),
       linked: roleByEvent.has(event.id),
       role: roleByEvent.get(event.id) ?? null,
+      duringOffice: isDuringOffice(eventSignedYear(event)),
     })
     const byYear = (left: PersonEventCandidateDto, right: PersonEventCandidateDto) =>
       (left.year ?? Number.MAX_SAFE_INTEGER) - (right.year ?? Number.MAX_SAFE_INTEGER)
@@ -288,6 +315,9 @@ export class PersonEventLinkService {
       const year = eventSignedYear(event)
       if (year == null) return fromYear == null && toYear == null
       if (fromYear != null && year < fromYear) return false
+      if (birthYear != null && year < birthYear + SUGGEST_MIN_AGE && !isDuringOffice(year)) {
+        return false
+      }
       if (toYear != null && year > toYear) return false
       return true
     }
@@ -296,8 +326,13 @@ export class PersonEventLinkService {
     const suggested = events
       .filter((event) => !roleByEvent.has(event.id) && inCountry(event) && inLifetime(event))
       .map(toDto)
-      .sort(byYear)
+      // 넘치면 자리에 있던 때의 사건부터 남기고, 보여 줄 때는 다시 시간순
+      .sort(
+        (left, right) =>
+          Number(right.duringOffice) - Number(left.duringOffice) || byYear(left, right),
+      )
       .slice(0, SUGGEST_LIMIT)
+      .sort(byYear)
 
     const countryLabel =
       person.country?.name ?? person.historicalCountry?.name ?? null

@@ -120,7 +120,11 @@ function mergeByTarget(edges: readonly EntityConnectionEdge[]): MergedConnection
         relations.includes(kindLabel) ? null : kindLabel,
         ...group.map((edgeItem) => formatEdgePeriod(edgeItem.period)),
       ]),
-      detail: joinUnique([...group.map((edgeItem) => edgeItem.role), target.subtitle]),
+      detail: joinUnique([
+        ...group.map((edgeItem) => edgeItem.role),
+        // 종류가 이미 '오늘날 나라'라고 말해 준다
+        target.kind === 'country' ? null : target.subtitle,
+      ]),
     }
   })
 }

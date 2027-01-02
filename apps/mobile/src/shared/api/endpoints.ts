@@ -110,6 +110,7 @@ import type {
   PersonBiographyAssistResponse,
   PersonContemporariesResponse,
   PersonDetail,
+  PersonEventCandidate,
   PersonFormAssistResponse,
   PersonReignAdjacencyResponse,
   PersonSearchItem,
@@ -151,6 +152,7 @@ export const qk = {
     all: ['persons'] as const,
     list: () => ['persons', 'list'] as const,
     detail: (id: string) => ['persons', 'detail', id] as const,
+    eventCandidates: (id: string) => ['persons', 'event-candidates', id] as const,
     familyTree: (id: string) => ['persons', 'family-tree', id] as const,
     contemporaries: (id: string) => ['persons', 'contemporaries', id] as const,
     reignAdjacency: (id: string) => ['persons', 'reign-adjacency', id] as const,
@@ -339,6 +341,22 @@ export const personsApi = {
     httpRequest<Person>(
       `/persons/${encodeURIComponent(id)}/family/spouses/${encodeURIComponent(spouseId)}`,
       { method: 'PUT', body: dto },
+    ),
+  /** 그 인물의 나라에서, 살아 있는 동안 있었던 사건. 이미 이은 것은 linked로 함께 온다 */
+  getEventCandidates: (id: string) =>
+    httpRequest<{ items: PersonEventCandidate[] }>(
+      `/persons/${encodeURIComponent(id)}/event-candidates`,
+    ),
+  /** 없으면 잇고, 있으면 맡은 일과 적어 둔 말만 바꾼다 */
+  linkEvent: (id: string, eventId: string, dto: { role: string | null; note: string | null }) =>
+    httpRequest<unknown>(
+      `/persons/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`,
+      { method: 'PUT', body: dto },
+    ),
+  unlinkEvent: (id: string, eventId: string) =>
+    httpRequest<unknown>(
+      `/persons/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`,
+      { method: 'DELETE' },
     ),
 }
 

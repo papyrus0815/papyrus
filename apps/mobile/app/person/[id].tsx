@@ -5,15 +5,12 @@ import { useLocalSearchParams } from 'expo-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBookmarkStore } from '@/src/entities/bookmark/bookmark-store'
 import { useRecentStore, useRecordVisit } from '@/src/entities/recent/recent-store'
-import { EventDomainMark } from '@/src/entities/event/event-card'
 import { formatPersonCountry } from '@/src/entities/person/person-country'
 import { personsApi, qk } from '@/src/shared/api/endpoints'
 import { formatErrorMessage } from '@/src/shared/api/http'
 import {
-  formatEventDate,
   formatPersonLifespan,
   formatStructuredDate,
-  sortByStart,
 } from '@/src/shared/lib/date'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
@@ -27,16 +24,18 @@ import {
 } from '@/src/shared/ui/detail-screen'
 import { showDialog } from '@/src/shared/ui/dialog'
 import { DetailSection } from '@/src/shared/ui/detail-section'
-import { ListRow, RowGroup } from '@/src/shared/ui/list-row'
 import {
   AvatarThumb,
-  EmptyState,
   ErrorState,
   LoadingState,
   ScreenHeader,
 } from '@/src/shared/ui/primitives'
-import { EntityConnectionsCard } from '@/src/widgets/entity-graph/entity-connections-card'
+import { LifeLine } from '@/src/widgets/person-detail/life-line'
 import { PersonCareerTab } from '@/src/widgets/person-detail/person-career-tab'
+import {
+  linkedEventsOf,
+  PersonEventsTab,
+} from '@/src/widgets/person-detail/person-events-tab'
 import {
   familyRowsOf,
   PersonFamilyTab,
@@ -155,19 +154,6 @@ export default function PersonDetailScreen() {
           precision: person.deathDatePrecision,
           approximate: person.isDeathDateApproximate,
         })
-
-  const eventRows = sortByStart(
-    (person.events ?? []).map((entry) => ({
-      key: entry.id,
-      eventId: entry.event?.id || entry.eventId || entry.id,
-      title: entry.event?.title || entry.title || '사건',
-      startDate: entry.event?.startDate ?? entry.startDate,
-      precision: entry.event?.startDatePrecision ?? entry.startDatePrecision,
-      domain: entry.event?.domain ?? entry.domain,
-      role: entry.role,
-      note: entry.note,
-    })),
-  )
 
   const birthPlace = person.birthPlaceHistoricalLabel || person.birthPlaceText
   const deathDetail = [
@@ -299,7 +285,7 @@ export default function PersonDetailScreen() {
             (person.educations ?? []).length +
             (person.awards ?? []).length,
         },
-        { key: 'events', label: '사건', count: eventRows.length },
+        { key: 'events', label: '사건', count: linkedEventsOf(person).length },
       ]}
       activeTab={activeTab}
       onSelectTab={setActiveTab}
@@ -311,6 +297,7 @@ export default function PersonDetailScreen() {
           {shown === 'bio' ? (
             <>
               <PersonStoryTab person={person}>
+              <LifeLine person={person} />
               {person.nicknames && person.nicknames.length > 0 ? (
                 <DetailSection
                   title="다른 이름"
@@ -349,35 +336,7 @@ export default function PersonDetailScreen() {
           {shown === 'tenure' ? <PersonCareerTab person={person} /> : null}
 
           {shown === 'events' ? (
-            <>
-              {eventRows.length > 0 ? (
-                <DetailSection title="사건" count={eventRows.length}>
-                  <RowGroup
-                    items={eventRows}
-                    keyOf={(row) => row.key}
-                    renderRow={(row) => (
-                      <ListRow
-                        leading={<EventDomainMark domain={row.domain} size={44} />}
-                        title={row.title}
-                        titleLines={2}
-                        meta={[formatEventDate(row.startDate, row.precision), row.role]
-                          .filter(Boolean)
-                          .join(' · ')}
-                        detail={row.note}
-                        detailLines={2}
-                        onPress={() => nav.toEventDetail(row.eventId)}
-                      />
-                    )}
-                  />
-                </DetailSection>
-              ) : (
-                <EmptyState
-                  title="아직 이어진 사건이 없어요"
-                  description="사건을 등록하거나 고칠 때 이 인물을 참여 인물로 넣을 수 있어요."
-                />
-              )}
-              <EntityConnectionsCard kind="person" entityId={person.id} />
-            </>
+            <PersonEventsTab person={person} />
           ) : null}
         </>
       )}
