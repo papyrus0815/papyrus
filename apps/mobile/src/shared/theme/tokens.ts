@@ -69,6 +69,8 @@ export const BrandMark = {
   background: '#2C2C2E',
   roll: '#FFFFFF',
   sheet: '#FFF6E0',
+  /** 말린 끝의 단면과 종이에 지는 그늘 */
+  fold: '#E9D9B4',
   ink: '#2C2C2E',
   cheek: '#FFB4A2',
   softText: '#C9C9CE',

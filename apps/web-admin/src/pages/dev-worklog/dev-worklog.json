@@ -1,5 +1,33 @@
 [
   {
+    "id": "wl-20270102-004",
+    "date": "2027-01-02",
+    "title": "모바일 앱 — 새 로고, 오늘의 인물, 얼굴로 보는 가계도",
+    "category": "UI_SYSTEM",
+    "status": "DONE",
+    "summary": "로고를 비스듬히 펼쳐 든 두루마리로 새로 그리고, 홈에 오늘 태어나거나 떠난 인물을 보이며, 가계도를 얼굴 중심으로 다시 그렸다.",
+    "details": [
+      "로고에 기울기·말린 단면·그늘을 넣고 앱 안(홈·로그인·안내 창·시작 화면)과 앱 아이콘에 함께 적용했다",
+      "아이콘 만드는 도구가 android 폴더의 아이콘과 시작 그림까지 갈아 끼운다 — 옛 보라색 시작 그림이 남아 있던 문제를 고쳤다",
+      "홈의 '역사 속 오늘'은 사건이 없으면 오늘, 그것도 없으면 두 주 안에서 가장 가까운 날의 인물을 보여 준다. 해만 아는 1월 1일은 뺀다",
+      "오늘 태어나거나 떠난 다른 인물은 '오늘의 인물'로 모은다",
+      "가계도에서 상자를 걷어 내고, 모든 세대를 본인 위아래에 맞추며, 본인이 화면 가운데에서 시작한다",
+      "형제·자매는 4명에서 6명, 자녀는 10명에서 20명까지 그린다"
+    ],
+    "files": [
+      "apps/mobile/scripts/make-icons.mjs",
+      "apps/mobile/assets/images",
+      "apps/mobile/src/shared/ui/papyrus-mark.tsx",
+      "apps/mobile/src/shared/ui/side-scroll.tsx",
+      "apps/mobile/src/widgets/home/anniversary.lib.ts",
+      "apps/mobile/src/widgets/home/today-card.tsx",
+      "apps/mobile/src/widgets/family-tree/native-family-tree.tsx",
+      "apps/mobile/app/(tabs)/index.tsx"
+    ],
+    "commit": null,
+    "author": "Claude"
+  },
+  {
     "id": "wl-20270102-003",
     "date": "2027-01-02",
     "title": "모바일 앱 — 같은 이름 가려 보기와 화면 정리",

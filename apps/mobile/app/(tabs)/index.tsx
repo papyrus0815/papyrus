@@ -30,8 +30,11 @@ import type { EventItem, NotificationItem } from '@/src/shared/api/types'
 import { gradeLabel } from '@/src/shared/lib/grade'
 import { haptics } from '@/src/shared/lib/haptics'
 import { nav } from '@/src/shared/lib/nav'
+import { formatPersonDisplayName } from '@/src/shared/lib/text'
 import { useTheme } from '@/src/shared/theme/theme-provider'
+import { ListRow, RowDivider } from '@/src/shared/ui/list-row'
 import {
+  AvatarThumb,
   EmptyState,
   ErrorState,
   HeaderIconButton,
@@ -42,6 +45,7 @@ import { PapyrusMark } from '@/src/shared/ui/papyrus-mark'
 import { HomeStats } from '@/src/widgets/home/home-stats'
 import { NotificationSheet } from '@/src/widgets/home/notification-sheet'
 import { RecentStrip } from '@/src/widgets/home/recent-strip'
+import { describeAnniversary, findAnniversaries } from '@/src/widgets/home/anniversary.lib'
 import { TodayCard } from '@/src/widgets/home/today-card'
 import { WebRailDrawer } from '@/src/widgets/nav-drawer/web-rail-drawer'
 import {
@@ -180,6 +184,14 @@ export default function HomeScreen() {
   const allEvents = allEventsQuery.data ?? []
   const recentEvents = recentEventsQuery.data ?? []
   const [todayEvent, ...moreToday] = onThisDayQuery.data ?? []
+  const anniversaries = useMemo(
+    () => findAnniversaries(personsQuery.data ?? [], new Date()),
+    [personsQuery.data],
+  )
+  const cardFigure = todayEvent ? undefined : anniversaries[0]
+  const todayPeople = anniversaries
+    .filter((entry) => entry.daysAway === 0 && entry !== cardFigure)
+    .slice(0, 5)
 
   const isRefreshing =
     recentEventsQuery.isRefetching || personsQuery.isRefetching
@@ -324,7 +336,13 @@ export default function HomeScreen() {
         </View>
 
         {onThisDayQuery.isError ? null : (
-          <TodayCard event={todayEvent} loading={onThisDayQuery.isLoading} />
+          <TodayCard
+            event={todayEvent}
+            anniversary={cardFigure}
+            loading={
+              onThisDayQuery.isLoading || (!todayEvent && personsQuery.isLoading)
+            }
+          />
         )}
 
         <View style={styles.quickRow}>
@@ -387,6 +405,36 @@ export default function HomeScreen() {
               오늘 있었던 다른 일
             </Text>
             <EventRows events={moreToday} />
+          </View>
+        ) : null}
+
+        {todayPeople.length > 0 ? (
+          <View style={styles.section}>
+            <Text
+              style={[
+                styles.sectionText,
+                styles.sectionTitle,
+                { color: colors.text.primary },
+              ]}
+            >
+              오늘의 인물
+            </Text>
+            {todayPeople.map((entry, index) => {
+              const name = formatPersonDisplayName(entry.person)
+              return (
+                <React.Fragment key={`${entry.kind}-${entry.person.id}`}>
+                  {index > 0 ? <RowDivider /> : null}
+                  <ListRow
+                    leading={
+                      <AvatarThumb uri={entry.person.profileImageUrl} name={name} size={44} />
+                    }
+                    title={entry.person.regnalName || name}
+                    meta={describeAnniversary(entry, new Date())}
+                    onPress={() => nav.toPersonDetail(entry.person.id)}
+                  />
+                </React.Fragment>
+              )
+            })}
           </View>
         ) : null}
 

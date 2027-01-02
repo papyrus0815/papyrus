@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import type { ScrollViewProps } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
 
@@ -9,11 +9,23 @@ import { ScrollView } from 'react-native-gesture-handler'
 export function SideScroll({
   children,
   contentContainerStyle,
-}: Pick<ScrollViewProps, 'children' | 'contentContainerStyle'>) {
+  centerOn,
+}: Pick<ScrollViewProps, 'children' | 'contentContainerStyle'> & {
+  /** 처음 열 때 화면 가운데에 둘 자리(목록 왼쪽 끝부터의 거리) */
+  centerOn?: number
+}) {
+  const scrollRef = useRef<ScrollView>(null)
   const [frameWidth, setFrameWidth] = useState(0)
   const [contentWidth, setContentWidth] = useState(0)
+  const overflow = contentWidth - frameWidth
+  useEffect(() => {
+    if (centerOn === undefined || frameWidth === 0 || overflow <= 1) return
+    const left = Math.min(Math.max(centerOn - frameWidth / 2, 0), overflow)
+    scrollRef.current?.scrollTo({ x: left, animated: false })
+  }, [centerOn, frameWidth, overflow])
   return (
     <ScrollView
+      ref={scrollRef}
       horizontal
       scrollEnabled={contentWidth > frameWidth + 1}
       showsHorizontalScrollIndicator={false}
